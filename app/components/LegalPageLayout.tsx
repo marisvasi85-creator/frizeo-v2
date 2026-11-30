@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Footer from "./Footer";
+import FrizeoMark from "./FrizeoMark";
 import JsonLd from "./JsonLd";
 import { breadcrumbJsonLd } from "@/lib/site/jsonLd";
 
@@ -24,7 +25,7 @@ export default function LegalPageLayout({
       <header className="border-b bg-white">
         <div className="max-w-4xl mx-auto px-6 py-4 flex justify-between items-center">
           <Link href="/" className="font-semibold text-lg text-gray-900">
-            Frizeo
+            <FrizeoMark />
           </Link>
           <Link href="/" className="text-sm text-gray-600 hover:text-black">
             Înapoi acasă
