@@ -128,11 +128,11 @@ export async function startTikTokDraftTest(request: Request) {
   const idempotencyKey = typeof body?.idempotencyKey === "string" ? body.idempotencyKey : "";
   const caption = typeof body?.caption === "string" ? body.caption : "";
   const mediaObjectPathValue = typeof body?.mediaObjectPath === "string" ? body.mediaObjectPath : "";
+  const { userId, tenantId, access, secret } = authorized;
   const objectPath = mediaObjectPath(tenantId, mediaObjectPathValue);
   if (!/^[A-Za-z0-9_-]{16,80}$/.test(idempotencyKey) || !caption.trim() || !objectPath) {
     return NextResponse.json({ error: "invalid", externalCall: false }, { status: 400 });
   }
-  const { userId, tenantId, access, secret } = authorized;
 
   const result = await performTikTokDraftTest({
     access,
