@@ -1,5 +1,3 @@
-import { DEMO_BARBER_TENANT_ID } from "@/lib/integrations/tiktok/demoTenant";
-
 const SENT_AS_DRAFT =
   "Materialul a fost trimis ca draft în TikTok. Nu este publicat. Continuă din notificarea din aplicația TikTok.";
 
@@ -13,9 +11,11 @@ export function tikTokDraftReviewAvailable(input: {
   status: string | null;
   scopes: readonly string[];
   gateEnabled: boolean;
+  capabilityEnabled: boolean;
 }): boolean {
   if (input.production || !input.staging || !input.gateEnabled) return false;
-  if (input.tenantId !== DEMO_BARBER_TENANT_ID) return false;
+  if (!input.capabilityEnabled) return false;
+  if (!input.tenantId) return false;
   if (input.role !== "owner" && input.role !== "manager") return false;
   if (!input.userId || input.userId !== input.connectedBy) return false;
   if (input.status !== "connected") return false;
@@ -35,7 +35,9 @@ export function tikTokDraftReviewMessage(input: {
   if (error === "unauthenticated" || error === "forbidden") {
     return "Contul curent nu poate trimite acest draft. Nu s-a trimis nimic.";
   }
-  if (error === "gate_off") return "Trimiterea de draft este oprită pe server. Nu s-a trimis nimic.";
+  if (error === "gate_off" || error === "capability_off") {
+    return "Trimiterea de draft este oprită pentru acest salon. Nu s-a trimis nimic.";
+  }
   if (error === "upload_scope_required" || outcome === "upload_scope_required") {
     return "Contul TikTok nu are permisiunea video.upload. Nu s-a trimis nimic.";
   }

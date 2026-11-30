@@ -17,6 +17,7 @@ import {
 } from "@/lib/integrations/google-business/flow";
 import { assertMetaConfig } from "@/lib/integrations/meta/config";
 import { currentStagingMetaOwnerAccess } from "@/lib/integrations/meta/tenantAccess";
+import { currentStagingTikTokOwnerAccess } from "@/lib/integrations/tiktok/tenantAccess";
 import {
   decideMetaConnect,
   effectiveMetaStatus,
@@ -116,6 +117,7 @@ const TIKTOK_NOTICES: Record<TikTokNotice, string> = {
   upload_granted: "TikTok a permis încărcarea ca draft. Publicarea directă rămâne oprită.",
   upload_not_granted: "TikTok nu a acordat încărcarea. Contul rămâne doar identificat.",
   direct_post_inactive: "Direct Post nu este activat. Permisiunea de publicare nu a fost cerută.",
+  capability: "Încărcarea TikTok este oprită pentru acest salon. Nu s-a cerut nicio permisiune nouă.",
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -184,6 +186,7 @@ export default async function IntegrationSettingsPage({
     role: session.role,
     configured: tiktokConfigured,
     production,
+    capabilityEnabled: capabilities["marketing.publish.tiktok"],
   });
   const tiktokConnection = connections.find((row) => row.provider === "tiktok") ?? null;
   const tiktokPublic = tiktokConnection
@@ -395,7 +398,12 @@ export default async function IntegrationSettingsPage({
           )}
           {!tiktokGate.ok && (
             <p className="text-sm text-frz-muted">
-              {TIKTOK_NOTICES[tiktokGate.reason === "production" ? "production" : tiktokGate.reason === "forbidden" ? "forbidden" : "unconfigured"]}
+              {TIKTOK_NOTICES[
+                tiktokGate.reason === "production" ? "production"
+                : tiktokGate.reason === "forbidden" ? "forbidden"
+                : tiktokGate.reason === "capability" ? "capability"
+                : "unconfigured"
+              ]}
               {" "}Publicarea rămâne oprită.
             </p>
           )}
@@ -469,9 +477,12 @@ async function loadCapabilities(tenantId: string): Promise<CapabilityMap> {
     .from("tenant_capabilities")
     .select("capability, enabled")
     .eq("tenant_id", tenantId);
-  if (error || !data) return resolveCapabilities([]);
+  if (error || !data) {
+    return resolveCapabilities([], { stagingTikTokOwnerAccess: false });
+  }
   return resolveCapabilities(data, {
     stagingMetaOwnerAccess: currentStagingMetaOwnerAccess(),
+    stagingTikTokOwnerAccess: currentStagingTikTokOwnerAccess(),
   });
 }
 

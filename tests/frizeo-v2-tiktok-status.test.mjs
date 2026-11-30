@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { DEMO_BARBER_TENANT_ID } from "../lib/integrations/tiktok/draftTest.ts";
 import {
   TIKTOK_KNOWN_STATUS_IDEMPOTENCY_KEY,
   TIKTOK_KNOWN_STATUS_JOB_ID,
@@ -17,7 +16,7 @@ import {
 } from "../lib/integrations/tiktok/statusCheck.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const demo = DEMO_BARBER_TENANT_ID;
+const demo = "5d9862a1-fd85-46f2-9c7e-635e813e067c";
 const owner = "5edac115-6694-4917-ab04-0c02cd7e2f77";
 const other = "11111111-1111-1111-1111-111111111111";
 const connectionId = "22222222-2222-2222-2222-222222222222";
@@ -33,6 +32,8 @@ function allowed(overrides = {}) {
     userId: owner,
     connectedBy: owner,
     configured: true,
+    gateEnabled: true,
+    capabilityEnabled: true,
     ...overrides,
   };
 }
@@ -47,7 +48,7 @@ function job(overrides = {}) {
     destinationProvider: "tiktok",
     destinationConnectionId: connectionId,
     connectionId,
-    providerPostId: null,
+    providerPostId: TIKTOK_KNOWN_STATUS_PUBLISH_ID,
     ...overrides,
   };
 }
@@ -59,17 +60,18 @@ function slice(source, start, end) {
   return source.slice(from, to);
 }
 
-test("status access stays on staging for the demo owner who connected TikTok", () => {
+test("status access stays on staging for the owner who connected TikTok", () => {
   assert.equal(decideTikTokStatusAccess(allowed()).ok, true);
   assert.equal(decideTikTokStatusAccess(allowed({ production: true })).status, 404);
   assert.equal(decideTikTokStatusAccess(allowed({ stagingHost: false })).status, 404);
   assert.equal(decideTikTokStatusAccess(allowed({ authenticated: false, userId: null })).status, 401);
-  assert.equal(decideTikTokStatusAccess(allowed({ tenantId: other })).error, "forbidden");
+  assert.equal(decideTikTokStatusAccess(allowed({ tenantId: other })).ok, true);
+  assert.equal(decideTikTokStatusAccess(allowed({ capabilityEnabled: false })).error, "forbidden");
   assert.equal(decideTikTokStatusAccess(allowed({ userId: other })).error, "forbidden");
   assert.equal(decideTikTokStatusAccess(allowed({ role: "staff" })).error, "forbidden");
   assert.equal(decideTikTokStatusAccess(allowed({ configured: false })).error, "unconfigured");
   assert.equal(requestedKnownPublishId({ publishId: TIKTOK_KNOWN_STATUS_PUBLISH_ID }), TIKTOK_KNOWN_STATUS_PUBLISH_ID);
-  assert.equal(requestedKnownPublishId({ publishId: "p_pub_url~v2.123456789" }), null);
+  assert.equal(requestedKnownPublishId({ publishId: "p_pub_url~v2.123456789" }), "p_pub_url~v2.123456789");
   assert.equal(requestedKnownPublishId({}), null);
   assert.equal(requestedKnownPublishId({
     publishId: TIKTOK_KNOWN_STATUS_PUBLISH_ID,
@@ -77,15 +79,13 @@ test("status access stays on staging for the demo owner who connected TikTok", (
   }), null);
 });
 
-test("the known job must belong to the demo tenant and its TikTok connection", () => {
-  assert.equal(knownTikTokStatusJobMatches(job(), demo), true);
-  assert.equal(knownTikTokStatusJobMatches(job({ providerPostId: TIKTOK_KNOWN_STATUS_PUBLISH_ID }), demo), true);
-  assert.equal(knownTikTokStatusJobMatches(job({ tenantId: other }), demo), false);
-  assert.equal(knownTikTokStatusJobMatches(job({ destinationTenantId: other }), demo), false);
-  assert.equal(knownTikTokStatusJobMatches(job({ destinationConnectionId: other }), demo), false);
-  assert.equal(knownTikTokStatusJobMatches(job({ idempotencyKey: "draft-jpeg-frizeo-app-01" }), demo), false);
-  assert.equal(knownTikTokStatusJobMatches(job({ providerPostId: "p_pub_url~v2.123456789" }), demo), false);
-  assert.equal(knownTikTokStatusJobMatches(job(), other), false);
+test("the job must belong to the session tenant and the requested publish id", () => {
+  assert.equal(knownTikTokStatusJobMatches(job(), demo, TIKTOK_KNOWN_STATUS_PUBLISH_ID), true);
+  assert.equal(knownTikTokStatusJobMatches(job({ tenantId: other }), demo, TIKTOK_KNOWN_STATUS_PUBLISH_ID), false);
+  assert.equal(knownTikTokStatusJobMatches(job({ destinationTenantId: other }), demo, TIKTOK_KNOWN_STATUS_PUBLISH_ID), false);
+  assert.equal(knownTikTokStatusJobMatches(job({ destinationConnectionId: other }), demo, TIKTOK_KNOWN_STATUS_PUBLISH_ID), false);
+  assert.equal(knownTikTokStatusJobMatches(job({ providerPostId: "p_pub_url~v2.123456789" }), demo, TIKTOK_KNOWN_STATUS_PUBLISH_ID), false);
+  assert.equal(knownTikTokStatusJobMatches(job(), other, TIKTOK_KNOWN_STATUS_PUBLISH_ID), false);
 });
 
 test("a status read calls the official endpoint once and does not query another id", async () => {
@@ -122,7 +122,7 @@ test("a status read calls the official endpoint once and does not query another 
     calls.length = 0;
     const otherId = await fetchKnownTikTokDraftStatus({
       accessToken: token,
-      publishId: "p_pub_url~v2.123456789",
+      publishId: "not-a-publish-id",
       http: async (request) => {
         calls.push(request);
         return { status: 200, body: {} };
@@ -157,6 +157,7 @@ test("ownership and scope are checked before any TikTok call or token decrypt", 
   };
   const denied = await performKnownTikTokStatusCheck({
     access: decideTikTokStatusAccess(allowed({ configured: false })),
+    tenantId: demo,
     publishId: TIKTOK_KNOWN_STATUS_PUBLISH_ID,
     http,
     readJob: async () => {
@@ -174,6 +175,7 @@ test("ownership and scope are checked before any TikTok call or token decrypt", 
 
   const wrongId = await performKnownTikTokStatusCheck({
     access: { ok: true },
+    tenantId: demo,
     publishId: null,
     http,
     readJob: async () => {
@@ -190,6 +192,7 @@ test("ownership and scope are checked before any TikTok call or token decrypt", 
 
   const mismatch = await performKnownTikTokStatusCheck({
     access: { ok: true },
+    tenantId: demo,
     publishId: TIKTOK_KNOWN_STATUS_PUBLISH_ID,
     http,
     readJob: async () => {
@@ -208,6 +211,7 @@ test("ownership and scope are checked before any TikTok call or token decrypt", 
 
   const publishScope = await performKnownTikTokStatusCheck({
     access: { ok: true },
+    tenantId: demo,
     publishId: TIKTOK_KNOWN_STATUS_PUBLISH_ID,
     http,
     readJob: async () => job(),
@@ -223,6 +227,7 @@ test("ownership and scope are checked before any TikTok call or token decrypt", 
 
   const ready = await performKnownTikTokStatusCheck({
     access: { ok: true },
+    tenantId: demo,
     publishId: TIKTOK_KNOWN_STATUS_PUBLISH_ID,
     http,
     readJob: async () => job(),
@@ -242,6 +247,7 @@ test("ownership and scope are checked before any TikTok call or token decrypt", 
   const recorded = [];
   const failed = await performKnownTikTokStatusCheck({
     access: { ok: true },
+    tenantId: demo,
     publishId: TIKTOK_KNOWN_STATUS_PUBLISH_ID,
     http: async () => ({
       status: 200,
@@ -274,20 +280,20 @@ test("the route is a manual staging POST and does not write jobs or enable publi
   const handler = readFileSync(join(root, "lib/integrations/tiktok/statusHandlers.ts"), "utf8");
   const check = readFileSync(join(root, "lib/integrations/tiktok/statusCheck.ts"), "utf8");
   const store = readFileSync(join(root, "lib/integrations/tiktok/store.ts"), "utf8");
-  const reader = slice(store, "export async function readKnownTikTokStatusJob", "export async function reconcileTikTokDraftStatus");
+  const reader = slice(store, "export async function readTikTokStatusJob", "export async function reconcileTikTokDraftStatus");
   assert.equal(route.includes("export function POST"), true);
   assert.equal(route.includes("export function GET"), false);
   assert.equal(route.includes("readKnownTikTokDraftStatus(request)"), true);
   assert.equal(check.includes("https://open.tiktokapis.com/v2/post/publish/content/init/"), false);
   assert.equal(check.includes("marketing.publish.tiktok"), false);
-  assert.equal(check.includes("capabilityEnabled"), false);
+  assert.equal(check.includes("capabilityEnabled"), true);
   assert.equal(handler.includes("settleTikTokDraft"), false);
   assert.equal(handler.includes("claimTikTokDraft"), false);
   assert.equal(reader.includes(".update("), false);
   assert.equal(reader.includes(".insert("), false);
   assert.equal(reader.includes(".delete("), false);
   assert.equal(reader.includes("tiktok_draft_settle"), false);
-  assert.equal(reader.includes("TIKTOK_KNOWN_STATUS_JOB_ID"), true);
+  assert.equal(reader.includes("provider_post_id"), true);
   assert.equal(reader.includes(".rpc("), false);
   assert.equal(check.includes(TIKTOK_KNOWN_STATUS_PUBLISH_ID), true);
   assert.equal(check.includes("TIKTOK_STATUS_URL"), true);
