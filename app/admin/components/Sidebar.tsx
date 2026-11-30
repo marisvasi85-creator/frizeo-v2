@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import FrizeoMark from "@/app/components/FrizeoMark";
 import { buildAdminNavItems } from "./adminNav";
 
 export default function Sidebar({
@@ -48,7 +49,7 @@ export default function Sidebar({
     <aside className="hidden md:flex w-64 border-r border-frz-line p-6 flex-col justify-between bg-frz-card">
       <div>
         <h2 className="text-xl font-semibold mb-8 tracking-wide text-frz-ink">
-          Frizeo
+          <FrizeoMark />
         </h2>
 
         <nav className="flex flex-col gap-2">
