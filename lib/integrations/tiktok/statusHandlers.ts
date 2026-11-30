@@ -15,7 +15,7 @@ import {
   readTikTokTenantCapability,
 } from "@/lib/integrations/tiktok/tenantAccess";
 import {
-  openTikTokDraftAccessToken,
+  loadFreshTikTokAccessToken,
   readTikTokDraftConnection,
   readTikTokStatusJob,
   reconcileTikTokDraftStatus,
@@ -70,7 +70,7 @@ export async function readKnownTikTokDraftStatus(request: Request) {
     readScopes: () => secret?.ok ? secret.scopes : null,
     loadToken: async () => {
       if (!secret?.ok) return null;
-      return openTikTokDraftAccessToken(secret.ciphertext, secret.nonce);
+      return loadFreshTikTokAccessToken(tenantId);
     },
     recordStatus: (record) => {
       if (!job || !publishId) return Promise.resolve(false);
