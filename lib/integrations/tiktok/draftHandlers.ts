@@ -52,7 +52,7 @@ async function authorizeTikTokDraft(request: Request) {
     gateEnabled: currentStagingTikTokOwnerAccess(),
     capabilityEnabled,
   });
-  if (!access.ok || !session?.user || !secret?.ok) {
+  if (!access.ok || !session?.user || !session.tenantId || !secret?.ok) {
     return {
       response: NextResponse.json(
         { error: access.ok ? "unauthenticated" : access.error, externalCall: false },
