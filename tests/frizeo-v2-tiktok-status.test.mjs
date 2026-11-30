@@ -273,6 +273,7 @@ test("ownership and scope are checked before any TikTok call or token decrypt", 
     safeError: "provider_error",
   });
   assert.equal(tikTokStatusRecord({ status: "SEND_TO_USER_INBOX", failReason: null })?.status, "pending");
+  assert.equal(tikTokStatusRecord({ status: "PUBLISH_COMPLETE", failReason: null })?.status, "pending");
 });
 
 test("the route is a manual staging POST and does not write jobs or enable publish", () => {

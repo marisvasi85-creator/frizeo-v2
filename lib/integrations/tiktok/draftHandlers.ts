@@ -21,7 +21,7 @@ import { createTikTokHttp } from "@/lib/integrations/tiktok/api";
 import {
   claimTikTokDraft,
   insertTikTokMediaGrant,
-  openTikTokDraftAccessToken,
+  loadFreshTikTokAccessToken,
   readTikTokDraftConnection,
   settleTikTokDraft,
   uploadTikTokDraftJpeg,
@@ -160,7 +160,7 @@ export async function startTikTokDraftTest(request: Request) {
     },
     loadToken: async () => {
       if (!secret?.ok) return null;
-      const accessToken = openTikTokDraftAccessToken(secret.ciphertext, secret.nonce);
+      const accessToken = await loadFreshTikTokAccessToken(tenantId);
       return accessToken ? { accessToken, scopes: secret.scopes } : null;
     },
     settle: (jobId, patch) => settleTikTokDraft({
