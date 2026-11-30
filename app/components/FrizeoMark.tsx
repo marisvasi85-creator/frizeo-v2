@@ -13,6 +13,8 @@ export default function FrizeoMark({
 }: FrizeoMarkProps) {
   return (
     <span className={`inline-flex items-center gap-2 min-w-0 ${className}`}>
+      {/* Plain img keeps the mark off the image optimizer. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/brand/frizeo-logo-120.png"
         alt=""
