@@ -2,7 +2,10 @@ import { redirect } from "next/navigation";
 import { isProduction, isStaging } from "@/lib/app/environment";
 import { getAdminSession } from "@/lib/auth/getAdminSession";
 import { tikTokDraftReviewAvailable } from "@/lib/integrations/tiktok/draftReview";
-import { tikTokDraftTestEnabled } from "@/lib/integrations/tiktok/draftTest";
+import {
+  currentStagingTikTokOwnerAccess,
+  readTikTokTenantCapability,
+} from "@/lib/integrations/tiktok/tenantAccess";
 import { sessionActsAsBarber } from "../components/adminNav";
 import { getMarketingAIStatus } from "@/lib/marketing-ai/generate";
 import { listMarketingAIHistory } from "@/lib/marketing-ai/history";
@@ -147,7 +150,8 @@ export default async function MarketingAIPage() {
                 : null,
               status: typeof tikTokConnection?.status === "string" ? tikTokConnection.status : null,
               scopes: tikTokScopes,
-              gateEnabled: tikTokDraftTestEnabled(),
+              gateEnabled: currentStagingTikTokOwnerAccess(),
+              capabilityEnabled: await readTikTokTenantCapability(barber.tenant_id),
             })}
           />
         </>

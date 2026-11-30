@@ -5,7 +5,9 @@ import {
   FRIZEO_V2_CAPABILITIES,
   resolveCapabilities,
   STAGING_META_OWNER_ACCESS_ENV,
+  STAGING_TIKTOK_OWNER_ACCESS_ENV,
   stagingMetaOwnerAccessEnabled,
+  stagingTikTokOwnerAccessEnabled,
 } from "../lib/integrations/capabilities.ts";
 import {
   RESET_PASSWORD_GENERIC_ERROR,
@@ -127,6 +129,52 @@ test("server checks use the shared reader and keep the live gates", () => {
     action: "live",
   });
   assert.equal(barber.ok, false);
+});
+
+test("the TikTok kill switch overrides an explicit enabled row and leaves Meta alone", () => {
+  assert.equal(
+    stagingTikTokOwnerAccessEnabled({}, { production: false, staging: true }),
+    true,
+  );
+  assert.equal(
+    stagingTikTokOwnerAccessEnabled({}, { production: true, staging: true }),
+    false,
+  );
+  for (const value of ["false", "0", "off"]) {
+    assert.equal(
+      stagingTikTokOwnerAccessEnabled(
+        { [STAGING_TIKTOK_OWNER_ACCESS_ENV]: value },
+        { production: false, staging: true },
+      ),
+      false,
+    );
+  }
+  const opened = resolveCapabilities([], { stagingTikTokOwnerAccess: true });
+  assert.equal(opened["marketing.publish.tiktok"], true);
+  assert.equal(opened["marketing.publish.meta"], false);
+  assert.equal(opened["marketing.publish.meta.live"], false);
+  const explicitOff = resolveCapabilities(
+    [{ capability: "marketing.publish.tiktok", enabled: false }],
+    { stagingTikTokOwnerAccess: true },
+  );
+  assert.equal(explicitOff["marketing.publish.tiktok"], false);
+  const killed = resolveCapabilities(
+    [{ capability: "marketing.publish.tiktok", enabled: true }],
+    { stagingTikTokOwnerAccess: false },
+  );
+  assert.equal(killed["marketing.publish.tiktok"], false);
+  assert.equal(killed["marketing.publish.meta"], false);
+  const metaOnly = resolveCapabilities([], { stagingMetaOwnerAccess: true });
+  assert.equal(metaOnly["marketing.publish.tiktok"], false);
+  assert.equal(metaOnly["marketing.publish.meta"], true);
+  const sql = readFileSync("supabase/migrations/20261130120000_frizeo_v2_tiktok_staging_tenant.sql", "utf8");
+  assert.equal(sql.includes("5d9862a1-fd85-46f2-9c7e-635e813e067c"), false);
+  assert.equal(sql.includes("security definer"), false);
+  assert.equal(sql.split("security invoker").length - 1, 5);
+  assert.match(sql, /grant execute on function public.tiktok_draft_claim/);
+  assert.match(sql, /revoke all on function public.tiktok_draft_claim/);
+  const metaSql = readFileSync("lib/integrations/meta/tenantAccess.ts", "utf8");
+  assert.doesNotMatch(metaSql, /STAGING_TIKTOK_OWNER_ACCESS/);
 });
 
 test("password reset distinguishes the rate limit and does not reveal whether the account exists", () => {

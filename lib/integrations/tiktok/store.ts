@@ -6,11 +6,7 @@ import {
 import { MARKETING_PUBLISH_BUCKET } from "@/lib/integrations/meta/publish/flags";
 import { marketingImagePath } from "@/lib/integrations/meta/publish/image";
 import { encodeTikTokToken, readTikTokToken } from "@/lib/integrations/tiktok/flow";
-import { DEMO_BARBER_TENANT_ID } from "@/lib/integrations/tiktok/draftTest";
-import {
-  TIKTOK_KNOWN_STATUS_JOB_ID,
-  type KnownTikTokStatusJob,
-} from "@/lib/integrations/tiktok/statusCheck";
+import { type KnownTikTokStatusJob } from "@/lib/integrations/tiktok/statusCheck";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -163,8 +159,10 @@ export function openTikTokDraftAccessToken(ciphertext: string, nonce: string): s
   return plaintext ? readTikTokToken(plaintext)?.accessToken ?? null : null;
 }
 
-export async function readKnownTikTokStatusJob(tenantId: string): Promise<KnownTikTokStatusJob | null> {
-  if (tenantId !== DEMO_BARBER_TENANT_ID) return null;
+export async function readTikTokStatusJob(
+  tenantId: string,
+  publishId: string,
+): Promise<KnownTikTokStatusJob | null> {
   const { data: connections, error: connectionError } = await supabaseAdmin
     .from("marketing_connections")
     .select("id")
@@ -181,8 +179,9 @@ export async function readKnownTikTokStatusJob(tenantId: string): Promise<KnownT
   const { data, error } = await supabaseAdmin
     .from("integration_publish_jobs")
     .select("id, tenant_id, provider, idempotency_key, provider_post_id, marketing_destinations!inner(tenant_id, provider, connection_id)")
-    .eq("id", TIKTOK_KNOWN_STATUS_JOB_ID)
     .eq("tenant_id", tenantId)
+    .eq("provider", "tiktok")
+    .eq("provider_post_id", publishId)
     .maybeSingle();
   if (error || !data) {
     if (error) console.error("tiktok_known_status_job_read_failed");
@@ -213,7 +212,6 @@ export async function reconcileTikTokDraftStatus(input: {
   status: "failed" | "pending" | "published";
   safeError: string | null;
 }): Promise<boolean> {
-  if (input.tenantId !== DEMO_BARBER_TENANT_ID) return false;
   const { data, error } = await supabaseAdmin.rpc("tiktok_draft_reconcile", {
     p_tenant_id: input.tenantId,
     p_job_id: input.jobId,
@@ -271,8 +269,8 @@ export async function settleTikTokDraft(input: {
   return true;
 }
 
-export async function uploadTikTokDraftJpeg(bytes: Buffer): Promise<string | null> {
-  const path = marketingImagePath(DEMO_BARBER_TENANT_ID, randomUUID());
+export async function uploadTikTokDraftJpeg(bytes: Buffer, tenantId: string): Promise<string | null> {
+  const path = marketingImagePath(tenantId, randomUUID());
   if (!path || bytes.length === 0) return null;
   const { error } = await supabaseAdmin.storage.from(MARKETING_PUBLISH_BUCKET).upload(path, bytes, {
     contentType: "image/jpeg",

@@ -4,12 +4,11 @@ import { getAdminSession } from "@/lib/auth/getAdminSession";
 import { canAdministerIntegrations } from "@/lib/integrations/permissions";
 import { assertTikTokConfig } from "@/lib/integrations/tiktok/config";
 import {
-  DEMO_BARBER_TENANT_ID,
   decideTikTokDraftAccess,
   performTikTokDraftTest,
-  tikTokDraftTestEnabled,
   type DraftClaim,
 } from "@/lib/integrations/tiktok/draftTest";
+import { readTikTokTenantCapability, currentStagingTikTokOwnerAccess } from "@/lib/integrations/tiktok/tenantAccess";
 import {
   TIKTOK_MEDIA_TTL_MS,
   createMediaToken,
@@ -36,19 +35,22 @@ async function authorizeTikTokDraft(request: Request) {
     };
   }
   const session = await getAdminSession();
-  const secret = session?.tenantId === DEMO_BARBER_TENANT_ID && canAdministerIntegrations(session.role)
-    ? await readTikTokDraftConnection(session.tenantId)
+  const tenantId = session?.tenantId ?? null;
+  const secret = tenantId && canAdministerIntegrations(session?.role)
+    ? await readTikTokDraftConnection(tenantId)
     : null;
+  const capabilityEnabled = tenantId ? await readTikTokTenantCapability(tenantId) : false;
   const access = decideTikTokDraftAccess({
     production: false,
     stagingHost: true,
-    authenticated: Boolean(session?.user && session.tenantId),
+    authenticated: Boolean(session?.user && tenantId),
     role: session?.role ?? null,
-    tenantId: session?.tenantId ?? null,
+    tenantId,
     userId: session?.user.id ?? null,
     connectedBy: secret && secret.ok ? secret.connectedBy : null,
     configured: assertTikTokConfig(process.env, { production: false }).ok,
-    gateEnabled: tikTokDraftTestEnabled(),
+    gateEnabled: currentStagingTikTokOwnerAccess(),
+    capabilityEnabled,
   });
   if (!access.ok || !session?.user || !secret?.ok) {
     return {
@@ -58,7 +60,7 @@ async function authorizeTikTokDraft(request: Request) {
       ),
     };
   }
-  return { response: null, userId: session.user.id, access, secret };
+  return { response: null, userId: session.user.id, tenantId: session.tenantId, access, secret };
 }
 
 function claimFrom(row: Record<string, unknown> | null): DraftClaim {
@@ -100,7 +102,8 @@ export async function storeTikTokDraftImage(request: Request) {
   if (!prepared.ok) {
     return NextResponse.json({ error: prepared.reason, externalCall: false }, { status: 400 });
   }
-  const mediaObjectPath = await uploadTikTokDraftJpeg(prepared.jpeg);
+  const mediaObjectPath = await uploadTikTokDraftJpeg(prepared.jpeg, authorized.tenantId);
+
   if (!mediaObjectPath) {
     return NextResponse.json({ error: "storage", externalCall: false }, { status: 502 });
   }
@@ -125,11 +128,11 @@ export async function startTikTokDraftTest(request: Request) {
   const idempotencyKey = typeof body?.idempotencyKey === "string" ? body.idempotencyKey : "";
   const caption = typeof body?.caption === "string" ? body.caption : "";
   const mediaObjectPathValue = typeof body?.mediaObjectPath === "string" ? body.mediaObjectPath : "";
-  const objectPath = mediaObjectPath(DEMO_BARBER_TENANT_ID, mediaObjectPathValue);
+  const objectPath = mediaObjectPath(tenantId, mediaObjectPathValue);
   if (!/^[A-Za-z0-9_-]{16,80}$/.test(idempotencyKey) || !caption.trim() || !objectPath) {
     return NextResponse.json({ error: "invalid", externalCall: false }, { status: 400 });
   }
-  const { userId, access, secret } = authorized;
+  const { userId, tenantId, access, secret } = authorized;
 
   const result = await performTikTokDraftTest({
     access,
@@ -137,7 +140,7 @@ export async function startTikTokDraftTest(request: Request) {
     mediaObjectPath: objectPath,
     http: createTikTokHttp(),
     claim: async () => claimFrom(await claimTikTokDraft({
-      tenantId: DEMO_BARBER_TENANT_ID,
+      tenantId,
       userId,
       idempotencyKey,
       caption,
@@ -148,7 +151,7 @@ export async function startTikTokDraftTest(request: Request) {
       const imageUrl = draftImageUrl(token);
       if (!imageUrl) return null;
       const stored = await insertTikTokMediaGrant({
-        tenantId: DEMO_BARBER_TENANT_ID,
+        tenantId,
         tokenHash: hashMediaToken(token),
         objectPath: path,
         expiresAt: new Date(Date.now() + TIKTOK_MEDIA_TTL_MS).toISOString(),
@@ -161,7 +164,7 @@ export async function startTikTokDraftTest(request: Request) {
       return accessToken ? { accessToken, scopes: secret.scopes } : null;
     },
     settle: (jobId, patch) => settleTikTokDraft({
-      tenantId: DEMO_BARBER_TENANT_ID,
+      tenantId,
       jobId,
       kind: patch.kind,
       publishId: patch.kind === "success" ? patch.publishId : null,
