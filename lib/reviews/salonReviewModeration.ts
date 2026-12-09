@@ -64,6 +64,12 @@ export async function saveOwnerReply(input: {
     return { ok: false, message: "Recenzia nu aparține acestui salon." };
   }
 
+  await recordReviewEvent({
+    tenantId: input.tenantId,
+    reviewId: input.reviewId,
+    actorId: input.userId,
+    action: parsed.reply ? "reply_saved" : "reply_cleared",
+  });
   await revalidateSalonReviewPages(input.tenantId);
   return { ok: true };
 }
@@ -119,6 +125,12 @@ export async function reportSalonReview(input: {
     return { ok: false, message: "Raportarea nu a putut fi trimisă." };
   }
 
+  await recordReviewEvent({
+    tenantId: input.tenantId,
+    reviewId: input.reviewId,
+    actorId: input.userId,
+    action: "reported",
+  });
   await revalidateSalonReviewPages(input.tenantId);
   return { ok: true };
 }
@@ -256,8 +268,31 @@ export async function resolveReportedReview(input: {
     return { ok: false, message: "Raportarea nu a putut fi închisă." };
   }
 
+  await recordReviewEvent({
+    tenantId: report.tenant_id as string,
+    reviewId: report.review_id as string,
+    actorId: input.userId,
+    action: input.action === "hide" ? "hidden" : "reactivated",
+  });
   await revalidateSalonReviewPages(report.tenant_id as string);
   return { ok: true };
+}
+
+async function recordReviewEvent(input: {
+  tenantId: string;
+  reviewId: string;
+  actorId: string;
+  action: "reply_saved" | "reply_cleared" | "reported" | "hidden" | "reactivated";
+}) {
+  const { error } = await supabaseAdmin.from("salon_review_events").insert({
+    tenant_id: input.tenantId,
+    review_id: input.reviewId,
+    actor_id: input.actorId,
+    action: input.action,
+  });
+  if (error && error.code !== "42P01" && error.code !== "PGRST205") {
+    console.error("recordReviewEvent:", error.code ?? "insert_failed");
+  }
 }
 
 async function revalidateSalonReviewPages(tenantId: string) {

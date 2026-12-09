@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 import { hasSalonReviewsTable } from "@/lib/reviews/salonReviews";
 import { canClientLeaveReview } from "@/lib/reviews/eligibility";
+import { findBookingByReviewCredential } from "@/lib/reviews/reviewAccess";
 import ReviewForm from "./ReviewForm";
 
 type Props = { params: Promise<{ token: string }> };
@@ -11,36 +12,57 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { token } = await params;
   return createPageMetadata({
     title: "Lasă o recenzie",
-    description: "Spune-ne cum a fost programarea ta.",
+    description: "Spune cum a fost programarea ta.",
     path: `/review/${token}`,
     noIndex: true,
   });
+}
+
+function Notice({
+  message,
+  salonPath,
+}: {
+  message: string;
+  salonPath?: string;
+}) {
+  return (
+    <main className="max-w-md mx-auto px-6 py-16 text-center space-y-4 text-frz-ink">
+      <p>{message}</p>
+      {salonPath ? (
+        <a href={salonPath} className="text-sm underline">
+          Vezi salonul
+        </a>
+      ) : null}
+    </main>
+  );
 }
 
 export default async function ReviewPage({ params }: Props) {
   const { token } = await params;
 
   if (!(await hasSalonReviewsTable())) {
-    return (
-      <main className="max-w-md mx-auto px-6 py-16 text-center text-gray-600">
-        Recenziile nu sunt activate încă.
-      </main>
-    );
+    return <Notice message="Recenziile nu sunt activate încă." />;
   }
 
-  const { data: booking } = await supabaseAdmin
-    .from("bookings")
-    .select("id, client_name, status, date, end_time, tenant_id, tenants(name, slug)")
-    .eq("cancel_token", token)
+  const found = await findBookingByReviewCredential(token);
+  if (!found?.booking.tenant_id) {
+    return <Notice message="Link invalid sau expirat." />;
+  }
+
+  const booking = found.booking;
+  const { data: tenant } = await supabaseAdmin
+    .from("tenants")
+    .select("name, slug, logo_url")
+    .eq("id", booking.tenant_id)
     .maybeSingle();
 
-  if (!booking) {
-    return (
-      <main className="max-w-md mx-auto px-6 py-16 text-center text-gray-600">
-        Link invalid sau expirat.
-      </main>
-    );
-  }
+  const salonName =
+    (typeof tenant?.name === "string" && tenant.name.trim()) || "Salon";
+  const salonPath =
+    typeof tenant?.slug === "string" && tenant.slug
+      ? `/booking/salon/${tenant.slug}`
+      : "/";
+  const logoUrl = typeof tenant?.logo_url === "string" ? tenant.logo_url : null;
 
   const { data: existing } = await supabaseAdmin
     .from("salon_reviews")
@@ -48,22 +70,12 @@ export default async function ReviewPage({ params }: Props) {
     .eq("booking_id", booking.id)
     .maybeSingle();
 
-  const tenantRel = booking.tenants as
-    | { name?: string; slug?: string }
-    | { name?: string; slug?: string }[]
-    | null;
-  const tenant = Array.isArray(tenantRel) ? tenantRel[0] : tenantRel;
-  const salonName = tenant?.name || "Salon";
-  const salonPath = tenant?.slug ? `/booking/salon/${tenant.slug}` : "/";
-
   if (existing) {
     return (
-      <main className="max-w-md mx-auto px-6 py-16 text-center space-y-4">
-        <p className="text-gray-700">Ai lăsat deja o recenzie. Mulțumim!</p>
-        <a href={salonPath} className="text-black underline text-sm">
-          Vezi salonul
-        </a>
-      </main>
+      <Notice
+        message="Ai lăsat deja o recenzie pentru această programare. Mulțumim!"
+        salonPath={salonPath}
+      />
     );
   }
 
@@ -71,17 +83,11 @@ export default async function ReviewPage({ params }: Props) {
     status: booking.status,
     date: booking.date,
     end_time: booking.end_time,
+    expires_at: booking.expires_at,
   });
 
   if (!decision.ok) {
-    return (
-      <main className="max-w-md mx-auto px-6 py-16 text-center space-y-4">
-        <p className="text-gray-700">{decision.message}</p>
-        <a href={salonPath} className="text-black underline text-sm">
-          Vezi salonul
-        </a>
-      </main>
-    );
+    return <Notice message={decision.message} salonPath={salonPath} />;
   }
 
   return (
@@ -94,6 +100,7 @@ export default async function ReviewPage({ params }: Props) {
           "Client"
         }
         salonPath={salonPath}
+        logoUrl={logoUrl}
       />
     </main>
   );

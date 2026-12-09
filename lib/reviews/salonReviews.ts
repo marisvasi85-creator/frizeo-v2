@@ -29,7 +29,7 @@ export type SalonReviewAdminItem = {
   barberName: string | null;
   ownerReply: string | null;
   reportStatus: "open" | "hidden" | "reactivated" | null;
-  hiddenReason: "cancelled" | "unapproved" | "unlinked" | null;
+  hiddenReason: "cancelled" | "unapproved" | "unlinked" | "ineligible" | null;
 };
 
 export type SalonReviewAdminList = {
@@ -278,6 +278,19 @@ const emptySummary = (): SalonReviewSummary => ({
   reviews: [],
 });
 
+export async function getSalonReviewPage(
+  tenantId: string,
+  offset: number,
+  limit = 10,
+): Promise<SalonReviewSummary> {
+  const summary = await getSalonReviewSummary(tenantId, offset + limit);
+  return {
+    count: summary.count,
+    average: summary.average,
+    reviews: summary.reviews.slice(offset, offset + limit),
+  };
+}
+
 export async function getSalonReviewSummary(
   tenantId: string,
   limit = 10,
@@ -326,7 +339,9 @@ export async function listSalonReviewsForAdmin(
         ? "unapproved"
         : review.bookingId && !review.bookingStatus
           ? "unlinked"
-          : "cancelled",
+          : review.bookingStatus === "cancelled"
+            ? "cancelled"
+            : "ineligible",
   });
 
   return {

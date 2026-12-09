@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { sanitizeReviewComment } from "@/lib/reviews/comment";
 import { hasSalonReviewsTable } from "@/lib/reviews/salonReviews";
 import { canClientLeaveReview } from "@/lib/reviews/eligibility";
+import { findBookingByReviewCredential } from "@/lib/reviews/reviewAccess";
+import { notifyOwnersOfNewReview } from "@/lib/reviews/reviewInvites";
 
 export async function POST(req: Request) {
   try {
@@ -15,27 +18,27 @@ export async function POST(req: Request) {
     const body = await req.json();
     const token = String(body.token || "").trim();
     const rating = Number(body.rating);
-    const comment =
-      typeof body.comment === "string" ? body.comment.trim().slice(0, 800) : "";
+    const parsedComment = sanitizeReviewComment(body.comment);
+    if (!parsedComment.ok) {
+      return NextResponse.json({ error: parsedComment.message }, { status: 400 });
+    }
+    const comment = parsedComment.comment;
 
     if (!token) {
       return NextResponse.json({ error: "Token lipsă." }, { status: 400 });
     }
 
-    if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       return NextResponse.json(
         { error: "Alege o notă între 1 și 5." },
         { status: 400 }
       );
     }
 
-    const { data: booking, error: bookingError } = await supabaseAdmin
-      .from("bookings")
-      .select("id, tenant_id, client_name, status, date, end_time")
-      .eq("cancel_token", token)
-      .maybeSingle();
+    const found = await findBookingByReviewCredential(token);
+    const booking = found?.booking;
 
-    if (bookingError || !booking) {
+    if (!booking?.tenant_id) {
       return NextResponse.json(
         { error: "Programarea nu a fost găsită." },
         { status: 404 }
@@ -46,6 +49,7 @@ export async function POST(req: Request) {
       status: booking.status,
       date: booking.date,
       end_time: booking.end_time,
+      expires_at: booking.expires_at,
     });
     if (!decision.ok) {
       return NextResponse.json({ error: decision.message }, { status: 400 });
@@ -81,12 +85,28 @@ export async function POST(req: Request) {
       });
 
     if (insertError) {
-      console.error("review insert:", insertError);
+      if (insertError.code === "23505") {
+        return NextResponse.json(
+          { error: "Ai lăsat deja o recenzie pentru această programare." },
+          { status: 409 },
+        );
+      }
+      console.error("review insert:", insertError.code ?? "insert_failed");
       return NextResponse.json(
         { error: "Nu am putut salva recenzia." },
         { status: 500 }
       );
     }
+
+    const { data: tenant } = await supabaseAdmin
+      .from("tenants")
+      .select("name")
+      .eq("id", booking.tenant_id)
+      .maybeSingle();
+    await notifyOwnersOfNewReview(
+      booking.tenant_id,
+      (typeof tenant?.name === "string" && tenant.name.trim()) || "salon",
+    );
 
     return NextResponse.json({ success: true });
   } catch (err) {
