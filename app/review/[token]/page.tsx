@@ -4,6 +4,7 @@ import { createPageMetadata } from "@/lib/site/pageMetadata";
 import { hasSalonReviewsTable } from "@/lib/reviews/salonReviews";
 import { canClientLeaveReview } from "@/lib/reviews/eligibility";
 import { findBookingByReviewCredential } from "@/lib/reviews/reviewAccess";
+import { findActiveSalonReview, resolveReviewSubjectKey } from "@/lib/reviews/reviewSubject";
 import ReviewForm from "./ReviewForm";
 
 type Props = { params: Promise<{ token: string }> };
@@ -50,10 +51,14 @@ export default async function ReviewPage({ params }: Props) {
   }
 
   const booking = found.booking;
+  const tenantId = booking.tenant_id;
+  if (!tenantId) {
+    return <Notice message="Link invalid sau expirat." />;
+  }
   const { data: tenant } = await supabaseAdmin
     .from("tenants")
     .select("name, slug, logo_url")
-    .eq("id", booking.tenant_id)
+    .eq("id", tenantId)
     .maybeSingle();
 
   const salonName =
@@ -64,19 +69,31 @@ export default async function ReviewPage({ params }: Props) {
       : "/";
   const logoUrl = typeof tenant?.logo_url === "string" ? tenant.logo_url : null;
 
-  const { data: existing } = await supabaseAdmin
-    .from("salon_reviews")
-    .select("id")
-    .eq("booking_id", booking.id)
-    .maybeSingle();
-
-  if (existing) {
-    return (
-      <Notice
-        message="Ai lăsat deja o recenzie pentru această programare. Mulțumim!"
-        salonPath={salonPath}
-      />
-    );
+  const subjectKey = await resolveReviewSubjectKey({
+    tenantId,
+    email: booking.client_email,
+    phone: booking.client_phone,
+  });
+  const active = await findActiveSalonReview({
+    tenantId,
+    bookingId: booking.id,
+    subjectKey,
+  });
+  let existing: { rating: number; comment: string | null; approved: boolean } | null = null;
+  if (active) {
+    const { data } = await supabaseAdmin
+      .from("salon_reviews")
+      .select("rating, comment, approved")
+      .eq("id", active.id)
+      .eq("tenant_id", tenantId)
+      .maybeSingle();
+    if (data) {
+      existing = {
+        rating: Number(data.rating),
+        comment: (data.comment as string | null) ?? null,
+        approved: data.approved !== false,
+      };
+    }
   }
 
   const decision = canClientLeaveReview({
@@ -101,6 +118,9 @@ export default async function ReviewPage({ params }: Props) {
         }
         salonPath={salonPath}
         logoUrl={logoUrl}
+        mode={existing ? "update" : "create"}
+        initialRating={existing?.rating ?? null}
+        initialComment={existing?.comment ?? ""}
       />
     </main>
   );

@@ -5,6 +5,8 @@ import {
   requireTenantAccess,
 } from "@/lib/auth/requireTenantAccess";
 import { canClientLeaveReview } from "@/lib/reviews/eligibility";
+import { proactiveReviewMessage } from "@/lib/reviews/reviewPolicy";
+import { evaluateReviewRequest, recordProactiveReviewAsk } from "@/lib/reviews/reviewSubject";
 import { canManageSalonReviews } from "@/lib/reviews/moderation";
 import {
   buildReviewShare,
@@ -43,15 +45,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Programarea nu a fost găsită." }, { status: 404 });
   }
 
-  const { data: existing } = await supabaseAdmin
-    .from("salon_reviews")
-    .select("id")
-    .eq("booking_id", booking.id)
-    .eq("tenant_id", auth.tenantId)
-    .maybeSingle();
-  if (existing) {
+  const evaluation = await evaluateReviewRequest({
+    tenantId: auth.tenantId,
+    bookingId: booking.id,
+    email: booking.client_email,
+    phone: booking.client_phone,
+    channel: "manual",
+  });
+  if (evaluation.decision.action === "suppress") {
     return NextResponse.json(
-      { error: "Clientul a lăsat deja o recenzie." },
+      { error: proactiveReviewMessage(evaluation.decision.reason) },
       { status: 409 },
     );
   }
@@ -74,6 +77,12 @@ export async function POST(req: Request) {
 
   if (action === "link") {
     await markReviewLinkCopied(booking);
+    await recordProactiveReviewAsk({
+      tenantId: auth.tenantId,
+      subjectKey: evaluation.subjectKey,
+      bookingId: booking.id,
+      channel: "manual",
+    });
     return NextResponse.json({
       reviewUrl: share.reviewUrl,
       message: "Linkul este gata de copiat. Copierea nu înseamnă că clientul l-a primit.",
@@ -82,6 +91,12 @@ export async function POST(req: Request) {
 
   if (action === "whatsapp") {
     await markWhatsAppPrepared(booking);
+    await recordProactiveReviewAsk({
+      tenantId: auth.tenantId,
+      subjectKey: evaluation.subjectKey,
+      bookingId: booking.id,
+      channel: "manual",
+    });
     return NextResponse.json({
       reviewUrl: share.reviewUrl,
       whatsappUrl: share.whatsappUrl,

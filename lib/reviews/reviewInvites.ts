@@ -18,6 +18,11 @@ import {
 import { ensureReviewToken } from "@/lib/reviews/reviewAccess";
 import { escapeHtml, reviewUrlForToken } from "@/lib/reviews/reviewLinks";
 import { getReviewSettings } from "@/lib/reviews/reviewSettings";
+import {
+  evaluateReviewRequest,
+  recordProactiveReviewAsk,
+} from "@/lib/reviews/reviewSubject";
+import { proactiveReviewMessage } from "@/lib/reviews/reviewPolicy";
 
 export type InviteBooking = {
   id: string;
@@ -61,15 +66,6 @@ async function salonName(tenantId: string): Promise<string> {
   return name || "salon";
 }
 
-async function hasReview(bookingId: string): Promise<boolean> {
-  const { data } = await supabaseAdmin
-    .from("salon_reviews")
-    .select("id")
-    .eq("booking_id", bookingId)
-    .maybeSingle();
-  return Boolean(data?.id);
-}
-
 async function inviteForBooking(bookingId: string): Promise<InviteRow | null> {
   const { data } = await supabaseAdmin
     .from("salon_review_invites")
@@ -79,15 +75,28 @@ async function inviteForBooking(bookingId: string): Promise<InviteRow | null> {
   return (data as InviteRow | null) ?? null;
 }
 
-async function ensureInviteRow(booking: InviteBooking): Promise<InviteRow | null> {
+async function ensureInviteRow(
+  booking: InviteBooking,
+  subjectKey?: string | null,
+): Promise<InviteRow | null> {
   const existing = await inviteForBooking(booking.id);
-  if (existing) return existing;
+  if (existing) {
+    if (subjectKey && !subjectKey.startsWith("booking:")) {
+      await supabaseAdmin
+        .from("salon_review_invites")
+        .update({ subject_key: subjectKey })
+        .eq("id", existing.id)
+        .is("subject_key", null);
+    }
+    return existing;
+  }
   const { data, error } = await supabaseAdmin
     .from("salon_review_invites")
     .insert({
       tenant_id: booking.tenant_id,
       booking_id: booking.id,
       email_status: "none",
+      subject_key: subjectKey && !subjectKey.startsWith("booking:") ? subjectKey : null,
     })
     .select("id, booking_id, email_status, email_channel, attempt_count, sent_at, last_error, claim_token")
     .maybeSingle();
@@ -119,17 +128,43 @@ async function deliverReviewEmail(input: {
 }): Promise<{ ok: true; status: "sent" | "skipped" } | { ok: false; message: string }> {
   const decision = canClientLeaveReview(input.booking);
   if (!decision.ok) return { ok: false, message: decision.message };
-  if (await hasReview(input.booking.id)) {
-    return { ok: false, message: "Clientul a lăsat deja o recenzie." };
-  }
   const email = input.booking.client_email?.trim().toLowerCase() ?? "";
   if (!email || !email.includes("@")) {
     return { ok: false, message: "Programarea nu are o adresă de email." };
   }
 
-  const invite = await ensureInviteRow(input.booking);
+  const evaluation = await evaluateReviewRequest({
+    tenantId: input.booking.tenant_id,
+    bookingId: input.booking.id,
+    email: input.booking.client_email,
+    phone: input.booking.client_phone,
+    channel: input.channel,
+  });
+  if (evaluation.decision.action === "suppress") {
+    if (input.channel === "auto") {
+      const invite = await ensureInviteRow(input.booking, evaluation.subjectKey);
+      if (invite) {
+        await supabaseAdmin
+          .from("salon_review_invites")
+          .update({
+            email_status: "skipped",
+            email_channel: "auto",
+            last_error: evaluation.decision.reason,
+            claim_token: null,
+            claimed_at: null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", invite.id);
+      }
+      return { ok: true, status: "skipped" };
+    }
+    return { ok: false, message: proactiveReviewMessage(evaluation.decision.reason) };
+  }
+
+  const invite = await ensureInviteRow(input.booking, evaluation.subjectKey);
   if (!invite) return { ok: false, message: "Solicitarea nu a putut fi înregistrată." };
-  if (invite.email_status === "sent" && emailCooldownActive(invite.sent_at)) {
+  const updating = evaluation.decision.action === "update";
+  if (!updating && invite.email_status === "sent" && emailCooldownActive(invite.sent_at)) {
     return { ok: false, message: "Un email a fost trimis deja pentru această programare." };
   }
   if (invite.attempt_count >= REVIEW_INVITE_MAX_ATTEMPTS && invite.email_status === "failed") {
@@ -142,7 +177,9 @@ async function deliverReviewEmail(input: {
   const cooldownBefore = new Date(Date.now() - REVIEW_EMAIL_COOLDOWN_MS).toISOString();
   // Quoted timestamps: PostgREST splits unquoted values on "." and ":".
   // The sent-cooldown clause is in the same update, so two clicks cannot both send.
-  const claimable = `and(or(claim_token.is.null,claimed_at.lt."${stale}"),or(email_status.neq.sent,sent_at.lt."${cooldownBefore}"))`;
+  const claimable = updating
+    ? `or(claim_token.is.null,claimed_at.lt."${stale}")`
+    : `and(or(claim_token.is.null,claimed_at.lt."${stale}"),or(email_status.neq.sent,sent_at.lt."${cooldownBefore}"))`;
   const { data: claimed, error: claimError } = await supabaseAdmin
     .from("salon_review_invites")
     .update({
@@ -198,11 +235,15 @@ async function deliverReviewEmail(input: {
   try {
     await sendEmail({
       to: email,
-      subject: salonReviewRequestSubject(salon),
+      subject: salonReviewRequestSubject(
+        salon,
+        updating ? "update" : "create",
+      ),
       html: salonReviewRequestTemplate({
         clientName: input.booking.client_name || "Client",
         salonName: salon,
         reviewUrl,
+        purpose: updating ? "update" : "create",
       }),
     });
   } catch (error) {
@@ -238,6 +279,15 @@ async function deliverReviewEmail(input: {
     })
     .eq("id", invite.id)
     .eq("claim_token", claim);
+
+  if (input.channel === "auto" || input.channel === "manual") {
+    await recordProactiveReviewAsk({
+      tenantId: input.booking.tenant_id,
+      subjectKey: evaluation.subjectKey,
+      bookingId: input.booking.id,
+      channel: input.channel,
+    });
+  }
 
   return { ok: true, status: "sent" };
 }
@@ -393,7 +443,6 @@ export async function findPublicReviewBooking(input: {
   for (const booking of rows) {
     if (booking.client_email?.trim().toLowerCase() !== email) continue;
     if (!canClientLeaveReview(booking).ok) continue;
-    if (await hasReview(booking.id)) continue;
     eligible.push(booking);
   }
   eligible.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
