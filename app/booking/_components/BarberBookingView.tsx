@@ -9,6 +9,7 @@ import {
 } from "@/lib/location/resolveLocation";
 import type { BarberLocationFields } from "@/lib/location/types";
 import type { BookingAccessMode } from "@/lib/barber-access/types";
+import { publicReviewerName } from "@/lib/reviews/displayName";
 import type { SalonReviewSummary } from "@/lib/reviews/salonReviews";
 import SalonReviewsPublic, { SalonReviewScore } from "./SalonReviewsPublic";
 
@@ -68,7 +69,7 @@ export default function BarberBookingView({
                   }
                 : null,
             reviews: reviewSummary.reviews.map((review) => ({
-              author: review.author_name,
+              author: publicReviewerName(review.author_name),
               reviewBody: review.comment,
               ratingValue: review.rating,
               datePublished: review.created_at,
@@ -195,7 +196,10 @@ export default function BarberBookingView({
 
           {reviewSummary.reviews.length > 0 && (
             <div className="mt-8">
-              <SalonReviewsPublic summary={reviewSummary} />
+              <SalonReviewsPublic
+                summary={reviewSummary}
+                salonSlug={salon.slug}
+              />
             </div>
           )}
         </div>

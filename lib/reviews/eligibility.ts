@@ -21,10 +21,19 @@ export type PublicReviewSummary = {
   reviews: ReviewRecord[];
 };
 
+export const REVIEW_LINK_VALID_DAYS = 90;
+
 export function isCancelledBookingStatus(
   status: string | null | undefined,
 ): boolean {
   return status === "cancelled";
+}
+
+/** Statuses that represent a visit the client actually had. */
+export function isReviewableBookingStatus(
+  status: string | null | undefined,
+): boolean {
+  return status === "confirmed" || status === "completed";
 }
 
 export function isValidPublicRating(rating: number): boolean {
@@ -42,7 +51,7 @@ export function isPublicSalonReview(
 ): boolean {
   if (review.tenantId !== tenantId || !review.approved) return false;
   if (!isValidPublicRating(review.rating)) return false;
-  if (isCancelledBookingStatus(review.bookingStatus)) return false;
+  if (!isReviewableBookingStatus(review.bookingStatus)) return false;
   if (review.bookingId && !review.bookingStatus) return false;
   return true;
 }
@@ -57,18 +66,76 @@ export function hasBookingEnded(
   return now.getTime() >= zonedDateTimeToUtcMs(day, endTime);
 }
 
+export type ReviewBookingFacts = {
+  status: string | null;
+  date: string | null;
+  end_time: string | null;
+  expires_at?: string | null;
+};
+
+export function bookingEndUtcMs(
+  date: string | null | undefined,
+  endTime: string | null | undefined,
+): number | null {
+  const day = date?.trim().slice(0, 10) ?? "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !endTime) return null;
+  const end = zonedDateTimeToUtcMs(day, endTime);
+  return Number.isFinite(end) ? end : null;
+}
+
+export function reviewLinkExpiresAtMs(
+  date: string | null | undefined,
+  endTime: string | null | undefined,
+): number | null {
+  const end = bookingEndUtcMs(date, endTime);
+  if (end == null) return null;
+  return end + REVIEW_LINK_VALID_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/**
+ * One place for "may this booking receive a salon review?".
+ * Confirmed and completed visits qualify after the end time, for 90 days.
+ * Pending, cancelled, no-show and unknown statuses do not.
+ */
 export function canClientLeaveReview(
-  booking: {
-    status: string | null;
-    date: string | null;
-    end_time: string | null;
-  },
+  booking: ReviewBookingFacts,
   now: Date = new Date(),
 ): { ok: true } | { ok: false; message: string } {
   if (isCancelledBookingStatus(booking.status)) {
     return {
       ok: false,
       message: "Nu poți lăsa recenzie pentru o programare anulată.",
+    };
+  }
+
+  if (booking.status === "no_show") {
+    return {
+      ok: false,
+      message:
+        "Nu poți lăsa recenzie pentru o programare la care clientul nu s-a prezentat.",
+    };
+  }
+
+  if (booking.status === "pending") {
+    const expires = booking.expires_at
+      ? new Date(booking.expires_at).getTime()
+      : NaN;
+    if (Number.isFinite(expires) && expires <= now.getTime()) {
+      return {
+        ok: false,
+        message: "Programarea nu a fost confirmată.",
+      };
+    }
+    return {
+      ok: false,
+      message: "Poți lăsa recenzia după încheierea programării.",
+    };
+  }
+
+  if (!isReviewableBookingStatus(booking.status)) {
+    return {
+      ok: false,
+      message: "Programarea nu este eligibilă pentru o recenzie.",
     };
   }
 
@@ -80,6 +147,14 @@ export function canClientLeaveReview(
     return {
       ok: false,
       message: "Poți lăsa recenzia după încheierea programării.",
+    };
+  }
+
+  const expiresAt = reviewLinkExpiresAtMs(booking.date, booking.end_time);
+  if (expiresAt != null && now.getTime() > expiresAt) {
+    return {
+      ok: false,
+      message: "Linkul de recenzie a expirat.",
     };
   }
 

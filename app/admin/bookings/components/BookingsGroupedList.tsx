@@ -8,6 +8,7 @@ import {
   countBookings,
 } from "@/lib/bookings/groupBookingsForList";
 import { getServiceDisplayName } from "@/lib/bookings/getServiceDisplayName";
+import ReviewInviteButton from "./ReviewInviteButton";
 
 type Props = {
   upcoming: BookingGroup[];
@@ -84,6 +85,13 @@ function BookingCard({
           </div>
         </div>
       </button>
+
+      {muted &&
+      (booking.status === "confirmed" || booking.status === "completed") ? (
+        <div className="shrink-0 self-center max-w-[220px]">
+          <ReviewInviteButton bookingId={booking.id} />
+        </div>
+      ) : null}
 
       {!muted && (
         <AdminButton
