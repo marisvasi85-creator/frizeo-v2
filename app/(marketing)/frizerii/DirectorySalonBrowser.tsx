@@ -124,6 +124,12 @@ export default function DirectorySalonBrowser({
               )}
               <div className="min-w-0 flex-1">
                 <h2 className="text-lg font-semibold">{salon.name}</h2>
+                {salon.review_count && salon.review_average != null ? (
+                  <p className="text-sm text-amber-700 mt-1">
+                    ★ {salon.review_average.toFixed(1)} · {salon.review_count}{" "}
+                    {salon.review_count === 1 ? "recenzie" : "recenzii"}
+                  </p>
+                ) : null}
                 <p className="text-sm text-gray-500 mt-1">
                   {[salon.location_address_line, salon.location_city]
                     .filter(Boolean)
