@@ -89,6 +89,9 @@ function hiddenNote(review: SalonReviewAdminItem): string {
   if (review.reportStatus === "hidden") {
     return "Nu apare pe pagina publică: a fost ascunsă după raportare. Recenzia rămâne salvată.";
   }
+  if (review.hiddenReason === "replaced") {
+    return "Păstrată în istoric. Recenzia activă a acestui client este alta.";
+  }
   if (review.hiddenReason === "cancelled") {
     return "Nu apare pe pagina publică: programarea a fost anulată.";
   }
