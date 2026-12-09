@@ -51,10 +51,14 @@ export default async function ReviewPage({ params }: Props) {
   }
 
   const booking = found.booking;
+  const tenantId = booking.tenant_id;
+  if (!tenantId) {
+    return <Notice message="Link invalid sau expirat." />;
+  }
   const { data: tenant } = await supabaseAdmin
     .from("tenants")
     .select("name, slug, logo_url")
-    .eq("id", booking.tenant_id)
+    .eq("id", tenantId)
     .maybeSingle();
 
   const salonName =
@@ -66,12 +70,12 @@ export default async function ReviewPage({ params }: Props) {
   const logoUrl = typeof tenant?.logo_url === "string" ? tenant.logo_url : null;
 
   const subjectKey = await resolveReviewSubjectKey({
-    tenantId: booking.tenant_id,
+    tenantId,
     email: booking.client_email,
     phone: booking.client_phone,
   });
   const active = await findActiveSalonReview({
-    tenantId: booking.tenant_id,
+    tenantId,
     bookingId: booking.id,
     subjectKey,
   });
@@ -81,7 +85,7 @@ export default async function ReviewPage({ params }: Props) {
       .from("salon_reviews")
       .select("rating, comment, approved")
       .eq("id", active.id)
-      .eq("tenant_id", booking.tenant_id)
+      .eq("tenant_id", tenantId)
       .maybeSingle();
     if (data) {
       existing = {

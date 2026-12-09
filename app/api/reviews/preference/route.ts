@@ -18,15 +18,19 @@ export async function POST(req: Request) {
   }
 
   const booking = found.booking;
+  const tenantId = booking.tenant_id;
+  if (!tenantId) {
+    return NextResponse.json({ error: "Link invalid sau expirat." }, { status: 404 });
+  }
   const subjectKey =
     (await resolveReviewSubjectKey({
-      tenantId: booking.tenant_id,
+      tenantId,
       email: booking.client_email,
       phone: booking.client_phone,
     })) ?? `booking:${booking.id}`;
 
   await setReviewPreference({
-    tenantId: booking.tenant_id,
+    tenantId,
     subjectKey,
     action,
   });
