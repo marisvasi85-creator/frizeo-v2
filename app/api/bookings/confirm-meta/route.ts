@@ -7,6 +7,7 @@ import { fetchResolvedBarberLocation } from "@/lib/location/fetchResolvedBarberL
 import { hasSalonReviewsTable } from "@/lib/reviews/salonReviews";
 import { canClientLeaveReview } from "@/lib/reviews/eligibility";
 import { ensureReviewToken } from "@/lib/reviews/reviewAccess";
+import { evaluateReviewRequest, recordProactiveReviewAsk } from "@/lib/reviews/reviewSubject";
 
 /**
  * Meta for confirmed page: review link + add-to-calendar links.
@@ -34,7 +35,7 @@ export async function GET(req: Request) {
   const { data: booking } = await supabaseAdmin
     .from("bookings")
     .select(
-      "id, date, start_time, end_time, client_notes, barber_id, tenant_id, barber_service_id, status",
+      "id, date, start_time, end_time, client_notes, client_email, client_phone, barber_id, tenant_id, barber_service_id, status",
     )
     .eq("id", id)
     .maybeSingle();
@@ -45,16 +46,25 @@ export async function GET(req: Request) {
       date: booking.date,
       end_time: booking.end_time,
     });
-    if (decision.ok) {
-      const { data: existing } = await supabaseAdmin
-        .from("salon_reviews")
-        .select("id")
-        .eq("booking_id", booking.id)
-        .maybeSingle();
-
-      if (!existing) {
+    if (decision.ok && booking.tenant_id) {
+      const evaluation = await evaluateReviewRequest({
+        tenantId: booking.tenant_id,
+        bookingId: booking.id,
+        email: booking.client_email,
+        phone: booking.client_phone,
+        channel: "confirmation",
+      });
+      if (evaluation.decision.action === "create") {
         const reviewToken = await ensureReviewToken(booking.id);
-        if (reviewToken) reviewUrl = `/review/${reviewToken}`;
+        if (reviewToken) {
+          reviewUrl = `/review/${reviewToken}`;
+          await recordProactiveReviewAsk({
+            tenantId: booking.tenant_id,
+            subjectKey: evaluation.subjectKey,
+            bookingId: booking.id,
+            channel: "confirmation",
+          });
+        }
       }
     }
   }

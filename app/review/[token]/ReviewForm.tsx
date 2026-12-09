@@ -9,18 +9,42 @@ export default function ReviewForm({
   clientName,
   salonPath,
   logoUrl,
+  mode = "create",
+  initialRating = null,
+  initialComment = "",
 }: {
   token: string;
   salonName: string;
   clientName: string;
   salonPath: string;
   logoUrl?: string | null;
+  mode?: "create" | "update";
+  initialRating?: number | null;
+  initialComment?: string;
 }) {
-  const [rating, setRating] = useState<number | null>(null);
-  const [comment, setComment] = useState("");
+  const [rating, setRating] = useState<number | null>(
+    mode === "update" ? initialRating : null,
+  );
+  const [comment, setComment] = useState(mode === "update" ? initialComment : "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState("");
+  const [preference, setPreference] = useState("");
+
+  async function prefer(action: "later" | "opt_out") {
+    setError("");
+    const res = await fetch("/api/reviews/preference", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, action }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setError(data.error || "Nu am putut salva preferința.");
+      return;
+    }
+    setPreference(data.message || "Am salvat preferința.");
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,7 +63,13 @@ export default function ReviewForm({
         setError(data.error || "Nu am putut salva recenzia.");
         return;
       }
-      setDone(true);
+      setDone(
+        data.published === false
+          ? "Am actualizat recenzia. Ea rămâne în afara paginii publice până la moderare."
+          : mode === "update"
+            ? "Am actualizat recenzia. Mulțumim."
+            : "Mulțumim. Recenzia ta este publică pe pagina salonului.",
+      );
     } catch {
       setError("Eroare de rețea.");
     } finally {
@@ -47,12 +77,14 @@ export default function ReviewForm({
     }
   }
 
+  if (preference) {
+    return <p className="text-center text-frz-ink">{preference}</p>;
+  }
+
   if (done) {
     return (
       <div className="text-center space-y-4">
-        <p className="text-lg font-medium text-emerald-700">
-          Mulțumim. Recenzia ta este publică pe pagina salonului.
-        </p>
+        <p className="text-lg font-medium text-emerald-700">{done}</p>
         <a
           href={salonPath}
           className="inline-block bg-frz-ink text-frz-ink-contrast px-5 py-2.5 rounded-xl text-sm"
@@ -77,6 +109,11 @@ export default function ReviewForm({
         <p className="text-sm text-frz-muted">Recenzie pentru</p>
         <h1 className="text-2xl font-semibold mt-1 text-frz-ink">{salonName}</h1>
         <p className="text-sm text-frz-muted mt-1">Salut, {clientName}</p>
+        {mode === "update" ? (
+          <p className="text-sm text-frz-ink mt-3">
+            Ai deja o recenzie la acest salon. O poți actualiza.
+          </p>
+        ) : null}
       </div>
 
       <fieldset>
@@ -134,8 +171,26 @@ export default function ReviewForm({
         disabled={loading || rating == null}
         className="w-full bg-frz-ink text-frz-ink-contrast py-3 rounded-xl font-medium disabled:opacity-60"
       >
-        {loading ? "Se trimite…" : "Trimite recenzia"}
+        {loading ? "Se trimite…" : mode === "update" ? "Actualizează recenzia" : "Trimite recenzia"}
       </button>
+      {mode === "create" ? (
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => prefer("later")}
+            className="w-full border border-frz-line py-3 rounded-xl text-sm"
+          >
+            Poate mai târziu
+          </button>
+          <button
+            type="button"
+            onClick={() => prefer("opt_out")}
+            className="w-full text-sm text-frz-muted underline"
+          >
+            Nu mai doresc să primesc solicitări de recenzii
+          </button>
+        </div>
+      ) : null}
     </form>
   );
 }
