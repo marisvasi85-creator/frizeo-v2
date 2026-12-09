@@ -40,6 +40,22 @@ test("emailul și telefonul se normalizează, numele nu intră în cheie", () =>
     reviewSubjectKey({ phone: "0745123456", emailsOnPhone: ["a@salon.ro"] }),
     null,
   );
+  assert.equal(
+    reviewSubjectKey({
+      phone: "0745123456",
+      emailsOnPhone: [],
+      namesOnPhone: ["Ana Pop", "Ana  Pop"],
+    }),
+    "phone:40745123456",
+  );
+  assert.equal(
+    reviewSubjectKey({
+      phone: "0745123456",
+      emailsOnPhone: [],
+      namesOnPhone: ["Ana Pop", "Mihai Ionescu"],
+    }),
+    null,
+  );
 });
 
 test("o recenzie activă oprește solicitările și permite actualizarea publică", () => {

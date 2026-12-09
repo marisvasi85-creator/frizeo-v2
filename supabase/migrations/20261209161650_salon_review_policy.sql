@@ -33,7 +33,14 @@ where review.booking_id = booking.id
     from public.bookings as other
     where other.tenant_id = review.tenant_id
       and public.normalize_ro_phone(other.client_phone) = public.normalize_ro_phone(booking.client_phone)
-      and nullif(trim(other.client_email), '') is not null
+      and (
+        nullif(trim(other.client_email), '') is not null
+        or (
+          nullif(lower(trim(other.client_name)), '') is not null
+          and nullif(lower(trim(booking.client_name)), '') is not null
+          and lower(trim(other.client_name)) is distinct from lower(trim(booking.client_name))
+        )
+      )
   );
 
 with ranked as (

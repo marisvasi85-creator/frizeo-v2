@@ -55,7 +55,7 @@ async function emailsSharingPhone(
   const local = phone.slice(2);
   const { data, error } = await supabaseAdmin
     .from("bookings")
-    .select("client_email, client_phone")
+    .select("client_email, client_phone, client_name")
     .eq("tenant_id", tenantId)
     .ilike("client_phone", `%${local}%`)
     .limit(201);
@@ -67,11 +67,18 @@ async function emailsSharingPhone(
   if ((data ?? []).length > 200) return "ambiguous";
 
   const emails = new Set<string>();
+  const names = new Set<string>();
   for (const row of data ?? []) {
     if (normalizeReviewPhone(row.client_phone as string | null) !== phone) continue;
     const email = normalizeReviewEmail(row.client_email as string | null);
     if (email) emails.add(email);
+    const name = String((row as { client_name?: string | null }).client_name ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ");
+    if (name) names.add(name);
   }
+  if (names.size > 1) return "ambiguous";
   return [...emails];
 }
 
