@@ -7,6 +7,7 @@ import { salonReviewRequestSubject, salonReviewRequestTemplate } from "@/lib/ema
 import { isPreview, isStaging, isStagingBackgroundJobsEnabled } from "@/lib/app/environment";
 import { canClientLeaveReview } from "@/lib/reviews/eligibility";
 import {
+  REVIEW_EMAIL_COOLDOWN_MS,
   REVIEW_INVITE_MAX_ATTEMPTS,
   emailCooldownActive,
   isAutoInviteDue,
@@ -136,21 +137,29 @@ async function deliverReviewEmail(input: {
   }
 
   const claim = randomUUID();
+  const nowIso = new Date().toISOString();
   const stale = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-  const { data: claimed } = await supabaseAdmin
+  const cooldownBefore = new Date(Date.now() - REVIEW_EMAIL_COOLDOWN_MS).toISOString();
+  // Quoted timestamps: PostgREST splits unquoted values on "." and ":".
+  // The sent-cooldown clause is in the same update, so two clicks cannot both send.
+  const claimable = `and(or(claim_token.is.null,claimed_at.lt."${stale}"),or(email_status.neq.sent,sent_at.lt."${cooldownBefore}"))`;
+  const { data: claimed, error: claimError } = await supabaseAdmin
     .from("salon_review_invites")
     .update({
       claim_token: claim,
-      claimed_at: new Date().toISOString(),
+      claimed_at: nowIso,
       email_channel: input.channel,
-      updated_at: new Date().toISOString(),
+      updated_at: nowIso,
     })
     .eq("id", invite.id)
-    .or(`claim_token.is.null,claimed_at.lt.${stale}`)
+    .or(claimable)
     .select("id")
     .maybeSingle();
 
-  if (!claimed) {
+  if (claimError || !claimed) {
+    if (claimError) {
+      console.error("deliverReviewEmail claim:", claimError.code ?? "claim_failed");
+    }
     return { ok: false, message: "Solicitarea este deja în curs." };
   }
 
@@ -171,7 +180,18 @@ async function deliverReviewEmail(input: {
   }
 
   const token = await ensureReviewToken(input.booking.id);
-  if (!token) return { ok: false, message: "Linkul de recenzie nu a putut fi pregătit." };
+  if (!token) {
+    await supabaseAdmin
+      .from("salon_review_invites")
+      .update({
+        claim_token: null,
+        claimed_at: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", invite.id)
+      .eq("claim_token", claim);
+    return { ok: false, message: "Linkul de recenzie nu a putut fi pregătit." };
+  }
   const salon = await salonName(input.booking.tenant_id);
   const reviewUrl = reviewUrlForToken(token);
 
