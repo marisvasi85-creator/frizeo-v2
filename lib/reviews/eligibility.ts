@@ -13,6 +13,8 @@ export type ReviewRecord = {
   barberName: string | null;
   /** Display only. Never included in the public average. */
   ownerReply?: string | null;
+  /** Older rows kept for history are not public. */
+  active?: boolean;
 };
 
 export type PublicReviewSummary = {
@@ -49,7 +51,7 @@ export function isPublicSalonReview(
   review: ReviewRecord,
   tenantId: string,
 ): boolean {
-  if (review.tenantId !== tenantId || !review.approved) return false;
+  if (review.tenantId !== tenantId || !review.approved || review.active === false) return false;
   if (!isValidPublicRating(review.rating)) return false;
   if (!isReviewableBookingStatus(review.bookingStatus)) return false;
   if (review.bookingId && !review.bookingStatus) return false;

@@ -29,7 +29,7 @@ export type SalonReviewAdminItem = {
   barberName: string | null;
   ownerReply: string | null;
   reportStatus: "open" | "hidden" | "reactivated" | null;
-  hiddenReason: "cancelled" | "unapproved" | "unlinked" | "ineligible" | null;
+  hiddenReason: "cancelled" | "unapproved" | "unlinked" | "ineligible" | "replaced" | null;
 };
 
 export type SalonReviewAdminList = {
@@ -88,6 +88,7 @@ type ReviewRow = {
   owner_reply: string | null;
   bookingStatus: string | null;
   barberId: string | null;
+  active: boolean;
 };
 
 async function bookingsForTenant(
@@ -135,7 +136,7 @@ async function loadTenantReviewRows(
     const { data, error } = await supabaseAdmin
       .from("salon_reviews")
       .select(
-        "id, tenant_id, rating, author_name, comment, approved, created_at, booking_id, owner_reply",
+        "id, tenant_id, rating, author_name, comment, approved, created_at, booking_id, owner_reply, active",
       )
       .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false })
@@ -168,6 +169,7 @@ async function loadTenantReviewRows(
           owner_reply: (row.owner_reply as string | null) ?? null,
           bookingStatus: booking?.status ?? null,
           barberId: booking?.barberId ?? null,
+          active: row.active !== false,
         };
       }),
     );
@@ -195,6 +197,7 @@ function toRecord(
       ? (barberNames.get(row.barberId) ?? null)
       : null,
     ownerReply: row.owner_reply,
+    active: row.active,
   };
 }
 
@@ -335,6 +338,8 @@ export async function listSalonReviewsForAdmin(
     reportStatus: reports.get(review.id) ?? null,
     hiddenReason: publicIds.has(review.id)
       ? null
+      : review.active === false
+        ? "replaced"
       : !review.approved
         ? "unapproved"
         : review.bookingId && !review.bookingStatus
