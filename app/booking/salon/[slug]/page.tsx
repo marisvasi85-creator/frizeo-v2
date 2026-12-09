@@ -25,6 +25,9 @@ import PublicBarberCard from "@/app/booking/_components/PublicBarberCard";
 import SalonReviewsPublic, {
   SalonReviewScore,
 } from "@/app/booking/_components/SalonReviewsPublic";
+import RequestSalonReview from "@/app/booking/_components/RequestSalonReview";
+import { publicReviewerName } from "@/lib/reviews/displayName";
+import { getReviewSettings } from "@/lib/reviews/reviewSettings";
 
 export async function generateMetadata({
   params,
@@ -168,7 +171,7 @@ export default async function SalonPage({
                 }
               : null,
           reviews: reviewSummary.reviews.map((r) => ({
-            author: r.author_name,
+            author: publicReviewerName(r.author_name),
             reviewBody: r.comment,
             ratingValue: r.rating,
             datePublished: r.created_at,
@@ -198,6 +201,9 @@ export default async function SalonPage({
             )}
 
           <SalonReviewScore summary={reviewSummary} />
+          {(await getReviewSettings(salon.id))?.publicRequestsEnabled ? (
+            <RequestSalonReview slug={String(salon.slug)} />
+          ) : null}
 
           {typeof salon.phone === "string" && salon.phone && (
             <p className="text-frz-muted mt-3">📞 {salon.phone}</p>
@@ -258,7 +264,10 @@ export default async function SalonPage({
           </div>
         )}
 
-        <SalonReviewsPublic summary={reviewSummary} />
+        <SalonReviewsPublic
+          summary={reviewSummary}
+          salonSlug={String(salon.slug)}
+        />
       </div>
       <InstallAppPrompt
         variant="booking"

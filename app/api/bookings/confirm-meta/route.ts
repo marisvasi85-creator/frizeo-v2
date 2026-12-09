@@ -6,6 +6,7 @@ import { buildClientCalendarLinks } from "@/lib/calendar/buildClientCalendarLink
 import { fetchResolvedBarberLocation } from "@/lib/location/fetchResolvedBarberLocation";
 import { hasSalonReviewsTable } from "@/lib/reviews/salonReviews";
 import { canClientLeaveReview } from "@/lib/reviews/eligibility";
+import { ensureReviewToken } from "@/lib/reviews/reviewAccess";
 
 /**
  * Meta for confirmed page: review link + add-to-calendar links.
@@ -52,7 +53,8 @@ export async function GET(req: Request) {
         .maybeSingle();
 
       if (!existing) {
-        reviewUrl = `/review/${tokens.cancel_token}`;
+        const reviewToken = await ensureReviewToken(booking.id);
+        if (reviewToken) reviewUrl = `/review/${reviewToken}`;
       }
     }
   }

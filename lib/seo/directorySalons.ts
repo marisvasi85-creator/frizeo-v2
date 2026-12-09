@@ -21,6 +21,8 @@ export type DirectorySalon = {
   active_barbers: number;
   filter_tags: DirectoryFilterId[];
   service_names: string[];
+  review_count?: number;
+  review_average?: number | null;
 };
 
 /** Salons opted into directory, with city + at least one active barber. */
@@ -158,7 +160,63 @@ export async function listDirectorySalons(options?: {
     list = list.filter((s) => cityToSlug(s.location_city) === target);
   }
 
-  return list.sort((a, b) => a.name.localeCompare(b.name, "ro"));
+  const sorted = list.sort((a, b) => a.name.localeCompare(b.name, "ro"));
+  return attachDirectoryRatings(sorted);
+}
+
+async function attachDirectoryRatings(
+  salons: DirectorySalon[],
+): Promise<DirectorySalon[]> {
+  if (salons.length === 0) return salons;
+  const ids = salons.map((salon) => salon.id);
+  const { data, error } = await supabaseAdmin
+    .from("salon_reviews")
+    .select("tenant_id, rating, booking_id, approved")
+    .in("tenant_id", ids)
+    .eq("approved", true);
+  if (error || !data?.length) return salons;
+
+  const bookingIds = [
+    ...new Set(
+      data
+        .map((row) => row.booking_id as string | null)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const statusById = new Map<string, string | null>();
+  for (let index = 0; index < bookingIds.length; index += 200) {
+    const slice = bookingIds.slice(index, index + 200);
+    const { data: bookings, error: bookingError } = await supabaseAdmin
+      .from("bookings")
+      .select("id, status")
+      .in("id", slice);
+    if (bookingError) return salons;
+    for (const booking of bookings ?? []) {
+      statusById.set(booking.id as string, (booking.status as string | null) ?? null);
+    }
+  }
+
+  const totals = new Map<string, { sum: number; count: number }>();
+  for (const row of data) {
+    const status = row.booking_id ? statusById.get(row.booking_id as string) : null;
+    if (status !== "confirmed" && status !== "completed") continue;
+    const rating = Number(row.rating);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) continue;
+    const current = totals.get(row.tenant_id as string) ?? { sum: 0, count: 0 };
+    current.sum += rating;
+    current.count += 1;
+    totals.set(row.tenant_id as string, current);
+  }
+
+  return salons.map((salon) => {
+    const total = totals.get(salon.id);
+    if (!total || total.count === 0) return salon;
+    return {
+      ...salon,
+      review_count: total.count,
+      review_average: Math.round((total.sum / total.count) * 10) / 10,
+    };
+  });
 }
 
 export async function listDirectoryCities(): Promise<
