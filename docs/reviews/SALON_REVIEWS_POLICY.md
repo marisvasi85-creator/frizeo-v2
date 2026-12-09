@@ -10,7 +10,7 @@ Cheia se construiește din datele programării:
 
 - Dacă există email, cheia este `email:` plus adresa, fără spații și cu litere mici.
 - Dacă nu există email, cheia este `phone:` plus telefonul în forma `40` și 9 cifre, aceeași regulă ca `normalize_ro_phone`.
-- Telefonul nu primește cheie dacă la salon apare și lângă un email. Un telefon folosit de mai multe adrese nu unește acele persoane.
+- Telefonul nu primește cheie dacă la salon apare și lângă un email, sau dacă același număr stă pe programări cu nume diferite. Numele nu este identificatorul; doar oprește unirea.
 - Numele nu face parte din cheie.
 - Scrierea emailului sau a telefonului într-un formular nu demonstrează identitatea. Actualizarea se face doar din linkul primit, legat de programare.
 

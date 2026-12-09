@@ -32,11 +32,14 @@ export function normalizeReviewPhone(
  * One key per booking. Email wins. A phone is used only when this booking has
  * no email and that phone was never stored next to an email at the salon.
  * A shared phone is not merged with another person's email.
+ * Different names on the same phone also leave the bookings separate.
+ * The name is never stored in the key.
  */
 export function reviewSubjectKey(input: {
   email?: string | null;
   phone?: string | null;
   emailsOnPhone?: Array<string | null | undefined>;
+  namesOnPhone?: Array<string | null | undefined>;
 }): string | null {
   const email = normalizeReviewEmail(input.email);
   if (email) return `email:${email}`;
@@ -48,5 +51,11 @@ export function reviewSubjectKey(input: {
       .filter((value): value is string => Boolean(value)),
   );
   if (distinctEmails.size > 0) return null;
+  const names = new Set(
+    (input.namesOnPhone ?? [])
+      .map((value) => value?.trim().toLowerCase().replace(/\s+/g, " ") ?? "")
+      .filter((value) => value.length > 0),
+  );
+  if (names.size > 1) return null;
   return `phone:${phone}`;
 }
