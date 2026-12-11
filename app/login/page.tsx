@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isValidEmail } from "@/lib/auth/credentials";
 import { RESET_PASSWORD_SENT_MESSAGE } from "@/lib/auth/passwordReset";
+import FrizeoMark from "@/app/components/FrizeoMark";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -138,7 +139,9 @@ export default function LoginPage() {
         }`}
       >
         <div className="text-center">
-          <h1 className="text-frz-ink text-2xl font-semibold">Frizeo</h1>
+          <h1 className="text-frz-ink text-2xl font-semibold">
+            <FrizeoMark className="justify-center" />
+          </h1>
           <p className="text-frz-ink/60 text-sm mt-1">Autentificare frizer</p>
         </div>
 
