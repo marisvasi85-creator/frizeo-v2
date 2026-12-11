@@ -38,3 +38,11 @@ Canalele proactive sunt emailul automat, solicitarea din Programări și butonul
 Butonul public „Lasă o recenzie” rămâne. Nu intră în cele 3 solicitări și nu este oprit de pauză sau de opțiune. Dacă persoana are deja o recenzie, emailul deschide actualizarea, nu o recenzie nouă.
 
 Emailul nu este obligatoriu. Fără adresă, solicitarea automată nu are unde pleca. Linkul de pe pagina de confirmare și cel copiat de salon rămân disponibile, în limitele de mai sus.
+## Evaluarea frizerului
+
+- Nota salonului și nota frizerului sunt independente și pot fi trimise separat din același formular.
+- Pentru un contact confirmat există o singură evaluare activă per frizer și salon. O programare eligibilă la alt frizer poate crea o evaluare separată.
+- Ownerul care lucrează ca frizer este tratat la fel ca orice membru al echipei.
+- Ratingurile istorice ale salonului nu sunt copiate în ratingurile frizerilor.
+- Pauza, dezabonarea și limita de trei solicitări rămân comune la nivel de client și salon; adăugarea frizerilor nu resetează contorul.
+- Evaluările frizerului nu se transferă la alt salon. Ownerul și managerul văd echipa, iar un frizer vede numai evaluările proprii.

@@ -67,6 +67,12 @@ export async function GET(req: Request) {
         }
       }
     }
+    // The dedicated link may be shown before the visit; the review page itself
+    // remains the authority and rejects submission until the appointment ended.
+    if (!reviewUrl) {
+      const reviewToken = await ensureReviewToken(booking.id);
+      if (reviewToken) reviewUrl = `/review/${reviewToken}`;
+    }
   }
 
   if (

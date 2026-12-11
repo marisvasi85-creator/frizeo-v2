@@ -20,6 +20,8 @@ type Props = {
   salonName: string;
   bookingHref: string;
   accessMode: BookingAccessMode;
+  reviewCount?: number;
+  reviewAverage?: number | null;
 };
 
 export default function PublicBarberCard({
@@ -27,6 +29,8 @@ export default function PublicBarberCard({
   salonName,
   bookingHref,
   accessMode,
+  reviewCount = 0,
+  reviewAverage = null,
 }: Props) {
   const [identifiedStatus, setIdentifiedStatus] =
     useState<PublicAccessStatus | null>(null);
@@ -59,6 +63,12 @@ export default function PublicBarberCard({
 
           <div className="min-w-0 flex-1">
             <h3 className="text-lg font-semibold">{barber.display_name}</h3>
+            {reviewCount > 0 && reviewAverage != null ? (
+              <p className="mt-1 text-sm font-medium text-amber-600">
+                ★ {reviewAverage.toFixed(1)} · {reviewCount}{" "}
+                {reviewCount === 1 ? "evaluare" : "evaluări"}
+              </p>
+            ) : null}
             <span
               className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
                 available

@@ -20,6 +20,7 @@ import {
   buildSalonSeoTitle,
 } from "@/lib/seo/salonSeo";
 import { getSalonReviewSummary } from "@/lib/reviews/salonReviews";
+import { getBarberReviewSummary } from "@/lib/reviews/barberReviews";
 import { getBarberAccessModes } from "@/lib/barber-access/server";
 import PublicBarberCard from "@/app/booking/_components/PublicBarberCard";
 import SalonReviewsPublic, {
@@ -128,6 +129,14 @@ export default async function SalonPage({
 
   const accessModes = await getBarberAccessModes(
     (barbers ?? []).map((barber) => barber.id),
+  );
+  const barberRatings = new Map(
+    await Promise.all(
+      (barbers ?? []).map(async (barber) => [
+        barber.id,
+        await getBarberReviewSummary(salon.id, barber.id),
+      ] as const),
+    ),
   );
 
   return (
@@ -246,6 +255,8 @@ export default async function SalonPage({
                 salonName={String(salon.name)}
                 bookingHref={publicBookingPath(salon.slug, barber.slug)}
                 accessMode={accessModes[barber.id] ?? "open"}
+                reviewCount={barberRatings.get(barber.id)?.count ?? 0}
+                reviewAverage={barberRatings.get(barber.id)?.average ?? null}
                 barber={{
                   id: barber.id,
                   display_name: barber.display_name ?? null,

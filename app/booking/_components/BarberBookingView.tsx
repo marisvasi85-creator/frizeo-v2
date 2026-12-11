@@ -12,6 +12,7 @@ import type { BookingAccessMode } from "@/lib/barber-access/types";
 import { publicReviewerName } from "@/lib/reviews/displayName";
 import type { SalonReviewSummary } from "@/lib/reviews/salonReviews";
 import SalonReviewsPublic, { SalonReviewScore } from "./SalonReviewsPublic";
+import type { BarberReviewSummary } from "@/lib/reviews/barberReviews";
 
 type Salon = {
   name?: string | null;
@@ -40,11 +41,13 @@ export default function BarberBookingView({
   barber,
   barberSlug,
   reviewSummary = { count: 0, average: null, reviews: [] },
+  barberReviewSummary = { count: 0, average: null },
 }: {
   salon: Salon;
   barber: Barber;
   barberSlug: string;
   reviewSummary?: SalonReviewSummary;
+  barberReviewSummary?: BarberReviewSummary;
 }) {
   const barberName = barber.display_name || "Frizer";
   const bookingLocation = resolveBarberLocation(salon, barber);
@@ -145,6 +148,13 @@ export default function BarberBookingView({
 
               <div>
                 <h2 className="text-xl font-semibold">{barberName}</h2>
+
+                {barberReviewSummary.count > 0 && barberReviewSummary.average != null ? (
+                  <p className="mt-1 text-sm font-medium text-amber-600">
+                    ★ {barberReviewSummary.average.toFixed(1)} · {barberReviewSummary.count}{" "}
+                    {barberReviewSummary.count === 1 ? "evaluare" : "evaluări"}
+                  </p>
+                ) : null}
 
                 {barber.bio && <p className="text-frz-muted">{barber.bio}</p>}
 

@@ -15,6 +15,7 @@ export function clientConfirmationTemplate({
   notes,
   googleCalendarUrl,
   icsUrl,
+  feedbackUrl,
 }: {
   clientName: string;
   barberName: string;
@@ -27,6 +28,7 @@ export function clientConfirmationTemplate({
   notes?: string | null;
   googleCalendarUrl?: string | null;
   icsUrl?: string | null;
+  feedbackUrl?: string | null;
 }) {
   const calendarBlock =
     googleCalendarUrl && icsUrl
@@ -59,6 +61,8 @@ export function clientConfirmationTemplate({
       <p>Dacă ai nevoie să modifici sau să anulezi programarea:</p>
 
       ${bookingActionButtonsHtml(cancelUrl, rescheduleUrl)}
+
+      ${feedbackUrl ? `<div style="margin:24px 0;padding:16px;border:1px solid #e5e7eb;border-radius:12px;"><p style="margin:0 0 10px;"><strong>După vizită, spune-ne cum a fost.</strong></p><p style="margin:0 0 12px;font-size:13px;color:#666;">Linkul este pregătit acum, dar evaluarea poate fi trimisă numai după încheierea programării.</p><a href="${feedbackUrl}" style="color:#111;text-decoration:underline;">Lasă o recenzie</a></div>` : ""}
 
       <p style="font-size:12px; color:#777;">
         Dacă nu ai făcut tu această programare, ignoră acest mesaj.

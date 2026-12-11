@@ -64,6 +64,7 @@ export const INVITED_BARBER_ITEMS: AdminNavItem[] = [
   { href: "/admin/dashboard", label: "Dashboard", icon: "🏠" },
   { href: "/admin/bookings", label: "Programări", icon: "📋" },
   { href: "/admin/reviews", label: "Recenzii salon", icon: "⭐" },
+  { href: "/admin/my-reviews", label: "Evaluările mele", icon: "⭐" },
   { href: "/admin/client-access", label: "Acces clienți", icon: "🔐" },
   { href: "/admin/reports", label: "Rapoarte", icon: "📊" },
   ...BARBER_WORKSTATION_ITEMS,
@@ -113,6 +114,7 @@ export function buildAdminNavItems(options: {
   }
 
   return items.filter((item) => {
+    if (item.href === "/admin/my-reviews") return actsAsBarber;
     if (item.href === "/admin/assistant") return assistantEnabled;
     if (item.href === "/admin/platform-assistant") {
       return platformAssistantEnabled;

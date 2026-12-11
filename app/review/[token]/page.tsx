@@ -5,6 +5,7 @@ import { hasSalonReviewsTable } from "@/lib/reviews/salonReviews";
 import { canClientLeaveReview } from "@/lib/reviews/eligibility";
 import { findBookingByReviewCredential } from "@/lib/reviews/reviewAccess";
 import { findActiveSalonReview, resolveReviewSubjectKey } from "@/lib/reviews/reviewSubject";
+import { findActiveBarberReview } from "@/lib/reviews/barberReviews";
 import ReviewForm from "./ReviewForm";
 
 type Props = { params: Promise<{ token: string }> };
@@ -69,6 +70,15 @@ export default async function ReviewPage({ params }: Props) {
       : "/";
   const logoUrl = typeof tenant?.logo_url === "string" ? tenant.logo_url : null;
 
+  const { data: barber } = booking.barber_id
+    ? await supabaseAdmin
+        .from("barbers")
+        .select("id, display_name")
+        .eq("id", booking.barber_id)
+        .eq("tenant_id", tenantId)
+        .maybeSingle()
+    : { data: null };
+
   const subjectKey = await resolveReviewSubjectKey({
     tenantId,
     email: booking.client_email,
@@ -95,6 +105,14 @@ export default async function ReviewPage({ params }: Props) {
       };
     }
   }
+  const existingBarber = barber?.id
+    ? await findActiveBarberReview({
+        tenantId,
+        barberId: barber.id,
+        bookingId: booking.id,
+        subjectKey,
+      })
+    : null;
 
   const decision = canClientLeaveReview({
     status: booking.status,
@@ -121,6 +139,12 @@ export default async function ReviewPage({ params }: Props) {
         mode={existing ? "update" : "create"}
         initialRating={existing?.rating ?? null}
         initialComment={existing?.comment ?? ""}
+        barberName={
+          typeof barber?.display_name === "string" ? barber.display_name : null
+        }
+        initialBarberRating={
+          existingBarber ? Number(existingBarber.rating) : null
+        }
       />
     </main>
   );
