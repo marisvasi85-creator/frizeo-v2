@@ -3,6 +3,8 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/email";
 import { clientConfirmationTemplate } from "@/lib/email/templates/client-confirmation";
+import { ensureReviewToken } from "@/lib/reviews/reviewAccess";
+import { reviewUrlForToken } from "@/lib/reviews/reviewLinks";
 import { barberNewBookingTemplate } from "@/lib/email/templates/barber-new-booking";
 import { syncBookingToGoogleCalendar } from "@/lib/google/syncBookingEvent";
 import { getAccessTokenForBarber } from "@/lib/google/getAccessTokenForBarber";
@@ -184,6 +186,7 @@ async function deliverJob(job: OutboxJob): Promise<"sent" | "skipped"> {
     cancelUrl,
     rescheduleUrl,
   });
+  const reviewToken = await ensureReviewToken(booking.id);
   await sendEmail({
     to: booking.client_email,
     subject: "Programare confirmată",
@@ -199,6 +202,7 @@ async function deliverJob(job: OutboxJob): Promise<"sent" | "skipped"> {
       notes: booking.client_notes,
       googleCalendarUrl: links.googleUrl,
       icsUrl: links.icsUrl,
+      feedbackUrl: reviewToken ? reviewUrlForToken(reviewToken) : null,
     }),
     icsContent: links.icsContent,
   });

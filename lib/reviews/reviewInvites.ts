@@ -56,14 +56,17 @@ function suppressed(): boolean {
   });
 }
 
-async function salonName(tenantId: string): Promise<string> {
+async function salonBrand(tenantId: string): Promise<{ name: string; logoUrl: string | null }> {
   const { data } = await supabaseAdmin
     .from("tenants")
-    .select("name")
+    .select("name, logo_url")
     .eq("id", tenantId)
     .maybeSingle();
   const name = typeof data?.name === "string" ? data.name.trim() : "";
-  return name || "salon";
+  return {
+    name: name || "salon",
+    logoUrl: typeof data?.logo_url === "string" ? data.logo_url : null,
+  };
 }
 
 async function inviteForBooking(bookingId: string): Promise<InviteRow | null> {
@@ -229,21 +232,23 @@ async function deliverReviewEmail(input: {
       .eq("claim_token", claim);
     return { ok: false, message: "Linkul de recenzie nu a putut fi pregătit." };
   }
-  const salon = await salonName(input.booking.tenant_id);
+  const brand = await salonBrand(input.booking.tenant_id);
   const reviewUrl = reviewUrlForToken(token);
 
   try {
     await sendEmail({
       to: email,
       subject: salonReviewRequestSubject(
-        salon,
+        brand.name,
         updating ? "update" : "create",
       ),
       html: salonReviewRequestTemplate({
         clientName: input.booking.client_name || "Client",
-        salonName: salon,
+        salonName: brand.name,
         reviewUrl,
         purpose: updating ? "update" : "create",
+        logoUrl: brand.logoUrl,
+        unsubscribeUrl: `${reviewUrl}#preferinte`,
       }),
     });
   } catch (error) {

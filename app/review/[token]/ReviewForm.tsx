@@ -12,6 +12,8 @@ export default function ReviewForm({
   mode = "create",
   initialRating = null,
   initialComment = "",
+  barberName = null,
+  initialBarberRating = null,
 }: {
   token: string;
   salonName: string;
@@ -21,11 +23,14 @@ export default function ReviewForm({
   mode?: "create" | "update";
   initialRating?: number | null;
   initialComment?: string;
+  barberName?: string | null;
+  initialBarberRating?: number | null;
 }) {
   const [rating, setRating] = useState<number | null>(
     mode === "update" ? initialRating : null,
   );
   const [comment, setComment] = useState(mode === "update" ? initialComment : "");
+  const [barberRating, setBarberRating] = useState<number | null>(initialBarberRating);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
@@ -48,7 +53,7 @@ export default function ReviewForm({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (rating == null || loading) return;
+    if ((rating == null && barberRating == null) || loading) return;
     setLoading(true);
     setError("");
 
@@ -56,7 +61,7 @@ export default function ReviewForm({
       const res = await fetch("/api/reviews/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, rating, comment }),
+        body: JSON.stringify({ token, rating, barberRating, comment }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -117,7 +122,7 @@ export default function ReviewForm({
       </div>
 
       <fieldset>
-        <legend className="text-sm font-medium mb-2 text-frz-ink">Nota ta</legend>
+        <legend className="text-sm font-medium mb-2 text-frz-ink">Nota pentru salon (opțional)</legend>
         <div className="flex justify-center gap-2">
           {[1, 2, 3, 4, 5].map((n) => (
             <button
@@ -140,6 +145,35 @@ export default function ReviewForm({
           Alege o notă de la 1 la 5. Nota nu este selectată dinainte.
         </p>
       </fieldset>
+
+      {barberName ? (
+        <fieldset>
+          <legend className="text-sm font-medium mb-2 text-frz-ink">
+            Nota pentru {barberName} (opțional)
+          </legend>
+          <div className="flex justify-center gap-2">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setBarberRating(n)}
+                aria-pressed={barberRating === n}
+                aria-label={`${n} din 5 stele pentru ${barberName}`}
+                className={`w-11 h-11 rounded-full border text-lg ${
+                  barberRating != null && barberRating >= n
+                    ? "bg-frz-ink text-frz-ink-contrast border-frz-ink"
+                    : "bg-frz-card text-frz-muted border-frz-line"
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-frz-muted mt-2 text-center">
+            Evaluarea frizerului este separată de evaluarea salonului.
+          </p>
+        </fieldset>
+      ) : null}
 
       <div>
         <label className="text-sm font-medium text-frz-ink" htmlFor="comment">
@@ -168,13 +202,13 @@ export default function ReviewForm({
 
       <button
         type="submit"
-        disabled={loading || rating == null}
+        disabled={loading || (rating == null && barberRating == null)}
         className="w-full bg-frz-ink text-frz-ink-contrast py-3 rounded-xl font-medium disabled:opacity-60"
       >
         {loading ? "Se trimite…" : mode === "update" ? "Actualizează recenzia" : "Trimite recenzia"}
       </button>
       {mode === "create" ? (
-        <div className="flex flex-col gap-2">
+        <div id="preferinte" className="flex flex-col gap-2">
           <button
             type="button"
             onClick={() => prefer("later")}

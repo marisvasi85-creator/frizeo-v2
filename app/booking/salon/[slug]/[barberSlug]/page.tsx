@@ -4,6 +4,7 @@ import BarberBookingView from "@/app/booking/_components/BarberBookingView";
 import InstallAppPrompt from "@/app/components/pwa/InstallAppPrompt";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getSalonReviewSummary } from "@/lib/reviews/salonReviews";
+import { getBarberReviewSummary } from "@/lib/reviews/barberReviews";
 import { publicBookingPath } from "@/lib/booking/publicBookingPath";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 import {
@@ -154,6 +155,10 @@ export default async function Page({
       : typeof resolvedTenant.tenant.logo_url === "string"
         ? resolvedTenant.tenant.logo_url
         : null;
+  const barberReviewSummary = await getBarberReviewSummary(
+    resolvedTenant.tenant.id,
+    resolvedBarber.barber.id,
+  );
 
   return (
     <>
@@ -162,6 +167,7 @@ export default async function Page({
         barber={resolvedBarber.barber}
         barberSlug={resolvedBarber.canonicalSlug}
         reviewSummary={reviewSummary}
+        barberReviewSummary={barberReviewSummary}
       />
       <InstallAppPrompt
         variant="booking"

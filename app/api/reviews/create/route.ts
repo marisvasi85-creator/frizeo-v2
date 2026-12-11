@@ -10,6 +10,7 @@ import {
   resolveReviewSubjectKey,
   suppressOpenReviewInvites,
 } from "@/lib/reviews/reviewSubject";
+import { findActiveBarberReview } from "@/lib/reviews/barberReviews";
 
 export async function POST(req: Request) {
   try {
@@ -22,7 +23,8 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const token = String(body.token || "").trim();
-    const rating = Number(body.rating);
+    const rating = body.rating == null ? null : Number(body.rating);
+    const barberRating = body.barberRating == null ? null : Number(body.barberRating);
     const parsedComment = sanitizeReviewComment(body.comment);
     if (!parsedComment.ok) {
       return NextResponse.json({ error: parsedComment.message }, { status: 400 });
@@ -33,9 +35,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Token lipsă." }, { status: 400 });
     }
 
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    const validSalonRating = rating != null && Number.isInteger(rating) && rating >= 1 && rating <= 5;
+    const validBarberRating = barberRating != null && Number.isInteger(barberRating) && barberRating >= 1 && barberRating <= 5;
+    if (!validSalonRating && !validBarberRating) {
       return NextResponse.json(
-        { error: "Alege o notă între 1 și 5." },
+        { error: "Alege cel puțin o notă între 1 și 5." },
         { status: 400 }
       );
     }
@@ -65,16 +69,16 @@ export async function POST(req: Request) {
       email: booking.client_email,
       phone: booking.client_phone,
     });
-    const existing = await findActiveSalonReview({
+    const existing = validSalonRating ? await findActiveSalonReview({
       tenantId: booking.tenant_id,
       bookingId: booking.id,
       subjectKey,
-    });
+    }) : null;
 
     let published = true;
     let mode: "create" | "update" = "create";
 
-    if (existing) {
+    if (validSalonRating && existing) {
       const { data: current } = await supabaseAdmin
         .from("salon_reviews")
         .select("id, rating, comment, approved")
@@ -96,7 +100,7 @@ export async function POST(req: Request) {
       const { error: updateError } = await supabaseAdmin
         .from("salon_reviews")
         .update({
-          rating: Math.round(rating),
+          rating: Math.round(rating!),
           comment: comment || null,
           approved: current.approved !== false,
         })
@@ -111,7 +115,7 @@ export async function POST(req: Request) {
       }
       published = current.approved !== false;
       mode = "update";
-    } else {
+    } else if (validSalonRating) {
       const authorName =
         (typeof booking.client_name === "string" &&
           booking.client_name.trim()) ||
@@ -121,7 +125,7 @@ export async function POST(req: Request) {
         .insert({
           tenant_id: booking.tenant_id,
           booking_id: booking.id,
-          rating: Math.round(rating),
+          rating: Math.round(rating!),
           author_name: authorName.slice(0, 80),
           comment: comment || null,
           approved: true,
@@ -145,7 +149,7 @@ export async function POST(req: Request) {
           const { error: racedUpdate } = await supabaseAdmin
             .from("salon_reviews")
             .update({
-              rating: Math.round(rating),
+              rating: Math.round(rating!),
               comment: comment || null,
             })
             .eq("id", raced.id)
@@ -168,13 +172,70 @@ export async function POST(req: Request) {
       }
     }
 
-    await suppressOpenReviewInvites({
-      tenantId: booking.tenant_id,
-      subjectKey,
-      bookingId: booking.id,
-    });
+    if (validBarberRating && booking.barber_id) {
+      const currentBarber = await findActiveBarberReview({
+        tenantId: booking.tenant_id,
+        barberId: booking.barber_id,
+        bookingId: booking.id,
+        subjectKey,
+      });
+      if (currentBarber) {
+        await supabaseAdmin.from("barber_review_revisions").insert({
+          tenant_id: booking.tenant_id,
+          review_id: currentBarber.id,
+          rating: currentBarber.rating,
+          comment: currentBarber.comment,
+        });
+        const { error } = await supabaseAdmin
+          .from("barber_reviews")
+          .update({ rating: Math.round(barberRating!), comment: comment || null })
+          .eq("id", currentBarber.id)
+          .eq("tenant_id", booking.tenant_id)
+          .eq("barber_id", booking.barber_id);
+        if (error) return NextResponse.json({ error: "Nu am putut salva evaluarea frizerului." }, { status: 500 });
+      } else {
+        const authorName =
+          (typeof booking.client_name === "string" && booking.client_name.trim()) || "Client";
+        const { error } = await supabaseAdmin.from("barber_reviews").insert({
+          tenant_id: booking.tenant_id,
+          barber_id: booking.barber_id,
+          booking_id: booking.id,
+          subject_key: subjectKey,
+          rating: Math.round(barberRating!),
+          comment: comment || null,
+          author_name: authorName.slice(0, 80),
+          approved: true,
+          active: true,
+        });
+        if (error?.code === "23505") {
+          const raced = await findActiveBarberReview({
+            tenantId: booking.tenant_id,
+            barberId: booking.barber_id,
+            bookingId: booking.id,
+            subjectKey,
+          });
+          if (raced) {
+            await supabaseAdmin
+              .from("barber_reviews")
+              .update({ rating: Math.round(barberRating!), comment: comment || null })
+              .eq("id", raced.id)
+              .eq("tenant_id", booking.tenant_id);
+          }
+        } else if (error) {
+          return NextResponse.json({ error: "Nu am putut salva evaluarea frizerului." }, { status: 500 });
+        }
+      }
+    }
 
-    if (mode === "create") {
+    if (validSalonRating) {
+      await suppressOpenReviewInvites({
+        tenantId: booking.tenant_id,
+        subjectKey,
+        bookingId: booking.id,
+      });
+    }
+
+    if (validSalonRating && mode === "create") {
       const { data: tenant } = await supabaseAdmin
         .from("tenants")
         .select("name")

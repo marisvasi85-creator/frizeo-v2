@@ -41,6 +41,30 @@ export default async function SalonReviewsPage() {
     typeof tenant.data?.slug === "string" && tenant.data.slug
       ? `/booking/salon/${tenant.data.slug}`
       : null;
+  const [{ data: teamReviews }, { data: teamBarbers }] = await Promise.all([
+    supabaseAdmin
+      .from("barber_reviews")
+      .select("barber_id, rating")
+      .eq("tenant_id", session.tenantId)
+      .eq("active", true),
+    supabaseAdmin
+      .from("barbers")
+      .select("id, display_name")
+      .eq("tenant_id", session.tenantId),
+  ]);
+  const teamStats = (teamBarbers ?? []).map((barber) => {
+    const ratings = (teamReviews ?? [])
+      .filter((review) => review.barber_id === barber.id)
+      .map((review) => Number(review.rating));
+    return {
+      id: barber.id,
+      name: barber.display_name || "Frizer",
+      count: ratings.length,
+      average: ratings.length
+        ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
+        : null,
+    };
+  });
 
   return (
     <div className="space-y-6 min-w-0">
@@ -52,6 +76,19 @@ export default async function SalonReviewsPage() {
             : "Recenziile clienților pentru salonul tău."
         }
       />
+      {teamStats.some((item) => item.count > 0) ? (
+        <section className="rounded-2xl border border-frz-line bg-frz-card p-5">
+          <h2 className="font-semibold text-frz-ink">Evaluări individuale echipă</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {teamStats.filter((item) => item.count > 0).map((item) => (
+              <div key={item.id} className="rounded-xl bg-frz-bg p-3">
+                <p className="font-medium text-frz-ink">{item.name}</p>
+                <p className="text-sm text-amber-600">★ {item.average!.toFixed(1)} · {item.count} evaluări</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
       {ok ? (
         <SalonReviewsDashboard
           summary={summary}

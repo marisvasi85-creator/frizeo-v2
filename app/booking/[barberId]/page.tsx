@@ -7,6 +7,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { stableBookingPath } from "@/lib/booking/publicBookingPath";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 import { getSalonReviewSummary } from "@/lib/reviews/salonReviews";
+import { getBarberReviewSummary } from "@/lib/reviews/barberReviews";
 
 const getBarberWithSalon = cache(async (barberId: string) => {
   const { data: barber, error } = await supabaseAdmin
@@ -100,6 +101,9 @@ export default async function BarberIdBookingPage({
   const reviewSummary = salonId
     ? await getSalonReviewSummary(salonId, 8)
     : { count: 0, average: null, reviews: [] };
+  const barberReviewSummary = salonId
+    ? await getBarberReviewSummary(salonId, result.barber.id)
+    : { count: 0, average: null };
   const logo =
     typeof result.barber.avatar_url === "string"
       ? result.barber.avatar_url
@@ -114,6 +118,7 @@ export default async function BarberIdBookingPage({
         barber={result.barber}
         barberSlug={barberSlug}
         reviewSummary={reviewSummary}
+        barberReviewSummary={barberReviewSummary}
       />
       <InstallAppPrompt
         variant="booking"

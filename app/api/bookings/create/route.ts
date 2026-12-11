@@ -2,6 +2,8 @@ import { after, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/email";
 import { clientConfirmationTemplate } from "@/lib/email/templates/client-confirmation";
+import { ensureReviewToken } from "@/lib/reviews/reviewAccess";
+import { reviewUrlForToken } from "@/lib/reviews/reviewLinks";
 import { barberNewBookingTemplate } from "@/lib/email/templates/barber-new-booking";
 import { checkBookingLimit } from "@/lib/billing/checkBookingLimit";
 import { syncBookingToGoogleCalendar } from "@/lib/google/syncBookingEvent";
@@ -559,6 +561,7 @@ try {
   settings?.booking_email_enabled
 ) {
       try {
+        const reviewToken = await ensureReviewToken(data.id);
         await sendEmail({
           to: client_email,
           subject: "Programare confirmată",
@@ -574,6 +577,7 @@ try {
             notes,
             googleCalendarUrl: calendarLinks?.googleUrl,
             icsUrl: calendarLinks?.icsUrl,
+            feedbackUrl: reviewToken ? reviewUrlForToken(reviewToken) : null,
           }),
           icsContent: calendarLinks?.icsContent,
         });

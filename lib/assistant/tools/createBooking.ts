@@ -12,6 +12,8 @@ import { buildClientCalendarLinks } from "@/lib/calendar/buildClientCalendarLink
 import { sendEmail } from "@/lib/email/email";
 import { barberNewBookingTemplate } from "@/lib/email/templates/barber-new-booking";
 import { clientConfirmationTemplate } from "@/lib/email/templates/client-confirmation";
+import { ensureReviewToken } from "@/lib/reviews/reviewAccess";
+import { reviewUrlForToken } from "@/lib/reviews/reviewLinks";
 import { syncBookingToGoogleCalendar } from "@/lib/google/syncBookingEvent";
 import { fetchResolvedBarberLocation } from "@/lib/location/fetchResolvedBarberLocation";
 import { getNotificationSettings } from "@/lib/notifications/getNotificationSettings";
@@ -135,6 +137,7 @@ async function sendBookingNotifications(input: {
 
   if (input.client_email && settings?.booking_email_enabled) {
     try {
+      const reviewToken = await ensureReviewToken(input.booking.id);
       await sendEmail({
         to: input.client_email,
         subject: "Programare confirmată",
@@ -150,6 +153,7 @@ async function sendBookingNotifications(input: {
           notes: input.notes,
           googleCalendarUrl: calendarLinks?.googleUrl,
           icsUrl: calendarLinks?.icsUrl,
+          feedbackUrl: reviewToken ? reviewUrlForToken(reviewToken) : null,
         }),
         icsContent: calendarLinks?.icsContent,
       });

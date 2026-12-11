@@ -108,8 +108,11 @@ export default function BookingConfirmed({
             href={meta.reviewUrl}
             className="inline-block border border-frz-line text-frz-ink px-5 py-3 rounded-xl text-sm font-medium"
           >
-            Lasă o recenzie
+            După vizită: lasă o recenzie
           </a>
+          <p className="max-w-sm text-xs text-frz-muted">
+            Linkul este pregătit, însă evaluarea poate fi trimisă doar după încheierea programării.
+          </p>
           <button
             type="button"
             onClick={() => prefer("later")}
