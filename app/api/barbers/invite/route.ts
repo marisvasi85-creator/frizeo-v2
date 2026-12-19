@@ -8,7 +8,6 @@ import { isAuthError, requireTenantAccess } from "@/lib/auth/requireTenantAccess
 import { sendEmail } from "@/lib/email/email";
 import { barberInvitationTemplate } from "@/lib/email/templates/barber-invitation";
 import {
-  canInviteBarber,
   getBarberLimitState,
   inviteLimitReachedMessage,
   invitesNotAvailableOnPlanMessage,
@@ -49,28 +48,25 @@ export async function POST(req: Request) {
       .eq("accepted", false)
       .maybeSingle();
 
-    // Invitație nouă: Free/Pro blocate; Pro+/trial/Custom consumă loc (activi + pending).
-    if (!existingInvite) {
-      const allowed = await canInviteBarber(tenantId);
-      if (!allowed) {
-        const state = await getBarberLimitState(tenantId);
-        const limit = state?.limit ?? 0;
-        const error = !state?.invitesAllowed
-          ? invitesNotAvailableOnPlanMessage(state?.planName)
-          : inviteLimitReachedMessage(limit);
+    // O retrimitere folosește un loc deja rezervat, dar are nevoie de entitlement.
+    const state = await getBarberLimitState(tenantId);
+    if (!state?.invitesAllowed || (!existingInvite && state.invitesLeft === 0)) {
+      const limit = state?.limit ?? 0;
+      const error = !state?.invitesAllowed
+        ? invitesNotAvailableOnPlanMessage(state?.planName)
+        : inviteLimitReachedMessage(limit);
 
-        return NextResponse.json(
-          {
-            error,
-            code: INVITE_LIMIT_EXCEEDED_CODE,
-            invitesAllowed: state?.invitesAllowed ?? false,
-            limit,
-            activeCount: state?.activeCount ?? 0,
-            pendingInviteCount: state?.pendingInviteCount ?? 0,
-          },
-          { status: 403 },
-        );
-      }
+      return NextResponse.json(
+        {
+          error,
+          code: INVITE_LIMIT_EXCEEDED_CODE,
+          invitesAllowed: state?.invitesAllowed ?? false,
+          limit,
+          activeCount: state?.activeCount ?? 0,
+          pendingInviteCount: state?.pendingInviteCount ?? 0,
+        },
+        { status: 403 },
+      );
     }
 
     if (existingInvite) {

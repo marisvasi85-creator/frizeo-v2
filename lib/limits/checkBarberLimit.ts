@@ -80,18 +80,6 @@ export async function canCreateBarber(tenantId: string): Promise<boolean> {
   return state.activeCount < state.limit!;
 }
 
-/**
- * Invitație nouă:
- * Invitațiile în așteptare rezervă un loc până la expirare.
- */
-export async function canInviteBarber(tenantId: string): Promise<boolean> {
-  const state = await getBarberLimitState(tenantId);
-  if (!state) return false;
-  if (!state.invitesAllowed) return false;
-  if (state.unlimited) return true;
-  return (state.invitesLeft ?? 0) > 0;
-}
-
 export function isOverActiveBarberLimit(state: BarberLimitState): boolean {
   if (state.unlimited || state.limit === null) return false;
   return state.activeCount > state.limit;
