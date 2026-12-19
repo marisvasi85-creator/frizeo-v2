@@ -34,8 +34,9 @@ export default async function ConsumablesPage({ searchParams }: {
       <p className="text-sm text-frz-ink/70">Pachete și cote de test, numai pe staging. Soldurile aparțin salonului.</p>
       <p className="text-sm text-frz-ink/70">Simularea scade un credit din soldul selectat. Nu trimite mesaje și nu apelează modele AI.</p>
       {checkout === "returned" && (
-        <p role="status">Te-ai întors de la Stripe. Soldul se actualizează după confirmarea plății. Poți reîncărca pagina.</p>
+        <p role="status">Te-ai întors de la Stripe. Dacă soldul nu s-a actualizat, verifică plata folosind butonul de mai jos.</p>
       )}
+      <TopupButton reconcile disabled={!enabled} />
       {!enabled && <p role="status">Checkoutul de test este momentan indisponibil.</p>}
       <div className="grid gap-4 lg:grid-cols-3">
         {topupPacks().map((pack) => {

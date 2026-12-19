@@ -26,7 +26,7 @@ Migrarea `20261219053104_frizeo_3_consumables.sql` este înregistrată pe Supaba
 | `FRIZEO_3_MONTHLY_{PRO,PRO_PLUS,BUSINESS}_MARKETING_AI` | 0 până la configurarea cotei de test. |
 | `FRIZEO_3_MARKETING_AI_CREDITS=true` | Oprit. Activează debitarea pe generații cu furnizor AI. Template-urile locale nu consumă credite. Un rezultat ambiguu ține rezervarea pentru reconciliere. |
 
-Webhookul Stripe Test Mode folosește ruta existentă `/api/billing/webhook`. Verificați în Workbench livrarea evenimentelor `checkout.session.completed`, `invoice.paid`, `charge.refunded` și `charge.dispute.created`. Un timeout al furnizorului se reconciliază din operațiile `uncertain`. Testați același eveniment de două ori și comparați lotul și soldul. O rambursare parțială trece întregul lot în verificare în pilot; creditele deja consumate rămân în istoric. Recreditarea necesită o decizie auditată.
+Webhookul Stripe Test Mode folosește ruta existentă `/api/billing/webhook`. Contul de test accesibil în verificare nu avea destinație staging activă. Configurați în Workbench evenimentele `checkout.session.completed`, `invoice.paid`, `charge.refunded` și `charge.dispute.created` pentru procesare automată. În pilot, ownerul poate verifica plățile și facturile recente prin butonul **Verifică plățile în Stripe**. Serverul citește starea din API-ul Stripe Test Mode înainte de orice creditare. Un timeout al furnizorului se reconciliază din operațiile `uncertain`. O rambursare parțială trece întregul lot în verificare în pilot. Creditele deja consumate rămân în istoric.
 
 ### Phase 1 — Free Booking & Entitlements
 

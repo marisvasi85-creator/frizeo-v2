@@ -93,6 +93,25 @@ async function markEvent(event: Stripe.Event) {
   if (error) throw error;
 }
 
+async function fulfillCheckout(session: Stripe.Checkout.Session): Promise<boolean> {
+  if (session.payment_status !== "paid") return false;
+  const orderId = session.metadata?.order_id;
+  const paymentId = objectId(session.payment_intent);
+  if (!orderId || !paymentId) throw new Error("credit_checkout_missing_reference");
+  const { data: order, error } = await supabaseAdmin.from("frizeo3_credit_topups").select("*").eq("id", orderId).single();
+  if (error || !order) throw error ?? new Error("credit_order_not_found");
+  if (!matchesPaidTopup(session, order)) throw new Error("credit_checkout_mismatch");
+  const payment = await getStripe().paymentIntents.retrieve(paymentId, { expand: ["latest_charge"] });
+  const charge = payment.latest_charge;
+  if (payment.livemode || payment.status !== "succeeded" || payment.amount_received !== order.amount_minor ||
+      payment.metadata.purpose !== CREDIT_PURPOSE || payment.metadata.order_id !== orderId ||
+      !charge || typeof charge === "string") {
+    throw new Error("credit_payment_mismatch");
+  }
+  await applyTopup(order.id, paymentId, charge.amount_refunded > 0 || charge.disputed);
+  return true;
+}
+
 // Return true only for top-up events, keeping the existing subscription
 // refund workflow independent.
 export async function handleTopupEvent(event: Stripe.Event): Promise<boolean> {
@@ -101,24 +120,8 @@ export async function handleTopupEvent(event: Stripe.Event): Promise<boolean> {
     const incoming = event.data.object;
     if (!isCreditCheckout(incoming)) return false;
     if (await eventProcessed(event.id)) return true;
-    const stripe = getStripe();
-    const session = await stripe.checkout.sessions.retrieve(incoming.id);
-    if (session.payment_status !== "paid") return true;
-    const orderId = session.metadata?.order_id;
-    const paymentId = objectId(session.payment_intent);
-    if (!orderId || !paymentId) throw new Error("credit_checkout_missing_reference");
-    const { data: order, error } = await supabaseAdmin.from("frizeo3_credit_topups").select("*").eq("id", orderId).single();
-    if (error || !order) throw error ?? new Error("credit_order_not_found");
-    if (!matchesPaidTopup(session, order)) throw new Error("credit_checkout_mismatch");
-    const payment = await stripe.paymentIntents.retrieve(paymentId, { expand: ["latest_charge"] });
-    const charge = payment.latest_charge;
-    if (payment.livemode || payment.status !== "succeeded" || payment.amount_received !== order.amount_minor ||
-        payment.metadata.purpose !== CREDIT_PURPOSE || payment.metadata.order_id !== orderId ||
-        !charge || typeof charge === "string") {
-      throw new Error("credit_payment_mismatch");
-    }
-    await applyTopup(order.id, paymentId, charge.amount_refunded > 0 || charge.disputed);
-    await markEvent(event);
+    const session = await getStripe().checkout.sessions.retrieve(incoming.id);
+    if (await fulfillCheckout(session)) await markEvent(event);
     return true;
   }
 
@@ -141,12 +144,12 @@ export async function handleTopupEvent(event: Stripe.Event): Promise<boolean> {
 }
 
 export async function grantPaidInvoiceCredits(
-  event: Stripe.Event, invoice: Stripe.Invoice, subscription: Stripe.Subscription,
+  eventId: string, invoice: Stripe.Invoice, subscription: Stripe.Subscription,
 ) {
-  if (!consumablesEnabled() || event.livemode || subscription.livemode ||
+  if (!consumablesEnabled() || subscription.livemode ||
     !isPaidMonthlyInvoice(invoice) || subscription.status !== "active" ||
     objectId(invoice.customer) !== objectId(subscription.customer) ||
-    await eventProcessed(event.id)) return;
+    await eventProcessed(eventId)) return;
 
   const { data: local, error } = await supabaseAdmin.from("subscriptions")
     .select("tenant_id,status,entitlement_catalog,stripe_customer_id")
@@ -171,5 +174,31 @@ export async function grantPaidInvoiceCredits(
   const allowance = monthlyAllowances(slug);
   const expiresAt = new Date(end * 1000).toISOString();
   await grantMonthlyCredits({ tenantId: local.tenant_id, ref: `${subscription.id}:${start}`,
-    eventId: event.id, expiresAt, whatsApp: allowance.whatsapp, ai: allowance.marketing_ai });
+    eventId, expiresAt, whatsApp: allowance.whatsapp, ai: allowance.marketing_ai });
+}
+
+export async function reconcileTestCredits(tenantId: string) {
+  if (!consumablesEnabled() || !stripeTestConfigured()) throw new Error("credit_reconciliation_disabled");
+  const stripe = getStripe();
+  const [orders, subscriptionRow] = await Promise.all([
+    supabaseAdmin.from("frizeo3_credit_topups").select("id,stripe_session_id")
+      .eq("tenant_id", tenantId).in("state", ["pending", "paid"])
+      .not("stripe_session_id", "is", null).order("created_at", { ascending: false }).limit(10),
+    supabaseAdmin.from("subscriptions").select("stripe_subscription_id, entitlement_catalog")
+      .eq("tenant_id", tenantId).maybeSingle(),
+  ]);
+  if (orders.error || subscriptionRow.error) throw orders.error ?? subscriptionRow.error;
+  for (const order of orders.data ?? []) {
+    const session = await stripe.checkout.sessions.retrieve(order.stripe_session_id);
+    if (session.metadata?.order_id !== order.id) throw new Error("credit_order_reconciliation_mismatch");
+    await fulfillCheckout(session);
+  }
+  const localSubscription = subscriptionRow.data;
+  if (!localSubscription?.stripe_subscription_id || localSubscription.entitlement_catalog !== CURRENT_CATALOG) return;
+  const subscription = await stripe.subscriptions.retrieve(localSubscription.stripe_subscription_id);
+  if (subscription.livemode || subscription.status !== "active") return;
+  const invoices = await stripe.invoices.list({ subscription: subscription.id, status: "paid", limit: 5 });
+  for (const invoice of invoices.data) {
+    await grantPaidInvoiceCredits(`reconcile:${invoice.id}`, invoice, subscription);
+  }
 }

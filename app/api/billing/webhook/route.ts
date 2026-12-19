@@ -116,7 +116,7 @@ export async function POST(req: Request) {
             subscriptionId
           );
           await syncStripeSubscription(subscription);
-          await grantPaidInvoiceCredits(event, invoice, subscription);
+          await grantPaidInvoiceCredits(event.id, invoice, subscription);
 
           const customerId =
             typeof subscription.customer === "string"
