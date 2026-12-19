@@ -8,6 +8,26 @@
 
 ## 1. Rezumat executiv
 
+### Phase 2 — Solduri și consumabile
+
+Migrarea `20261219053104_frizeo_3_consumables.sql` este înregistrată pe Supabase Frizeo Staging. Verificarea tranzacțională `tests/sql/frizeo3-consumables.sql` acoperă separarea saloanelor și a soldurilor, replay, expirare și refund. Datele de test sunt retrase prin rollback.
+
+- Trei solduri izolate per salon, cu loturi lunare, cumpărate sau promoționale. Creditul care expiră primul este rezervat primul. SMS-ul nu primește cotă lunară. Loturile lunare expiră la sfârșitul perioadei facturate.
+- Stripe Checkout de test folosește un pachet determinat pe server. Webhookul confirmă plata și acordă creditul o singură dată. La refund sau dispută, partea neconsumată a lotului este blocată pentru verificare. Istoricul rămâne disponibil.
+- Cotele lunare sunt legate de linia eligibilă din factura abonamentului activ din catalogul nou și de începutul perioadei. Schimbările prorata intră în calcul din următorul ciclu. Trialurile, facturile gratuite și facturile neachitate nu emit credite.
+- Ownerul are solduri, simulare per canal, checkout și istoric în **Abonament → Solduri și consumabile**. Platform Assistant afișează soldurile salonului pentru utilizatorii săi autorizați.
+- Consumul Marketing AI prin ledger este disponibil prin flag. WhatsApp și SMS validează consumul prin simulare pe staging. Livrarea prin furnizor rămâne în afara pilotului, iar SMS-ul contractat își păstrează ruta existentă.
+
+| Configurare staging | Valoare implicită |
+|---|---|
+| `FRIZEO_3_CONSUMABLES=false` | Oprește Phase 2. Activarea este limitată la proiectul Supabase dedicat stagingului. |
+| `FRIZEO_3_TOPUP_{WHATSAPP,SMS,MARKETING_AI}_{UNITS,AMOUNT_MINOR,STRIPE_PRICE}` | 100 credite și 1.000 bani per pachet de test, cu preț inline Test Mode. Un Price configurat trebuie să fie one-time, RON și să aibă suma stocată în comandă. |
+| `FRIZEO_3_MONTHLY_{PRO,PRO_PLUS,BUSINESS}_WHATSAPP` | 300/900/1.500 pentru test. Business necesită `FRIZEO_3_BUSINESS_STRIPE_TEST_PRICE`. |
+| `FRIZEO_3_MONTHLY_{PRO,PRO_PLUS,BUSINESS}_MARKETING_AI` | 0 până la configurarea cotei de test. |
+| `FRIZEO_3_MARKETING_AI_CREDITS=true` | Oprit. Activează debitarea pe generații cu furnizor AI. Template-urile locale nu consumă credite. Un rezultat ambiguu ține rezervarea pentru reconciliere. |
+
+Webhookul Stripe Test Mode folosește ruta existentă `/api/billing/webhook`. Contul de test accesibil în verificare nu avea destinație staging activă. Configurați în Workbench evenimentele `checkout.session.completed`, `invoice.paid`, `charge.refunded` și `charge.dispute.created` pentru procesare automată. În pilot, ownerul poate verifica plățile și facturile recente prin butonul **Verifică plățile în Stripe**. Serverul citește starea din API-ul Stripe Test Mode înainte de orice creditare. Un timeout al furnizorului se reconciliază din operațiile `uncertain`. O rambursare parțială trece întregul lot în verificare în pilot. Creditele deja consumate rămân în istoric.
+
 ### Phase 1 — Free Booking & Entitlements
 
 - Branch-ul de implementare pornește din staging și preia separat documentația Phase 0.

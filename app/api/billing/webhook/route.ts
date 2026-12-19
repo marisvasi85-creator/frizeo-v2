@@ -6,6 +6,7 @@ import { syncTenantBillingFromStripeCustomer } from "@/lib/billing/syncTenantBil
 import { emitStripeSubscriptionInvoice } from "@/lib/fgo/emitStripeSubscriptionInvoice";
 import { getStripe } from "@/lib/stripe";
 import { isStaging } from "@/lib/app/environment";
+import { grantPaidInvoiceCredits, handleTopupEvent } from "@/lib/billing/consumables/stripe";
 
 export const runtime = "nodejs";
 
@@ -55,6 +56,8 @@ export async function POST(req: Request) {
   }
 
   try {
+    if (await handleTopupEvent(event)) return NextResponse.json({ received: true });
+
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
@@ -113,6 +116,7 @@ export async function POST(req: Request) {
             subscriptionId
           );
           await syncStripeSubscription(subscription);
+          await grantPaidInvoiceCredits(event.id, invoice, subscription);
 
           const customerId =
             typeof subscription.customer === "string"

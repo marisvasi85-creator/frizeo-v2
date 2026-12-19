@@ -3,6 +3,8 @@ import type { PlatformToolContext, PlatformToolResult } from "../types";
 import { asString } from "./helpers";
 import { resolveEntitlements } from "@/lib/billing/entitlements";
 import { freeBookingEnabled, phase1Enabled } from "@/lib/billing/phase1";
+import { consumablesEnabled } from "@/lib/billing/consumables/config";
+import { creditBalances } from "@/lib/billing/consumables/ledger";
 
 export async function tenantDetailTool(
   args: Record<string, unknown>,
@@ -180,6 +182,7 @@ export async function tenantDetailTool(
       slug: b.slug,
     })),
     bookings_this_month: bookingsCountRes.count ?? 0,
+    credit_balances: consumablesEnabled() ? await creditBalances(tenant.id).catch(() => null) : null,
     owner_emails: ownerEmails,
     recent_notes: notesRes.error ? [] : notesRes.data ?? [],
     notes_error: notesRes.error?.message || null,

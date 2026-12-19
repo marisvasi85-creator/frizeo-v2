@@ -17,6 +17,7 @@ import { resolveEntitlements } from "@/lib/billing/entitlements";
 import { CURRENT_CATALOG, OFFER, isOfferSlug } from "@/lib/billing/catalog";
 import { freeBookingEnabled, phase1Enabled, provisionalBusinessPrice, showProvisionalBusiness } from "@/lib/billing/phase1";
 import { getActiveDemoEntitlements } from "@/lib/billing/demo";
+import { consumablesEnabled } from "@/lib/billing/consumables/config";
 
 export default async function BillingPage({
   searchParams,
@@ -130,6 +131,7 @@ export default async function BillingPage({
       />
 
       <AdminPageHeader title="Abonament" />
+      {consumablesEnabled() && <Link className="underline" href="/admin/billing/consumables">Solduri și consumabile</Link>}
 
       {checkoutStatus === "success" && (
         <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-green-700 text-sm">
