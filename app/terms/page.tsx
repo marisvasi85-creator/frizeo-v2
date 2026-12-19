@@ -1,6 +1,7 @@
 import LegalPageLayout from "@/app/components/LegalPageLayout";
 import { LEGAL_COMPANY } from "@/lib/legal/company";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
+import { phase1Enabled } from "@/lib/billing/phase1";
 
 export const metadata = createPageMetadata({
   title: "Termeni și condiții",
@@ -165,6 +166,10 @@ export default function TermsPage() {
       </p>
 
       <h2>4. Planuri și prețuri</h2>
+      {phase1Enabled() ? (
+        <p>Oferta disponibilă în acest mediu este descrisă la <a href="/pricing">Prețuri</a>.
+          Beneficiile contractate ale abonamentelor existente se păstrează conform ofertei acceptate.</p>
+      ) : <>
       <p>
         La data actualizării prezentului document sunt disponibile următoarele
         planuri:
@@ -222,6 +227,7 @@ export default function TermsPage() {
         contul este trecut automat pe planul Free (1 frizer activ). Frizerii
         peste limită sunt dezactivați; datele nu se șterg.
       </p>
+      </>}
 
       <h3>4.1 Plata abonamentului</h3>
       <p>Plățile sunt procesate prin Stripe.</p>

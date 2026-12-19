@@ -1,7 +1,7 @@
 # Frizeo 3.0 — Implementation Roadmap
 
-**Actualizat:** 14 decembrie 2026
-**Stare:** Phase 0 finalizată la nivel de documentație; nicio implementare Frizeo 3.0 autorizată de acest document
+**Actualizat:** 19 decembrie 2026
+**Stare:** vezi secțiunea Phase 1 din [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md)
 
 ## 1. Reguli de livrare
 
@@ -45,6 +45,8 @@ Componente candidate pentru reutilizare:
 | Meta/TikTok/Google Business | dezvoltare pe staging | proiect protejat; exclus din Phase 1 și reconciliere generală |
 
 ## 3. Phase 1 — Free Booking & Entitlements
+
+Implementarea pornește din staging pentru ca integrarea să conțină exclusiv diff-ul Phase 1. Configurația activă și rollback-ul sunt descrise în [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).
 
 ### Obiectiv
 

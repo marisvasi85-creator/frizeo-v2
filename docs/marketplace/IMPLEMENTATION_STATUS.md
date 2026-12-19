@@ -1,12 +1,34 @@
 # Frizeo 3.0 — Implementation Status
 
-**Data verificării:** 14 decembrie 2026
-**Branch de documentație:** `feature/frizeo-3-foundation`
+**Data verificării:** 19 decembrie 2026
+**Branch Phase 1:** `feature/frizeo-3-entitlements`
 **Bază main verificată:** `89b134488dd420d6c805d80ba40ea48da88a9748`
 **Staging verificat:** `1d84b7cb4978bfb6b533e4f381f4e4b4b197a1eb`
 **Tipul verificării:** cod, migrări și configurație versionată; fără modificări de runtime, DB, Stripe sau infrastructură
 
 ## 1. Rezumat executiv
+
+### Phase 1 — Free Booking & Entitlements
+
+- Branch-ul de implementare pornește din staging și preia separat documentația Phase 0.
+- Resolverul din `lib/billing/entitlements.ts` folosește un catalog versionat pentru planul salonului, locuri, invitații și beneficiile SMS. UI și backend folosesc aceeași decizie. Modulele de consum și plăți au capabilități rezervate, inactive.
+- Staging ignoră limita comercială în căile existente de booking. Validările de acces, suprapunere, hold și rate limiting rămân active.
+- Înregistrările noi pornesc pe Free cu 5 locuri. Pro 79 lei/1 și Pro+ 199 lei/3 folosesc Stripe Test Mode pe staging. Business 329 lei/5 este o previzualizare configurabilă. Custom se negociază pentru peste 5 locuri.
+- Migrarea `20261219051410_frizeo_3_entitlements.sql`, înregistrată în Supabase Frizeo Staging, adaugă versiunea catalogului, păstrează cohorta existentă și împiedică activările concurente peste plafon. Frizerii deja activi și invitațiile existente rămân după schimbarea planului.
+- Demo-ul permite configurarea pe salon a funcției, perioadei, cotei și revocării. Demo-ul rămâne implicit oprit. Consumul și acordarea automată urmează regulile stabilite pentru fiecare modul.
+- Separarea a fost verificată prin pagina de booking a salonului demo: domeniul staging servește un profil care există în proiectul Supabase Frizeo Staging și lipsește din baza de producție.
+
+| Configurație Phase 1 | Comportament pe staging izolat |
+|---|---|
+| `FRIZEO_3_ENTITLEMENTS_V1=false` | Revine la catalogul anterior în aplicație. Protecția echipei la downgrade rămâne activă. |
+| `FRIZEO_3_FREE_BOOKING=false` | Reactivează temporar verificarea veche a programărilor. |
+| `FRIZEO_3_PREVIEW_BUSINESS=false` | Ascunde previzualizarea Business. |
+| `FRIZEO_3_BUSINESS_PRICE_LEI` | Schimbă prețul de afișare. Valoare implicită 329. |
+| `FRIZEO_3_FREE_PREMIUM_DEMO=true` | Afișează granturile configurate. Valoarea implicită este off. |
+
+Pentru rollback, se poate reveni la deployul staging anterior. Migrarea este aditivă, iar datele catalogului și ale granturilor pot rămâne în bază. Dacă triggerul de locuri produce o regresie, remedierea trebuie înregistrată într-o migrare nouă pentru staging.
+
+### Snapshot Phase 0
 
 Phase 0 este completă ca fundație documentară. Direcția comercială, arhitectura, protecția legacy, reconcilierea main/staging și planul Phase 1 sunt consolidate.
 

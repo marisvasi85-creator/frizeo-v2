@@ -4,7 +4,8 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { updateNotifications } from "./actions";
 import FormWithSaveFeedback from "../components/FormWithSaveFeedback";
 import { getCurrentPlan } from "@/lib/billing/getCurrentPlan";
-import { planAllowsExtendedSms, planAllowsSms } from "@/lib/billing/plans";
+import { phase1Enabled } from "@/lib/billing/phase1";
+import { resolveEntitlements } from "@/lib/billing/entitlements";
 
 export default async function NotificationsPage() {
   const session = await getAdminSession();
@@ -27,30 +28,32 @@ export default async function NotificationsPage() {
   ]);
 
   const data = settingsRes.data;
-  const reminderSmsAllowed = planAllowsSms(plan);
-  const extendedSmsAllowed = planAllowsExtendedSms(plan);
+  const phase1 = phase1Enabled();
+  const { smsReminder: reminderSmsAllowed, smsExtended: extendedSmsAllowed } =
+    resolveEntitlements(plan, phase1);
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Notificări</h1>
 
       <p className="text-sm text-frz-ink/60">
-        Email pe toate planurile. SMS reminder pe Pro / Pro+ / trial. Fără
-        credite și fără reîncărcări.
+        {phase1
+          ? "Email inclus pe toate planurile. Beneficiile SMS din contractele existente rămân valabile."
+          : "Email pe toate planurile. SMS reminder pe Pro, Pro+ și trial."}
       </p>
 
       {!reminderSmsAllowed && (
         <p className="text-sm text-amber-400/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-4 py-3">
-          SMS reminder este disponibil pe planurile plătite (Pro, Pro+) sau în
-          perioada de trial. Upgrade din Abonament pentru a activa SMS.
+          {phase1
+            ? "SMS-ul va putea fi cumpărat separat în noua ofertă."
+            : "SMS reminder este disponibil pe Pro, Pro+ și în perioada de trial."}
         </p>
       )}
 
       {reminderSmsAllowed && !extendedSmsAllowed && (
         <p className="text-sm text-frz-ink/55 bg-frz-fog border border-frz-line rounded-lg px-4 py-3">
-          Pe Pro / Pro+ / trial, SMS-ul este pentru reminder. Confirmările,
-          anulările și reprogramările se trimit pe email. Pentru SMS extins,
-          contactează-ne pentru plan Custom.
+          Abonamentul tău include SMS pentru remindere. Confirmările, anulările
+          și reprogramările se trimit pe email.
         </p>
       )}
 

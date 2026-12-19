@@ -13,6 +13,10 @@ import AdminPageHeader from "../components/AdminPageHeader";
 import AdminCard from "../components/AdminCard";
 import BillingConversionTracker from "./BillingConversionTracker";
 import { getTrialDays } from "@/lib/billing/getTrialDays";
+import { resolveEntitlements } from "@/lib/billing/entitlements";
+import { CURRENT_CATALOG, OFFER, isOfferSlug } from "@/lib/billing/catalog";
+import { freeBookingEnabled, phase1Enabled, provisionalBusinessPrice, showProvisionalBusiness } from "@/lib/billing/phase1";
+import { getActiveDemoEntitlements } from "@/lib/billing/demo";
 
 export default async function BillingPage({
   searchParams,
@@ -47,7 +51,8 @@ export default async function BillingPage({
 
   const supabase = await createSupabaseServerClient();
 
-  const [subscriptionRes, plansRawRes, activeBarbersRes] = await Promise.all([
+  const phase1 = phase1Enabled();
+  const [subscriptionRes, plansRawRes, activeBarbersRes, demo] = await Promise.all([
     supabaseAdmin
       .from("subscriptions")
       .select(
@@ -64,13 +69,29 @@ export default async function BillingPage({
       .select("*", { count: "exact", head: true })
       .eq("tenant_id", tenantId)
       .eq("active", true),
+    getActiveDemoEntitlements(tenantId),
   ]);
 
   const subscription = subscriptionRes.data;
-  const plans = sortPlansByCanonicalOrder(plansRawRes.data ?? []);
+  const plans = sortPlansByCanonicalOrder(plansRawRes.data ?? []).map((plan) => {
+    const slug: unknown = plan.slug;
+    if (!phase1 || !isOfferSlug(slug)) return plan;
+    return { ...plan, max_barbers: OFFER[slug].seats, price: OFFER[slug].price ?? 0,
+      max_bookings_per_month: freeBookingEnabled() ? null : plan.max_bookings_per_month };
+  });
+  if (showProvisionalBusiness()) plans.splice(3, 0, {
+    id: "business-preview", slug: "business", name: OFFER.business.name,
+    price: provisionalBusinessPrice(), max_barbers: OFFER.business.seats, max_bookings_per_month: null,
+  });
   const activeBarbers = activeBarbersRes.count;
 
   const currentPlan = subscription?.plans;
+  const entitlements = resolveEntitlements({
+    ...currentPlan,
+    status: subscription?.status,
+    entitlement_catalog: subscription?.entitlement_catalog,
+    trial_ends_at: subscription?.trial_ends_at,
+  }, phase1);
 
   const isTrial =
     subscription?.status === "trialing" && !subscription?.stripe_subscription_id;
@@ -90,11 +111,11 @@ export default async function BillingPage({
   const canManageStripe = Boolean(subscription?.stripe_customer_id);
   const isPaidStripeSub = Boolean(subscription?.stripe_subscription_id);
   const freeBookingLimit =
-    typeof currentPlan?.max_bookings_per_month === "number"
+    !freeBookingEnabled() && typeof currentPlan?.max_bookings_per_month === "number"
       ? currentPlan.max_bookings_per_month
       : null;
   const trialDaysConfigured = getTrialDays();
-  const maxBarbers = currentPlan?.max_barbers ?? null;
+  const maxBarbers = entitlements.seatLimit;
   const activeBarberCount = activeBarbers ?? 0;
   const isOverBarberLimit =
     maxBarbers !== null && activeBarberCount > maxBarbers;
@@ -139,10 +160,8 @@ export default async function BillingPage({
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-700 text-sm">
           Ai {activeBarberCount} frizeri activi, dar planul permite maximum{" "}
           {maxBarbers}.{" "}
-          <Link href="/admin/barbers" className="underline">
-            Dezactivează frizeri
-          </Link>{" "}
-          până la {maxBarbers}. Nu ștergem date — doar starea activă contează.
+          Frizerii existenți rămân activi. Poți adăuga frizeri când ai locuri
+          disponibile. <Link href="/admin/barbers" className="underline">Gestionează echipa</Link>
         </div>
       )}
 
@@ -167,6 +186,13 @@ export default async function BillingPage({
                   : subscription?.status || "Activ"}
           </p>
 
+          {phase1 && entitlements.catalogVersion !== CURRENT_CATALOG && (
+            <p className="text-sm">Ofertă anterioară · beneficiile contractate se păstrează.</p>
+          )}
+          {freeBookingEnabled() && <p className="text-sm">Programări gratuite și nelimitate</p>}
+          {demo.length > 0 && (
+            <p className="text-sm">Acces demonstrativ configurat pentru {demo.length} funcționalități.</p>
+          )}
           <p className="text-frz-ink/60">
             Frizeri activi: {activeBarberCount}
             {" / "}
@@ -186,8 +212,8 @@ export default async function BillingPage({
               </p>
               <p className="text-sm text-frz-ink/70 mt-1">
                 {currentPlan?.slug === "pro"
-                  ? `Ai acces Pro (1 frizer, SMS reminder, programări nelimitate, fără invitații) încă ${trialDaysLeft} zile`
-                  : `Ai acces Pro+ (până la 3 frizeri, SMS reminder, programări nelimitate) încă ${trialDaysLeft} zile`}
+                  ? `Ai acces Pro încă ${trialDaysLeft} zile`
+                  : `Ai acces Pro+ încă ${trialDaysLeft} zile`}
                 {trialDaysConfigured
                   ? ` (trial ${trialDaysConfigured} zile)`
                   : ""}
@@ -209,6 +235,7 @@ export default async function BillingPage({
       </AdminCard>
 
       <BillingPlansSection
+        phase1={phase1}
         plans={plans ?? []}
         currentPlanId={currentPlan?.id}
         currentPlanSlug={currentPlan?.slug}

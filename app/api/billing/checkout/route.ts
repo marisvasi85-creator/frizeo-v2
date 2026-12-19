@@ -15,6 +15,8 @@ import { stripeErrorMessage } from "@/lib/stripe";
 import { getActiveTenant } from "@/lib/tenant/getActiveTenant";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { phase1Enabled } from "@/lib/billing/phase1";
+import { CURRENT_CATALOG } from "@/lib/billing/catalog";
 import {
   BARBER_LIMIT_EXCEEDED_CODE,
   barberLimitExceededMessage,
@@ -81,7 +83,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const fit = await planFitsActiveBarbers(
+    const phase1 = phase1Enabled();
+    const fit = phase1 ? { ok: true as const } : await planFitsActiveBarbers(
       tenant.tenant_id,
       targetPlan.max_barbers ?? null
     );
@@ -245,7 +248,7 @@ export async function POST(req: Request) {
       customerEmail: user.email,
       successUrl,
       cancelUrl,
-      metadata,
+      metadata: phase1 ? { ...metadata, entitlement_catalog: CURRENT_CATALOG } : metadata,
     });
 
     if (!session.url) {

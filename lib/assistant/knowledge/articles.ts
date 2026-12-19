@@ -63,14 +63,14 @@ export const ASSISTANT_KNOWLEDGE_ARTICLES: KnowledgeArticle[] = [
     title: "Notificări email și SMS",
     tags: ["sms", "notificări", "reminder", "email", "confirmare", "anulare", "mesaj", "mesaje"],
     admin_path: "/admin/notifications",
-    body: `Notificările se configurează în /admin/notifications (doar owner). Email: pe toate planurile (confirmare, reminder, reprogramare, anulare). SMS reminder: inclus pe trial, Pro, Pro+ și Custom — fără credite/reîncărcări. SMS confirmare / anulare / reprogramare: doar plan Custom. Pe Pro/Pro+/trial, evenimentele astea merg pe email. Toggle-urile din pagină trebuie să fie pornite ca mesajele să plece. Setările sunt la nivel de salon, nu per frizer.`,
+    body: `Notificările se configurează în /admin/notifications (doar owner). Emailul este inclus pe toate planurile. Disponibilitatea SMS depinde de oferta contractată și se verifică în Notificări. Setările sunt la nivel de salon.`,
   },
   {
     id: "barbers-invites",
     title: "Frizeri, invitații și rol owner",
     tags: ["frizeri", "invitație", "echipă", "owner", "locuri", "pro+"],
     admin_path: "/admin/barbers",
-    body: `Pagina Frizeri (/admin/barbers): listă, invitații, activ/inactiv, rol owner. Invitații: doar Pro+ (inclusiv trial salon) și Custom. Free și Pro = 1 frizer, fără echipă. Locuri = frizeri activi + invitații pending. Owner doar-admin pe Pro+/trial: 0 locuri ocupate, poate invita până la 3. Owner+frizer: ocupă 1 loc. După trial → Pro doar dacă ai ≤1 frizer activ; altfel dezactivezi până la 1. Rolul „apari și ca frizer” se schimbă DOAR jos pe pagina Frizeri (/admin/barbers#owner-role), nu pe Dashboard. Assistant: list_barbers, invite_barber (owner/manager, cu confirmare). Frizerul invitat nu schimbă planul.`,
+    body: `Pagina Frizeri (/admin/barbers) afișează echipa, locurile și invitațiile. Un owner care este și frizer ocupă un loc. Pentru regulile și locurile salonului, folosește subscription_status. Rolul „apari și ca frizer” se schimbă la /admin/barbers#owner-role. Asistentul poate folosi list_barbers și invite_barber (cu confirmare).`,
   },
   {
     id: "salon",
@@ -105,7 +105,7 @@ export const ASSISTANT_KNOWLEDGE_ARTICLES: KnowledgeArticle[] = [
     title: "Abonament, trial și planuri",
     tags: ["abonament", "billing", "trial", "pro", "pro+", "free", "custom", "preț"],
     admin_path: "/admin/billing",
-    body: `Abonamentul se gestionează în /admin/billing. Free: 0 lei, 1 frizer, 80 programări/lună, email, fără SMS reminder. Pro: 79 lei/lună, 1 frizer, programări nelimitate, SMS reminder, fără invitații. Pro+: 199 lei/lună, până la 3 frizeri + invitații, SMS reminder. Custom: la cerere, SMS extins (confirmare/anulare/reprogramare), mai mulți frizeri. Trial ~30 zile: independent → Pro; salon → Pro+. După trial fără plată rămâi pe Free; datele nu se șterg. Folosește subscription_status pentru statusul REAL al salonului. Contact: ${LEGAL_COMPANY.email} / ${LEGAL_COMPANY.billingEmail} / ${LEGAL_COMPANY.phone} (WhatsApp Business).`,
+    body: `Abonamentul se gestionează în /admin/billing, iar oferta disponibilă apare la /pricing. Pentru plan, limite și beneficii ale salonului folosește subscription_status. Contact: ${LEGAL_COMPANY.billingEmail}.`,
   },
   {
     id: "assistant",

@@ -322,7 +322,7 @@ export default function SignupPage() {
                     Sunt frizer independent
                   </span>
                   <span className="block text-frz-ink/60 text-xs mt-0.5">
-                    Lucrez pe cont propriu — dashboard Pro (1 loc, fără echipă).
+                    Îmi gestionez propriul calendar și linkul de programări.
                   </span>
                 </span>
               </label>
@@ -339,8 +339,7 @@ export default function SignupPage() {
                     Lucrez într-un salon
                   </span>
                   <span className="block text-frz-ink/60 text-xs mt-0.5">
-                    Administrez un salon / o echipă — trial Pro+ (până la 3
-                    frizeri).
+                    Administrez un salon sau o echipă.
                   </span>
                 </span>
               </label>

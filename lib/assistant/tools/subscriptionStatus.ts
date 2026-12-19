@@ -1,5 +1,6 @@
 import { getCurrentPlan } from "@/lib/billing/getCurrentPlan";
-import { planAllowsBarberInvites } from "@/lib/billing/plans";
+import { resolveEntitlements } from "@/lib/billing/entitlements";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import { barberInviteValidSinceIso } from "@/lib/barbers/inviteExpiry";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { AssistantToolContext, AssistantToolResult } from "../types";
@@ -54,22 +55,13 @@ export async function subscriptionStatusTool(
     );
   }
 
-  const maxBarbers =
-    typeof (plan as { max_barbers?: number | null } | null)?.max_barbers ===
-      "number" ||
-    (plan as { max_barbers?: number | null } | null)?.max_barbers === null
-      ? ((plan as { max_barbers?: number | null }).max_barbers ?? null)
-      : null;
-
-  const planSlug = (plan as { slug?: string } | null)?.slug ?? null;
-  const planName = (plan as { name?: string } | null)?.name ?? null;
+  const phase1 = phase1Enabled();
+  const { seatLimit: maxBarbers, slug: planSlug, invites: invitesAllowed, catalogVersion } =
+    resolveEntitlements(plan, phase1);
+  const planName = planSlug === plan?.slug ? plan.name : "Free";
   const activeBarbers = activeRes.count ?? 0;
   const pendingInvites = pendingRes.count ?? 0;
   const ownerActsAsBarber = ctx.actsAsBarber ?? Boolean(ctx.barberId);
-  const invitesAllowed = planAllowsBarberInvites({
-    slug: planSlug,
-    status,
-  });
   const slotsUsed = activeBarbers + pendingInvites;
   const invitesLeft = !invitesAllowed
     ? 0
@@ -81,12 +73,12 @@ export async function subscriptionStatusTool(
     invites_allowed: invitesAllowed,
     invites_unlimited: invitesAllowed && maxBarbers === null,
     invites_note: !invitesAllowed
-      ? `Planul ${planName ?? "Free/Pro"} nu include invitații. Un singur frizer. Pentru echipă: Pro+ sau Custom.`
+      ? `Planul ${planName} nu include invitații.`
       : maxBarbers === null
         ? "Plan Custom: locuri configurabile."
         : ownerActsAsBarber
-          ? `Owner e și frizer (1 loc). Pe Pro+/trial mai poate invita maxim ${Math.max(0, maxBarbers - 1)}. Acum: ${invitesLeft} invitații rămase.`
-          : `Owner e doar administrator (0 locuri). Pe Pro+/trial poate invita până la ${maxBarbers}. Acum: ${invitesLeft} invitații rămase.`,
+          ? `Owner e și frizer (1 loc). Invitații rămase: ${invitesLeft}.`
+          : `Owner e doar administrator (0 locuri). Invitații rămase: ${invitesLeft}.`,
     change_owner_role_path: "/admin/barbers#owner-role",
     change_owner_role_note:
       "Schimbarea rolului (frizer ↔ doar admin) se face DOAR în Frizeri, jos pe pagină: „Opțiune: apari și ca frizer”. Nu e pe Dashboard. Activarea ca frizer ocupă 1 loc; dezactivarea eliberează locul.",
@@ -95,28 +87,33 @@ export async function subscriptionStatusTool(
         ? `Ai atins limita de ${maxBarbers} frizeri (activi + invitații). Dezactivează un frizer, șterge o invitație, sau upgrade la Custom.`
         : null,
     after_trial_choose_pro:
-      activeBarbers <= 1
+      phase1 ? "Pro include un loc. Echipa activă rămâne, iar adăugarea se oprește la limită."
+      : activeBarbers <= 1
         ? "Poți alege Pro fără modificări (ai ≤1 frizer activ). Pro = 1 frizer, fără invitații."
         : `Ai ${activeBarbers} frizeri activi. Pentru Pro trebuie să dezactivezi până la 1 înainte de checkout. Pro = fără invitații.`,
     after_trial_choose_pro_plus:
-      activeBarbers <= 3
+      phase1 ? "Pro+ include trei locuri. Echipa activă rămâne, iar adăugarea se oprește la limită."
+      : activeBarbers <= 3
         ? "Poți alege Pro+ fără modificări (ai ≤3 frizeri activi)."
         : `Ai ${activeBarbers} frizeri activi. Pentru Pro+ trebuie ≤3 activi.`,
-    after_trial_if_unpaid:
-      "Fără plată trece pe Free (1 frizer activ, fără invitații). Datele nu se șterg.",
+    after_trial_if_unpaid: phase1
+      ? "Fără plată trece pe Free (5 locuri, programări nelimitate). Frizerii existenți rămân activi."
+      : "Fără plată trece pe Free.",
     trial_invite_warning: isAppTrial
-      ? "Pe trial, frizerul invitat e acoperit din abonamentul salonului. Dacă după trial alegi Pro (1 frizer), frizerii în plus trebuie dezactivați."
+      ? "Invitația ocupă un loc din abonamentul salonului."
       : null,
     owner_seat_note: !invitesAllowed
-      ? "Pe Free/Pro nu există invitații echipă."
+      ? "Planul curent exclude invitațiile."
       : ownerActsAsBarber
-        ? "Owner e frizer activ → ocupă 1 loc; pe Pro+/trial mai rămân 2 pentru invitații."
-        : "Owner e doar administrator → ocupă 0 locuri; pe Pro+/trial poate invita până la 3.",
+        ? "Ownerul este frizer activ și ocupă 1 loc."
+        : "Ownerul este administrator și ocupă 0 locuri.",
   };
 
   const data = {
     plan_name: planName,
     plan_slug: planSlug,
+    catalog_version: catalogVersion,
+    booking_unlimited: phase1,
     status,
     is_app_trial: isAppTrial,
     trial_ends_at: trialEndsAt,
@@ -128,7 +125,7 @@ export async function subscriptionStatusTool(
     slots_used_for_invites: slotsUsed,
     invites_left: invitesLeft,
     owner_acts_as_barber: ownerActsAsBarber,
-    can_choose_pro_without_changes: activeBarbers <= 1,
+    can_choose_pro_without_changes: phase1 || activeBarbers <= 1,
     guidance,
   };
 

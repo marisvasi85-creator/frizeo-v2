@@ -1,7 +1,9 @@
 import JsonLd from "@/app/components/JsonLd";
 import PricingAnalytics from "@/app/components/analytics/PricingAnalytics";
 import PricingPlanCta from "@/app/components/analytics/PricingPlanCta";
-import { LEGAL_COMPANY, LEGAL_PRICING } from "@/lib/legal/company";
+import { LEGAL_COMPANY } from "@/lib/legal/company";
+import { getPricingOffer } from "@/lib/billing/pricingOffer";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import {
   breadcrumbJsonLd,
   jsonLdGraph,
@@ -16,7 +18,7 @@ function parsePlanPrice(price: string): number | undefined {
 
 export const metadata = createPageMetadata({
   title: "Prețuri",
-  description: `Planuri Free, Pro și Pro+ pentru programări online, cu Marketing AI inclus. ${LEGAL_PRICING.trialDays} zile trial: independent pe Pro, salon pe Pro+.`,
+  description: "Compară planurile Frizeo pentru programări online, frizeri independenți și echipe.",
   path: "/pricing",
   keywords: [
     "prețuri frizeo",
@@ -27,6 +29,8 @@ export const metadata = createPageMetadata({
 });
 
 export default function PricingPage() {
+  const pricing = getPricingOffer();
+  const phase1 = phase1Enabled();
   return (
     <>
       <JsonLd
@@ -35,7 +39,7 @@ export default function PricingPage() {
             { name: "Acasă", path: "/" },
             { name: "Prețuri", path: "/pricing" },
           ]),
-          pricingSoftwareApplicationJsonLd()
+          ...(phase1 ? [] : [pricingSoftwareApplicationJsonLd()])
         )}
       />
       <PricingAnalytics />
@@ -43,18 +47,16 @@ export default function PricingPage() {
         <section className="px-6 py-20 max-w-5xl mx-auto text-center">
           <h1 className="text-4xl font-semibold mb-4">Prețuri simple</h1>
           <p className="text-gray-600 max-w-2xl mx-auto">
-            {LEGAL_PRICING.trialNote} SMS reminder inclus pe trial / Pro / Pro+.
-            Marketing AI inclus pe toate planurile (limite zilnice). După trial
-            rămâi pe Free sau treci la Pro / Pro+.
+            {pricing.trialNote}
           </p>
           <p className="text-gray-700 max-w-2xl mx-auto mt-4 text-sm font-medium">
-            {LEGAL_PRICING.includedNote}
+            {pricing.includedNote}
           </p>
         </section>
 
         <section className="px-6 pb-24 max-w-6xl mx-auto">
           <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-6">
-            {LEGAL_PRICING.plans.map((plan) => (
+            {pricing.plans.map((plan) => (
               <div
                 key={plan.slug}
                 className={`rounded-2xl border p-6 flex flex-col ${
@@ -83,13 +85,13 @@ export default function PricingPage() {
                 <ul className="mt-6 space-y-2 text-sm text-gray-600 flex-1">
                   <li>👤 {plan.barbers}</li>
                   <li>📅 {plan.bookings}</li>
-                  <li>
+                  {!phase1 && <li>
                     {plan.sms
                       ? plan.slug === "custom"
                         ? "📱 SMS negociat (inclusiv extins)"
                         : "📱 SMS reminder inclus"
                       : "📱 Fără SMS"}
-                  </li>
+                  </li>}
                   {plan.features.map((f) => (
                     <li key={f}>✓ {f}</li>
                   ))}
@@ -114,7 +116,7 @@ export default function PricingPage() {
           </div>
 
           <p className="text-center text-sm font-medium text-gray-800 mt-8">
-            {LEGAL_PRICING.trialDays} zile gratuit · Fără card · Anulezi oricând
+            {phase1 ? "Free fără card" : `${pricing.trialDays} zile gratuit · Fără card · Anulezi oricând`}
           </p>
 
           <p className="text-center text-sm text-gray-500 mt-6 max-w-2xl mx-auto">

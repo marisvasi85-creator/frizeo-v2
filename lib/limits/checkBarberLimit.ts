@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { planHasActiveEntitlements } from "@/lib/billing/entitlements";
-import { planAllowsBarberInvites } from "@/lib/billing/plans";
+import { resolveEntitlements } from "@/lib/billing/entitlements";
+import { getCurrentPlan } from "@/lib/billing/getCurrentPlan";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import { barberInviteValidSinceIso } from "@/lib/barbers/inviteExpiry";
 
 export type BarberLimitState = {
@@ -16,7 +17,6 @@ export type BarberLimitState = {
    */
   slotsUsed: number;
   invitesLeft: number | null;
-  /** Free/Pro = false; Pro+/trial/Custom = true */
   invitesAllowed: boolean;
   unlimited: boolean;
 };
@@ -27,48 +27,28 @@ export const INVITE_LIMIT_EXCEEDED_CODE = "INVITE_LIMIT_EXCEEDED" as const;
 export async function getBarberLimitState(
   tenantId: string
 ): Promise<BarberLimitState | null> {
-  const { data: sub } = await supabaseAdmin
-    .from("subscriptions")
-    .select("plan_id, status")
-    .eq("tenant_id", tenantId)
-    .single();
+  const plan = await getCurrentPlan(tenantId);
+  if (!plan) return null;
+  const { seatLimit: limit, invites: invitesAllowed, slug: planSlug } =
+    resolveEntitlements(plan, phase1Enabled());
+  const planName = planSlug === plan.slug ? plan.name : "Free";
+  const status = plan.status ?? null;
+  const unlimited = limit === null;
 
-  if (!sub) return null;
-
-  const { data: plan } = await supabaseAdmin
-    .from("plans")
-    .select("max_barbers, slug, name")
-    .eq("id", sub.plan_id)
-    .single();
-
-  const planSlug = plan?.slug ?? null;
-  const planName = plan?.name ?? null;
-  const status = sub.status ?? null;
-  const entitled = planHasActiveEntitlements({
-    status,
-  });
-
-  // past_due / unpaid: seat entitlements fall back to Free (1 active barber)
-  const limit = entitled ? (plan?.max_barbers ?? null) : 1;
-  const unlimited = entitled && limit === null;
-  const invitesAllowed = planAllowsBarberInvites({
-    slug: planSlug,
-    status,
-  });
-
-  const { count: activeCount } = await supabaseAdmin
+  const { count: activeCount, error: barberError } = await supabaseAdmin
     .from("barbers")
     .select("*", { count: "exact", head: true })
     .eq("tenant_id", tenantId)
     .eq("active", true);
 
-  const { count: pendingInviteCount } = await supabaseAdmin
+  const { count: pendingInviteCount, error: inviteError } = await supabaseAdmin
     .from("barber_invitations")
     .select("*", { count: "exact", head: true })
     .eq("tenant_id", tenantId)
     .eq("accepted", false)
     .gte("created_at", barberInviteValidSinceIso());
 
+  if (barberError || inviteError) return null;
   const active = activeCount ?? 0;
   const pending = pendingInviteCount ?? 0;
   const slotsUsed = active + pending;
@@ -102,9 +82,7 @@ export async function canCreateBarber(tenantId: string): Promise<boolean> {
 
 /**
  * Invitație nouă:
- * - Free / Pro: interzis (fără invitații echipă)
- * - Pro+ / trial: consumă loc (activi + pending); admin-only → până la 3; admin+frizer → 2
- * - Custom (max_barbers null) → nelimitat
+ * Invitațiile în așteptare rezervă un loc până la expirare.
  */
 export async function canInviteBarber(tenantId: string): Promise<boolean> {
   const state = await getBarberLimitState(tenantId);
@@ -157,7 +135,7 @@ export function activeBarberLimitReachedMessage(limit: number) {
 /** Free/Pro: invitațiile de echipă nu sunt incluse. */
 export function invitesNotAvailableOnPlanMessage(planName?: string | null) {
   const name = planName?.trim() || "curent";
-  return `Planul ${name} nu include invitații pentru echipă. Pentru invitații, upgrade la Pro+ (până la 3 frizeri) sau Custom.`;
+  return `Planul ${name} nu include invitații pentru echipă. Vezi locurile și opțiunile din Abonament.`;
 }
 
 /** Mesaj când Pro+/trial a atins locurile (activi + pending). */

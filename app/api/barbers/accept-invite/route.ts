@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
   activeBarberLimitReachedMessage,
-  canCreateBarber,
   getBarberLimitState,
+  invitesNotAvailableOnPlanMessage,
 } from "@/lib/limits/checkBarberLimit";
 import { allocateBarberSlug } from "@/lib/barbers/allocateBarberSlug";
 import {
@@ -141,14 +141,14 @@ export async function POST(req: Request) {
       );
     }
 
-    const allowed = await canCreateBarber(invitation.tenant_id);
-
-    if (!allowed) {
-      const state = await getBarberLimitState(invitation.tenant_id);
-      const limit = state?.limit ?? 0;
+    const state = await getBarberLimitState(invitation.tenant_id);
+    if (!state?.invitesAllowed) {
+      return NextResponse.json({ error: invitesNotAvailableOnPlanMessage(state?.planName) }, { status: 403 });
+    }
+    if (state.limit !== null && state.activeCount >= state.limit) {
       return NextResponse.json(
         {
-          error: activeBarberLimitReachedMessage(limit),
+          error: activeBarberLimitReachedMessage(state.limit),
           code: "BARBER_LIMIT_EXCEEDED",
         },
         { status: 403 }
@@ -234,6 +234,15 @@ export async function POST(req: Request) {
   .single();
 
     if (barberError || !barber) {
+      if (barberError?.code === "23514" && barberError.message === "BARBER_LIMIT_EXCEEDED") {
+        const { error: rollbackError } = await supabaseAdmin.auth.admin.deleteUser(userId);
+        if (rollbackError) throw rollbackError;
+        const state = await getBarberLimitState(invitation.tenant_id);
+        return NextResponse.json({
+          error: activeBarberLimitReachedMessage(state?.limit ?? 0),
+          code: "BARBER_LIMIT_EXCEEDED",
+        }, { status: 409 });
+      }
       throw barberError ?? new Error("Nu s-a putut crea profilul frizerului.");
     }
 

@@ -21,5 +21,7 @@ export const getCurrentPlan = cache(async (tenantId: string) => {
     ...subscription.plans,
     trial_ends_at: subscription.trial_ends_at,
     status: subscription.status,
+    entitlement_catalog: subscription.entitlement_catalog as string | undefined,
+    stripe_subscription_id: subscription.stripe_subscription_id as string | null,
   };
 });

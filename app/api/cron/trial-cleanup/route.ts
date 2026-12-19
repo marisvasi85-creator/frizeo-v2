@@ -5,6 +5,8 @@ import { isAuthorizedCron } from "@/lib/cron/isAuthorizedCron";
 import { getPlanIdBySlug } from "@/lib/billing/getPlanIdBySlug";
 import { enforcePlanSeatLimits } from "@/lib/billing/enforcePlanSeatLimits";
 import { PLAN_SLUGS } from "@/lib/billing/plans";
+import { isIsolatedStaging, phase1Enabled } from "@/lib/billing/phase1";
+import { CURRENT_CATALOG } from "@/lib/billing/catalog";
 
 export async function GET(req: Request) {
   if (!isAuthorizedCron(req)) {
@@ -38,17 +40,22 @@ export async function GET(req: Request) {
 
     const tenantIds = expiredTrials.map((s) => s.tenant_id);
 
-    const { data } = await supabaseAdmin
+    const phase1 = phase1Enabled();
+    const { data, error } = await supabaseAdmin
       .from("subscriptions")
       .update({
         status: "active",
         plan_id: freePlanId,
         trial_ends_at: null,
+        ...(phase1 ? { entitlement_catalog: CURRENT_CATALOG } : {}),
       })
       .eq("status", "trialing")
       .is("stripe_subscription_id", null)
       .lt("trial_ends_at", now)
       .select();
+
+    if (error) throw error;
+    if (isIsolatedStaging()) return NextResponse.json({ success: true, updated: data?.length ?? 0 });
 
     await supabaseAdmin
       .from("notification_settings")
