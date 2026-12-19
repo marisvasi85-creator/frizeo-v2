@@ -7,6 +7,8 @@ import {
   requireTenantAccess,
 } from "@/lib/auth/requireTenantAccess";
 import { getCurrentPlan } from "@/lib/billing/getCurrentPlan";
+import { marketingAIUsesCredits } from "@/lib/billing/consumables/config";
+import { finishCredit, reserveCredit } from "@/lib/billing/consumables/ledger";
 import { resolveMarketingBarberId, serviceBelongsToBarber } from "@/lib/marketing-ai/access";
 import { buildMarketingContext } from "@/lib/marketing-ai/buildContext";
 import {
@@ -184,6 +186,8 @@ export async function POST(req: Request) {
   });
 
   let reservationId: string | null = null;
+  let creditReserved = false;
+  let providerStarted = false;
 
   try {
     if (providerConfig.provider !== "template") {
@@ -224,8 +228,19 @@ export async function POST(req: Request) {
         );
       }
       reservationId = reservation.id;
+      if (marketingAIUsesCredits()) {
+        const credit = await reserveCredit(auth.tenantId, "marketing_ai", batchId);
+        if (credit !== "reserved") {
+          await releaseMarketingAIQuota(reservationId, auth.tenantId);
+          return NextResponse.json({
+            error: "Ai nevoie de un credit Marketing AI pentru această generare.",
+          }, { status: 402 });
+        }
+        creditReserved = true;
+      }
     }
 
+    providerStarted = true;
     const generated = await generateMarketingContent(context, {
       contentType,
       serviceId: body.serviceId,
@@ -241,6 +256,12 @@ export async function POST(req: Request) {
       provider: providerConfig.provider,
       usedTemplateFallback: Boolean(generated.usedTemplateFallback),
     });
+
+    if (creditReserved) {
+      // Fallback may follow a provider timeout. Hold for reconciliation.
+      await finishCredit(auth.tenantId, "marketing_ai", batchId, countsTowardLimit ? "settled" : "uncertain");
+      creditReserved = false;
+    }
 
     if (reservationId && !countsTowardLimit) {
       await releaseMarketingAIQuota(reservationId, auth.tenantId);
@@ -288,6 +309,10 @@ export async function POST(req: Request) {
       usage,
     });
   } catch (error: unknown) {
+    if (creditReserved) {
+      await finishCredit(auth.tenantId, "marketing_ai", batchId, providerStarted ? "uncertain" : "released")
+        .catch(() => console.error("[marketing-ai] credit operation needs reconciliation", batchId));
+    }
     if (reservationId) {
       await releaseMarketingAIQuota(reservationId, auth.tenantId);
     }
