@@ -1,4 +1,6 @@
 import { LEGAL_COMPANY, LEGAL_PRICING } from "@/lib/legal/company";
+import { getPricingOffer } from "@/lib/billing/pricingOffer";
+import { phase1Enabled } from "@/lib/billing/phase1";
 
 export type FaqItem = {
   question: string;
@@ -19,15 +21,19 @@ export const FRIZEO_FAQS: FaqItem[] = [
   },
   {
     question: "Cât costă Frizeo?",
-    answer: `Free: 0 lei/lună (1 frizer, 80 programări). Pro: 79 lei/lună (1 frizer, programări nelimitate, SMS reminder). Pro+: 199 lei/lună (până la 3 frizeri + invitații). Custom: la cerere. Detalii: ${LEGAL_COMPANY.website}/pricing`,
+    answer: getPricingOffer().plans.filter((plan) => plan.slug !== "business")
+      .map((plan) => `${plan.name}: ${plan.price} ${plan.priceNote ?? ""} (${plan.barbers}, ${plan.bookings.toLowerCase()}).`)
+      .join(" "),
   },
   {
     question: "Frizeo are perioadă de trial?",
-    answer: `${LEGAL_PRICING.trialNote} După trial poți rămâne pe Free sau trece la un plan plătit.`,
+    answer: phase1Enabled()
+      ? "Conturile noi pornesc pe Free. Accesul demonstrativ la funcțiile premium se configurează separat."
+      : `${LEGAL_PRICING.trialNote} După trial poți rămâne pe Free sau trece la un plan plătit.`,
   },
   {
     question: "Frizeo trimite SMS-uri la clienți?",
-    answer: LEGAL_PRICING.includedNote,
+    answer: getPricingOffer().includedNote,
   },
   {
     question: "Trebuie să instalez o aplicație?",
@@ -36,8 +42,9 @@ export const FRIZEO_FAQS: FaqItem[] = [
   },
   {
     question: "Pot invita alți frizeri în echipă?",
-    answer:
-      "Pe Free și Pro: 1 frizer activ, fără invitații. Pe Pro+: până la 3 locuri (invitațiile consumă locuri împreună cu frizerii activi). Custom: personalizat.",
+    answer: phase1Enabled()
+      ? "Da, acolo unde planul include invitații. Frizerii activi și invitațiile în așteptare folosesc locurile salonului."
+      : "Pe Pro+: până la 3 locuri. Planul Custom se configurează individual.",
   },
   {
     question: "Cum se programează clienții?",

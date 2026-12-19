@@ -284,7 +284,7 @@ export function describeAutomationWhen(
     return "După minimum 10 programări finalizate";
   }
   if (automation.automation_key === "trial_expired") {
-    return "Confirmă trecerea pe Free (80 programări/lună)";
+    return "Confirmă trecerea pe Free";
   }
 
   if (automation.trigger_type === "user_signed_up") {

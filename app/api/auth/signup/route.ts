@@ -11,6 +11,8 @@ import {
 import { getPlanIdBySlug } from "@/lib/billing/getPlanIdBySlug";
 import { getTrialDays } from "@/lib/billing/getTrialDays";
 import { PLAN_SLUGS } from "@/lib/billing/plans";
+import { phase1Enabled } from "@/lib/billing/phase1";
+import { CURRENT_CATALOG } from "@/lib/billing/catalog";
 import { enforceRateLimit } from "@/lib/security/rateLimit";
 import { allocateTenantSlug } from "@/lib/tenant/allocateTenantSlug";
 import { allocateBarberSlug } from "@/lib/barbers/allocateBarberSlug";
@@ -58,8 +60,10 @@ export async function POST(req: Request) {
       resolvedBusinessType === "independent"
         ? true
         : actsAsBarber !== false;
-    const signupPlanSlug =
-      resolvedBusinessType === "independent"
+    const phase1 = phase1Enabled();
+    const signupPlanSlug = phase1
+      ? PLAN_SLUGS.FREE
+      : resolvedBusinessType === "independent"
         ? PLAN_SLUGS.PRO
         : PLAN_SLUGS.PRO_PLUS;
     const tenantDisplayName =
@@ -209,10 +213,11 @@ const { error: subscriptionError } = await supabaseAdmin
   .insert({
     tenant_id: tenant.id,
     plan_id: signupPlanId,
-    status: "trialing",
+    status: phase1 ? "active" : "trialing",
     current_period_start: new Date().toISOString(),
-    current_period_end: trialEnds.toISOString(),
-    trial_ends_at: trialEnds.toISOString(),
+    current_period_end: phase1 ? null : trialEnds.toISOString(),
+    trial_ends_at: phase1 ? null : trialEnds.toISOString(),
+    ...(phase1 ? { entitlement_catalog: CURRENT_CATALOG } : {}),
   });
 if (subscriptionError) throw subscriptionError;
 
@@ -221,7 +226,7 @@ const { error: notificationError } = await supabaseAdmin.from("notification_sett
   booking_email_enabled: true,
   booking_sms_enabled: false,
   reminder_email_enabled: true,
-  reminder_sms_enabled: true,
+  reminder_sms_enabled: !phase1,
   reschedule_email_enabled: true,
   reschedule_sms_enabled: false,
   cancel_email_enabled: true,
@@ -363,6 +368,7 @@ const { error: scheduleError } = await supabaseAdmin
       tenantId: tenant.id,
       email: emailNorm,
       analyticsContext,
+      trialStarted: !phase1,
     });
 
     const nameParts = name.split(/\s+/);

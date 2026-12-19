@@ -6,6 +6,8 @@ import { getPlanIdBySlug } from "./getPlanIdBySlug";
 import { isCanonicalPlanSlug, PLAN_SLUGS, type PlanSlug } from "./plans";
 import { shouldApplyPlanFromStripeSubscription } from "./shouldApplyPlanFromStripe";
 import { getPlanSlugFromStripePriceId } from "./stripePrices";
+import { isIsolatedStaging, phase1Enabled } from "./phase1";
+import { CURRENT_CATALOG } from "./catalog";
 
 async function disableSmsForTenant(tenantId: string) {
   await supabaseAdmin
@@ -19,14 +21,14 @@ async function disableSmsForTenant(tenantId: string) {
     .eq("tenant_id", tenantId);
 }
 
-export async function downgradeTenantToFree(tenantId: string) {
+export async function downgradeTenantToFree(tenantId: string, stripeSubscriptionId?: string) {
   const freePlanId = await getPlanIdBySlug(PLAN_SLUGS.FREE);
 
   if (!freePlanId) {
     throw new Error("Plan Free negăsit în baza de date.");
   }
 
-  await supabaseAdmin
+  const downgrade = supabaseAdmin
     .from("subscriptions")
     .update({
       status: "active",
@@ -35,11 +37,17 @@ export async function downgradeTenantToFree(tenantId: string) {
       current_period_start: null,
       current_period_end: null,
       trial_ends_at: null,
+      ...(phase1Enabled() ? { entitlement_catalog: CURRENT_CATALOG } : {}),
     })
     .eq("tenant_id", tenantId);
 
-  await disableSmsForTenant(tenantId);
-  await enforcePlanSeatLimits(tenantId, 1, { clearPendingInvites: true });
+  const { error } = await (stripeSubscriptionId
+    ? downgrade.eq("stripe_subscription_id", stripeSubscriptionId) : downgrade);
+  if (error) throw error;
+  if (!isIsolatedStaging()) {
+    await disableSmsForTenant(tenantId);
+    await enforcePlanSeatLimits(tenantId, 1, { clearPendingInvites: true });
+  }
 }
 
 function mapStripeStatus(status: Stripe.Subscription.Status): string {
@@ -114,12 +122,16 @@ export async function syncStripeSubscription(
   }
 
   const mappedStatus = mapStripeStatus(stripeSub.status);
+  const phase1 = phase1Enabled();
+  if (phase1 && stripeSub.livemode) {
+    throw new Error("Evenimentele Stripe Live nu sunt acceptate pe staging.");
+  }
 
   if (
     mappedStatus === "canceled" ||
     stripeSub.status === "incomplete_expired"
   ) {
-    await downgradeTenantToFree(tenantId);
+    await downgradeTenantToFree(tenantId, phase1 ? stripeSub.id : undefined);
     return;
   }
 
@@ -149,6 +161,9 @@ export async function syncStripeSubscription(
 
   if (mappedStatus === "active" && applyPlan) {
     update.trial_ends_at = null;
+    if (phase1 && stripeSub.metadata.entitlement_catalog === CURRENT_CATALOG) {
+      update.entitlement_catalog = CURRENT_CATALOG;
+    }
   }
 
   const { error } = await supabaseAdmin

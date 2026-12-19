@@ -20,6 +20,7 @@ type Props = {
   currentPlanSlug: string | undefined;
   isTrial: boolean;
   activeBarbers: number;
+  phase1: boolean;
 };
 
 export default function BillingPlansSection({
@@ -28,6 +29,7 @@ export default function BillingPlansSection({
   currentPlanSlug,
   isTrial,
   activeBarbers,
+  phase1,
 }: Props) {
   return (
     <div>
@@ -51,7 +53,7 @@ export default function BillingPlansSection({
           const exceedsBarberLimit =
             plan.max_barbers !== null && activeBarbers > plan.max_barbers;
           const needsBarberReduce =
-            isPaidPlan && exceedsBarberLimit && (isTrial || !isCurrent);
+            !phase1 && isPaidPlan && exceedsBarberLimit && (isTrial || !isCurrent);
 
           return (
             <div
@@ -96,7 +98,8 @@ export default function BillingPlansSection({
                     : "Frizeri personalizat"}
                 </div>
                 <div>
-                  {plan.slug === "pro" || plan.slug === "free"
+                  {phase1 ? (plan.slug === "pro" ? "1 loc pentru frizer" : "Invitații în limita locurilor") :
+                    plan.slug === "pro" || plan.slug === "free"
                     ? "Fără invitații echipă"
                     : plan.slug === "pro-plus"
                       ? "Invitații în limita locurilor"
@@ -110,7 +113,7 @@ export default function BillingPlansSection({
                     : "Programări nelimitate"}
                 </div>
                 <div>
-                  {plan.slug === "free"
+                  {phase1 ? "SMS prin achiziție separată, în pregătire" : plan.slug === "free"
                     ? "Fără SMS"
                     : plan.slug === "custom"
                       ? "SMS negociat"
@@ -119,7 +122,9 @@ export default function BillingPlansSection({
               </div>
 
               <div className="mt-6">
-                {plan.slug === "custom" ? (
+                {plan.slug === "business" ? (
+                  <p className="text-sm text-frz-ink/60">Ofertă provizorie, în validare.</p>
+                ) : plan.slug === "custom" ? (
                   <div className="space-y-2">
                     <Link
                       href="/contact"

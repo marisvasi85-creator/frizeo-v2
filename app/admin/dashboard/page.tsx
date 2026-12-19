@@ -19,6 +19,8 @@ import SetupChecklist from "../components/SetupChecklist";
 import NextBestActionCard from "../components/NextBestActionCard";
 import type { NextBestAction } from "@/lib/frizeo-email/lifecycle";
 import { sessionActsAsBarber } from "../components/adminNav";
+import { freeBookingEnabled, phase1Enabled } from "@/lib/billing/phase1";
+import { resolveEntitlements } from "@/lib/billing/entitlements";
 
 export default async function DashboardPage() {
   const session = await getAdminSession();
@@ -239,7 +241,14 @@ export default async function DashboardPage() {
         </AdminCard>
       )}
 
+      {freeBookingEnabled() && (
+        <AdminCard padding="sm">
+          <p>Programări gratuite și nelimitate</p>
+        </AdminCard>
+      )}
+
       {currentPlan?.status === "trialing" &&
+        resolveEntitlements(currentPlan, phase1Enabled()).slug !== "free" &&
         currentPlan?.trial_ends_at &&
         (() => {
           // eslint-disable-next-line react-hooks/purity -- intentional per-request clock

@@ -5,6 +5,7 @@ import { syncStripeSubscription } from "@/lib/billing/syncStripeSubscription";
 import { syncTenantBillingFromStripeCustomer } from "@/lib/billing/syncTenantBillingFromStripeCustomer";
 import { emitStripeSubscriptionInvoice } from "@/lib/fgo/emitStripeSubscriptionInvoice";
 import { getStripe } from "@/lib/stripe";
+import { isStaging } from "@/lib/app/environment";
 
 export const runtime = "nodejs";
 
@@ -47,6 +48,10 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error("Stripe webhook signature:", err);
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+  }
+
+  if (isStaging() && event.livemode) {
+    return NextResponse.json({ error: "Test Mode required" }, { status: 400 });
   }
 
   try {
@@ -120,7 +125,7 @@ export async function POST(req: Request) {
           }
 
           if (tenantId) {
-            await emitStripeSubscriptionInvoice(invoice, tenantId);
+            if (!isStaging()) await emitStripeSubscriptionInvoice(invoice, tenantId);
           }
         }
         break;
