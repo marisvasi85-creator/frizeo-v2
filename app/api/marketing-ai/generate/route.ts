@@ -7,8 +7,10 @@ import {
   requireTenantAccess,
 } from "@/lib/auth/requireTenantAccess";
 import { getCurrentPlan } from "@/lib/billing/getCurrentPlan";
-import { marketingAIUsesCredits } from "@/lib/billing/consumables/config";
+import { consumablesEnabled, marketingAIUsesCredits } from "@/lib/billing/consumables/config";
 import { finishCredit, reserveCredit } from "@/lib/billing/consumables/ledger";
+import { consumePremiumAccess, getPremiumAccess, premiumDenialResponse } from "@/lib/billing/premium";
+import { recordPremiumUsage, type ProviderUsage } from "@/lib/billing/premiumUsage";
 import { resolveMarketingBarberId, serviceBelongsToBarber } from "@/lib/marketing-ai/access";
 import { buildMarketingContext } from "@/lib/marketing-ai/buildContext";
 import {
@@ -48,7 +50,7 @@ import {
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 20;
+export const maxDuration = 40;
 
 const UNAVAILABLE =
   "Marketing AI este temporar indisponibil. Încearcă din nou mai târziu.";
@@ -74,6 +76,8 @@ function trackedLinks(bookingUrl: string, batchId: string) {
 export async function POST(req: Request) {
   const auth = await requireTenantAccess(["owner", "manager", "barber"]);
   if (isAuthError(auth)) return auth;
+  const entitlement = await getPremiumAccess(auth.tenantId, "marketing_ai");
+  if (!entitlement.allowed) return premiumDenialResponse("marketing_ai");
 
   let body: {
     contentType?: string;
@@ -188,6 +192,11 @@ export async function POST(req: Request) {
   let reservationId: string | null = null;
   let creditReserved = false;
   let providerStarted = false;
+  let creditsSettled = 0;
+  const providerUsage: ProviderUsage[] = [];
+  const walletRequired = entitlement.enabled
+    ? entitlement.source === "subscription" || (entitlement.source === "legacy" && marketingAIUsesCredits())
+    : marketingAIUsesCredits();
 
   try {
     if (providerConfig.provider !== "template") {
@@ -195,6 +204,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: UNAVAILABLE }, { status: 503 });
       }
 
+      if (!entitlement.enabled || entitlement.source === "legacy") {
       const plan = await getCurrentPlan(auth.tenantId);
       const limit = getMarketingAILimitForPlan(plan);
       const reservation = await reserveMarketingAIQuota({
@@ -228,16 +238,25 @@ export async function POST(req: Request) {
         );
       }
       reservationId = reservation.id;
-      if (marketingAIUsesCredits()) {
+      }
+      if (walletRequired) {
+        if (!consumablesEnabled()) return premiumDenialResponse("marketing_ai", "unavailable");
         const credit = await reserveCredit(auth.tenantId, "marketing_ai", batchId);
         if (credit !== "reserved") {
-          await releaseMarketingAIQuota(reservationId, auth.tenantId);
+          if (reservationId) await releaseMarketingAIQuota(reservationId, auth.tenantId);
           return NextResponse.json({
             error: "Ai nevoie de un credit Marketing AI pentru această generare.",
           }, { status: 402 });
         }
         creditReserved = true;
       }
+    }
+
+    const admitted = await consumePremiumAccess(auth.tenantId, entitlement, batchId);
+    if (!admitted.ok) {
+      if (creditReserved) await finishCredit(auth.tenantId, "marketing_ai", batchId, "released");
+      if (reservationId) await releaseMarketingAIQuota(reservationId, auth.tenantId);
+      return premiumDenialResponse("marketing_ai", admitted.reason);
     }
 
     providerStarted = true;
@@ -250,7 +269,7 @@ export async function POST(req: Request) {
       channel,
       openSlots,
       trackedBookingUrl,
-    });
+    }, (usage) => providerUsage.push(usage));
 
     const countsTowardLimit = shouldCountGeneration({
       provider: providerConfig.provider,
@@ -260,6 +279,7 @@ export async function POST(req: Request) {
     if (creditReserved) {
       // Fallback may follow a provider timeout. Hold for reconciliation.
       await finishCredit(auth.tenantId, "marketing_ai", batchId, countsTowardLimit ? "settled" : "uncertain");
+      creditsSettled = countsTowardLimit ? 1 : 0;
       creditReserved = false;
     }
 
@@ -322,5 +342,17 @@ export async function POST(req: Request) {
       { error: publicGenerateError(message) },
       { status: 500 },
     );
+  } finally {
+    if (entitlement.enabled && providerStarted) {
+      if (!providerUsage.length) providerUsage.push({
+        provider: providerConfig.provider === "template" ? "local" : providerConfig.provider,
+        model: providerConfig.provider === "template" ? null : providerConfig.model,
+        outcome: providerConfig.provider === "template" ? "simulated" : "uncertain",
+      });
+      await Promise.all(providerUsage.map((usage, index) => recordPremiumUsage({
+        ...usage, tenantId: auth.tenantId, userId: auth.user.id, capability: "marketing_ai",
+        key: `${batchId}:${index}`, credits: index === providerUsage.length - 1 ? creditsSettled : 0,
+      })));
+    }
   }
 }

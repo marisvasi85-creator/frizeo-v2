@@ -48,6 +48,8 @@ type UsageStatus = {
   unlimited: boolean;
   countsTowardLimit: boolean;
   migrationReady: boolean;
+  period?: string;
+  walletAvailable?: number | null;
 };
 
 const GOALS: { id: Goal; label: string; hint: string }[] = [
@@ -543,10 +545,14 @@ export default function MarketingAIClient({
         )}
         {usage.countsTowardLimit && usage.limit !== null && (
           <p className="text-xs text-frz-ink/60 mt-3">
-            {usage.used}/{usage.limit} generări azi · plan {usage.planLabel}
+            {usage.used}/{usage.limit} generări {usage.period ?? "azi"} · {usage.planLabel}
             {usage.remaining === 0 ? " · limită atinsă" : ""}
             {" · "}1 click = 1 generare, chiar dacă primești 3 variante
           </p>
+        )}
+        {usage.walletAvailable != null && (
+          <p className="mt-2 text-sm text-frz-muted">Credite Marketing AI disponibile: {usage.walletAvailable}{" "}
+            <a className="underline" href="/admin/billing/consumables">Vezi soldul</a></p>
         )}
       </AdminCard>
 

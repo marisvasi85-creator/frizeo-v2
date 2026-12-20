@@ -10,9 +10,12 @@ import {
 import { buildAssistantToolContext } from "@/lib/assistant/buildToolContext";
 import { runAssistantChat } from "@/lib/assistant/runChat";
 import type { AssistantChatMessage } from "@/lib/assistant/types";
+import { consumePremiumAccess, getPremiumAccess, premiumDenialResponse } from "@/lib/billing/premium";
+import { recordPremiumUsage, type ProviderUsage } from "@/lib/billing/premiumUsage";
 
 const MAX_MESSAGES = 20;
 const MAX_CONTENT_LENGTH = 2000;
+export const maxDuration = 90;
 
 export async function POST(req: Request) {
   if (!isFrizeoAssistantEnabled()) {
@@ -24,6 +27,8 @@ export async function POST(req: Request) {
 
   const auth = await requireTenantAccess(["owner", "manager", "barber"]);
   if (isAuthError(auth)) return auth;
+  const entitlement = await getPremiumAccess(auth.tenantId, "assistant_ai");
+  if (!entitlement.allowed) return premiumDenialResponse("assistant_ai");
 
   if (!isAssistantLlmConfigured()) {
     return NextResponse.json(
@@ -74,9 +79,13 @@ export async function POST(req: Request) {
     userId: auth.user.id,
     role: auth.role,
   });
+  const requestId = crypto.randomUUID();
+  const allowed = await consumePremiumAccess(auth.tenantId, entitlement, requestId);
+  if (!allowed.ok) return premiumDenialResponse("assistant_ai", allowed.reason);
+  const usage: ProviderUsage[] = [];
 
   try {
-    const result = await runAssistantChat(messages, toolContext);
+    const result = await runAssistantChat(messages, toolContext, (measured) => usage.push(measured));
 
     return NextResponse.json({
       reply: result.reply,
@@ -84,9 +93,14 @@ export async function POST(req: Request) {
       pendingConfirmation: result.pendingConfirmation ?? null,
     });
   } catch (error: unknown) {
-    console.error("assistant/chat:", error);
+    console.error("assistant/chat failed", error instanceof Error ? error.name : "unknown");
+    usage.push({ provider: process.env.OPENAI_API_KEY?.trim() ? "openai" : "gemini", model: null, outcome: "uncertain" });
     const message =
-      error instanceof Error ? error.message : "Eroare la Frizeo Assistant";
+      "Asistentul nu a putut răspunde. Încearcă din nou.";
     return NextResponse.json({ error: message }, { status: 500 });
+  } finally {
+    if (entitlement.enabled) await Promise.all(usage.map((event, index) => recordPremiumUsage({
+      ...event, tenantId: auth.tenantId, userId: auth.user.id, capability: "assistant_ai", key: `${requestId}:${index}`,
+    })));
   }
 }

@@ -18,6 +18,8 @@ export default function MobileNav({
   billingRefundsEnabled = false,
   integrationLabEnabled = false,
   marketplaceEnabled = false,
+  premiumSuiteEnabled = false,
+  premiumCostsEnabled = false,
 }: {
   role: string | null;
   actsAsBarber?: boolean;
@@ -31,6 +33,8 @@ export default function MobileNav({
   billingRefundsEnabled?: boolean;
   integrationLabEnabled?: boolean;
   marketplaceEnabled?: boolean;
+  premiumSuiteEnabled?: boolean;
+  premiumCostsEnabled?: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -49,6 +53,8 @@ export default function MobileNav({
     billingRefundsEnabled,
     integrationLabEnabled,
     marketplaceEnabled,
+    premiumSuiteEnabled,
+    premiumCostsEnabled,
   });
 
   return (
