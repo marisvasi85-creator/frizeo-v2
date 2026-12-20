@@ -25,7 +25,9 @@
 | `FRIZEO_3_CONNECT_WEBHOOK_SECRET` | Secret exclusiv pentru destinația Connect `/api/payments/connect/webhook`. |
 | Joburi de fundal | Folosesc regulile staging existente. Cu joburile oprite, pagina de plată și ownerul pot verifica manual starea, iar webhookul procesează evenimentele Stripe. |
 
-Au fost verificate tranzacțional izolarea, cele trei moduri de calcul, protecția confirmării neplătite, replay-ul, reprogramarea, anularea și plata întârziată în `tests/sql/frizeo3-connect-deposits.sql`. Juridicul, fiscalitatea, retenția datelor financiare și activarea în production rămân porți separate.
+Au fost verificate tranzacțional izolarea, cele trei moduri de calcul, protecția confirmării neplătite, replay-ul, reprogramarea, anularea și plata întârziată în `tests/sql/frizeo3-connect-deposits.sql`.
+
+Pe [staging.frizeo.ro](https://staging.frizeo.ro), ownerul a obținut linkul de onboarding găzduit pentru un cont Standard RO de test. Separat, o plată directă de 20 lei prin Stripe Checkout Sandbox a menținut rezervarea în așteptare până la plata verificată. Webhookul semnat a confirmat programarea o singură dată. Reprogramarea a păstrat același ID, iar anularea a rambursat integral suma, cu confirmare Stripe și evenimente de refund recepționate. Acceptarea finală a onboardingului Standard RO și viramentul către o bancă nu au fost validate. Juridicul, fiscalitatea, retenția datelor financiare și activarea în production rămân porți separate.
 
 ### Phase 4 — Premium Suite
 
