@@ -10,6 +10,23 @@
 
 ## 1. Rezumat executiv
 
+### Phase 5 — Payments & Deposits
+
+- Pilot implementat pe branch-ul `codex/frizeo-3-payments`, pornit din staging `67933d7`. Migrarea `20261220110657_frizeo_3_connect_deposits.sql` este înregistrată pe Supabase Staging.
+- Ownerul conectează un cont Stripe Standard prin onboarding găzduit. Pilotul permite saloanelor premium configurarea unei plăți fixe, procentuale sau integrale în RON, per serviciu. Catalogul stochează versiunea regulii, iar tentativa păstrează suma, serviciul și acceptarea clientului.
+- Checkoutul acceptă carduri de test în contul conectat. După verificarea contului, sumei, monedei, sesiunii, PaymentIntentului și charge-ului, bookingul se confirmă atomic și intră în outbox-ul existent. Un redirect nu constituie confirmare.
+- Holdul rămâne 10 minute. Checkoutul are o expirare de rezervă de 32 de minute și poate fi închis mai devreme prin reconciliere. Orice plată prea târzie intră în rambursare integrală. Anularea după plată înregistrează cererea de refund în aceeași tranzacție. Reprogramarea păstrează același serviciu și asocierea cu plata. Neprezentarea se auditează, fără o taxare nouă.
+- Istoricul și totalurile pe lună apar în **Plăți și avansuri**. Webhookul Connect este separat de Stripe Billing și procesarea consumabilelor.
+
+| Configurație | Reguli |
+|---|---|
+| `FRIZEO_3_CONNECT_PAYMENTS=true` | Flag implicit oprit, activat numai pentru Preview pe branch-ul staging. Oprirea blochează checkouturi noi și păstrează reconcilierea semnată. |
+| `FRIZEO_3_CONNECT_STRIPE_KEY` | Cheie dedicată configurată pe staging. Aplicația acceptă numai prefix de test. |
+| `FRIZEO_3_CONNECT_WEBHOOK_SECRET` | Secret exclusiv pentru destinația Connect `/api/payments/connect/webhook`. |
+| Joburi de fundal | Folosesc regulile staging existente. Cu joburile oprite, pagina de plată și ownerul pot verifica manual starea, iar webhookul procesează evenimentele Stripe. |
+
+Au fost verificate tranzacțional izolarea, cele trei moduri de calcul, protecția confirmării neplătite, replay-ul, reprogramarea, anularea și plata întârziată în `tests/sql/frizeo3-connect-deposits.sql`. Juridicul, fiscalitatea, retenția datelor financiare și activarea în production rămân porți separate.
+
 ### Phase 4 — Premium Suite
 
 - Branch `codex/frizeo-3-premium`, pornit de la staging `ca86758cef21d8af3579594f86bde7d6d55f3f27`. Migrarea `20261220094708_frizeo_3_premium_suite.sql` este înregistrată în Supabase Staging.

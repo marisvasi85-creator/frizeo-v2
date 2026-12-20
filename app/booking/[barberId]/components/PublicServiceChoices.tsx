@@ -4,10 +4,12 @@ import {
   publicServiceChoiceMeta,
   type PublicServicePriceFields,
 } from "@/lib/services/publicServicePrice";
+import { formatPaymentAmount } from "@/lib/payments/display";
 
 export type PublicBookingService = PublicServicePriceFields & {
   id: string;
   display_name: string;
+  payment?: { mode: "fixed" | "percentage" | "full"; version: number; amountMinor: number | null; ready: boolean };
 };
 
 export function PublicServiceChoices({
@@ -65,6 +67,11 @@ export function PublicServiceChoices({
             >
               {publicServiceChoiceMeta(service)}
             </span>
+            {service.payment && <span className="text-sm">
+              {service.payment.ready && service.payment.amountMinor != null
+                ? `${service.payment.mode === "full" ? "Plată integrală" : "Avans"} · ${formatPaymentAmount(service.payment.amountMinor)}`
+                : "Plata online este momentan indisponibilă"}
+            </span>}
           </span>
         </button>
       ))}

@@ -1,10 +1,12 @@
 # Frizeo 3.0 — Politică de anulare, reprogramare și rambursare
 
 **Stare:** șablon conceptual, nu politică juridică finală
-**Aplicabilitate:** viitorul modul Payments & Deposits
+**Aplicabilitate:** pilotul Payments & Deposits și proiectarea politicii finale
 **Avertisment:** necesită validare juridică, fiscală și comercială înainte de afișare sau utilizare
 
 ## 1. Principii
+
+În Test Mode, versiunea `staging_full_v1` folosește rambursarea integrală la anulare sau plată prea târzie. Neprezentarea nu inițiază o taxare nouă. Ownerul poate cere rambursare integrală după marcarea neprezentării. Reprogramarea păstrează durata și serviciul inițial; schimbarea serviciului necesită anulare și un booking nou.
 
 - politica aparține salonului și este prezentată clientului înainte de plată;
 - Frizeo furnizează infrastructura și păstrează dovada versiunii acceptate;

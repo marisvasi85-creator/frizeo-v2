@@ -76,7 +76,7 @@ export function resolveEntitlements(
 export function decideEntitlement(
   entitlement: ReturnType<typeof resolveEntitlements>,
   capability: Capability,
-  options: { demo?: DemoGrant; now?: number } = {},
+  options: { demo?: DemoGrant; now?: number; onlinePaymentsPilot?: boolean } = {},
 ) {
   const base = {
     capability,
@@ -94,7 +94,10 @@ export function decideEntitlement(
     case "sms_addon":
     case "whatsapp_transactional":
     case "credit_purchase":
-    case "online_payments": return { ...base, allowed: false, reason: "module_pending" };
+      return { ...base, allowed: false, reason: "module_pending" };
+    case "online_payments":
+      return { ...base, allowed: options.onlinePaymentsPilot === true && entitlement.slug !== "free",
+        reason: options.onlinePaymentsPilot ? "staging_payments_pilot" : "module_pending" };
     default: {
       if (entitlement.slug !== "free") return { ...base, allowed: true, reason: "premium_plan" };
       const { demo, now = Date.now() } = options;

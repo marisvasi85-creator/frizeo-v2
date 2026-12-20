@@ -18,6 +18,7 @@ import { pwaManifestHref } from "@/lib/pwa/manifestContent";
 import { SITE_NAME } from "@/lib/site/metadata";
 import { phase3Enabled } from "@/lib/marketplace/phase3";
 import { getPremiumAccess, phase4Enabled } from "@/lib/billing/premium";
+import { connectEnabled } from "@/lib/payments/testMode";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -84,6 +85,7 @@ export default async function AdminLayout({
         marketplaceEnabled={phase3Enabled()}
         premiumSuiteEnabled={phase4Enabled()}
         premiumCostsEnabled={accountDeletionsEnabled}
+        paymentsEnabled={connectEnabled()}
       />
 
       <main className="flex-1 min-w-0 p-6 md:p-10 pb-20 md:pb-10 bg-frz-fog">
@@ -105,6 +107,7 @@ export default async function AdminLayout({
         marketplaceEnabled={phase3Enabled()}
         premiumSuiteEnabled={phase4Enabled()}
         premiumCostsEnabled={accountDeletionsEnabled}
+        paymentsEnabled={connectEnabled()}
       />
       {assistantEnabled && assistantAllowed && (
         <FloatingAssistant

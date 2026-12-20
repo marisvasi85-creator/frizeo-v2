@@ -118,7 +118,7 @@ Registrul separă deciziile aprobate de propuneri. `Aprobată ca direcție` auto
 
 ### D-019 — Modul viitor Payments & Deposits
 
-- **Stare:** Aprobat pentru roadmap/documentare, nu pentru implementare
+- **Stare:** Implementare autorizată pentru pilotul staging, exclusiv în Stripe Test Mode.
 - **Decizie:** Stripe Connect, avansurile și plățile integrale formează un modul ulterior independent.
 - **Constrângeri:** flag implicit off, staging și Stripe Test Mode; review juridic/fiscal și de securitate înainte de production.
 

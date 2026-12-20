@@ -8,6 +8,8 @@ import { hasSalonReviewsTable } from "@/lib/reviews/salonReviews";
 import { canClientLeaveReview } from "@/lib/reviews/eligibility";
 import { ensureReviewToken } from "@/lib/reviews/reviewAccess";
 import { evaluateReviewRequest, recordProactiveReviewAsk } from "@/lib/reviews/reviewSubject";
+import { isIsolatedStaging } from "@/lib/billing/phase1";
+import { paymentForBooking } from "@/lib/payments/bookingPayments";
 
 /**
  * Meta for confirmed page: review link + add-to-calendar links.
@@ -25,6 +27,10 @@ export async function GET(req: Request) {
   const tokens = await ensureBookingClientTokens(id);
   if (!tokens?.cancel_token || tokens.cancel_token !== token) {
     return NextResponse.json({ error: "Negăsit" }, { status: 404 });
+  }
+  if (isIsolatedStaging()) {
+    const payment = await paymentForBooking(id);
+    if (payment && payment.status !== "paid") return NextResponse.json({ error: "Plata nu este confirmată." }, { status: 409 });
   }
 
   let reviewUrl: string | null = null;
