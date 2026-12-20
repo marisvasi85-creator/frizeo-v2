@@ -11,6 +11,7 @@ import {
 } from "./providers";
 import { generateTemplateVariants } from "./providers/template";
 import { publicGenerateError, shouldUseTemplateFallback } from "./providerErrors";
+import type { ProviderUsage } from "@/lib/billing/premiumUsage";
 
 export { publicGenerateError, shouldUseTemplateFallback } from "./providerErrors";
 
@@ -95,6 +96,7 @@ export type GenerateMarketingOutput = {
 export async function generateMarketingContent(
   context: MarketingContext,
   input: GenerateMarketingInput,
+  onUsage?: (usage: ProviderUsage) => void,
 ): Promise<GenerateMarketingOutput> {
   const config = getMarketingAIProviderConfig();
   const variantCount = Math.min(
@@ -131,6 +133,7 @@ export async function generateMarketingContent(
       ],
       jsonMode: true,
       temperature: config.temperature,
+      onUsage,
     });
 
     const variants = input.channel === "google_business"

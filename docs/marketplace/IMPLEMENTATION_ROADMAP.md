@@ -250,6 +250,8 @@ Pe pagina salonului, recenziile de salon preced lista echipei. Numele și fotogr
 
 Marketing AI, Asistent AI, Frizeo Email, statistici și automatizări, toate cu entitlements și cost attribution.
 
+Accesul se decide per salon. În catalogul nou, generarea Marketing AI cu furnizor folosește soldul existent, iar asistentul înregistrează consumul fără a debita un sold neaprobat. Emailul salonului folosește contacte cu consimțământ propriu, campanii și recurență săptămânală. Staging permite procesarea manuală cu livrare simulată și sandbox opțional. Super Admin urmărește costurile estimate și operațiunile fără tarif configurat, separat pe monedă.
+
 ### Proiect separat — Integrări
 
 Meta, TikTok și Google Business urmează propriul design, DPA, token lifecycle, retention, testare și rollout. Reutilizează entitlements numai prin contract stabil.

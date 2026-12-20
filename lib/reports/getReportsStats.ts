@@ -94,7 +94,9 @@ export async function getReportsStats(params: {
   tenantId: string;
   role: TenantRole;
   range: ReportsRangePreset;
+  advanced?: boolean;
 }): Promise<{ stats: ReportsStats | null; error: string | null }> {
+  const advanced = params.advanced !== false;
   const { from, to, label } = resolveReportsDateRange(params.range);
   const salonWide = params.role === "owner" || params.role === "manager";
 
@@ -168,24 +170,24 @@ export async function getReportsStats(params: {
     { data: barberModeRows },
   ] = await Promise.all([
     query.limit(5000),
-    supabaseAdmin
+    advanced ? supabaseAdmin
       .from("barber_weekly_schedule")
       .select(
         "barber_id, day_of_week, is_working, work_start, work_end, break_enabled, break_start, break_end",
       )
-      .in("barber_id", barberIds),
-    supabaseAdmin
+      .in("barber_id", barberIds) : { data: [] },
+    advanced ? supabaseAdmin
       .from("barber_day_overrides")
       .select(
         "barber_id, date, is_closed, work_start, work_end, break_enabled, break_start, break_end",
       )
       .in("barber_id", barberIds)
       .gte("date", from)
-      .lte("date", to),
-    supabaseAdmin
+      .lte("date", to) : { data: [] },
+    advanced ? supabaseAdmin
       .from("barbers")
       .select("id, schedule_mode")
-      .in("id", barberIds),
+      .in("id", barberIds) : { data: [] },
   ]);
 
   if (error) {
@@ -203,7 +205,7 @@ export async function getReportsStats(params: {
   );
 
   const rows = (bookings ?? []) as BookingRow[];
-  const occupancy = computeOccupancyMetrics({
+  const occupancy = advanced ? computeOccupancyMetrics({
     from,
     to,
     barberIds,
@@ -211,7 +213,7 @@ export async function getReportsStats(params: {
     overrides: (overrideRows ?? []) as OccupancyOverrideRow[],
     bookings: rows,
     scheduleModes,
-  });
+  }) : EMPTY_OCCUPANCY;
 
   const serviceIds = [
     ...new Set(
@@ -227,7 +229,7 @@ export async function getReportsStats(params: {
   ];
 
   const [{ data: services }, { data: barbers }] = await Promise.all([
-    serviceIds.length
+    advanced && serviceIds.length
       ? supabaseAdmin
           .from("barber_services")
           .select("id, display_name, name, price")
@@ -240,7 +242,7 @@ export async function getReportsStats(params: {
             price: number | null;
           }>,
         }),
-    usedBarberIds.length
+    advanced && usedBarberIds.length
       ? supabaseAdmin
           .from("barbers")
           .select("id, display_name")
@@ -267,12 +269,12 @@ export async function getReportsStats(params: {
     else if (row.status === "cancelled") cancelled += 1;
     else if (row.status === "pending") pending += 1;
 
-    if (row.status !== "pending") {
+    if (advanced && row.status !== "pending") {
       const key = clientKey(row);
       if (key) unique.add(key);
     }
 
-    if (row.status === "confirmed" && row.barber_service_id) {
+    if (advanced && row.status === "confirmed" && row.barber_service_id) {
       const service = serviceById.get(row.barber_service_id);
       if (service?.price != null && Number.isFinite(Number(service.price))) {
         estimatedRevenueRon += Number(service.price);
@@ -280,7 +282,7 @@ export async function getReportsStats(params: {
       }
     }
 
-    if (salonWide && row.barber_id) {
+    if (advanced && salonWide && row.barber_id) {
       const barber = barberById.get(row.barber_id);
       const bucket =
         byBarberMap.get(row.barber_id) ??
@@ -292,7 +294,7 @@ export async function getReportsStats(params: {
       byBarberMap.set(row.barber_id, bucket);
     }
 
-    if (row.barber_service_id) {
+    if (advanced && row.barber_service_id) {
       const service = serviceById.get(row.barber_service_id);
       const bucket =
         byServiceMap.get(row.barber_service_id) ??

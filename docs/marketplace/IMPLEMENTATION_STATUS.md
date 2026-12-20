@@ -10,6 +10,25 @@
 
 ## 1. Rezumat executiv
 
+### Phase 4 — Premium Suite
+
+- Branch `codex/frizeo-3-premium`, pornit de la staging `ca86758cef21d8af3579594f86bde7d6d55f3f27`. Migrarea `20261220094708_frizeo_3_premium_suite.sql` este înregistrată în Supabase Staging.
+- Motorul versionat decide accesul per salon la Marketing AI, Asistent AI, statistici avansate, Email salon și automatizări. Operațiunile demo și limitele de uz sunt rezervate atomic pe salon și capabilitate. Demo-ul necesită grant configurat, cu expirare și revocare. Raportul de bază rămâne disponibil pe Free.
+- Pentru catalogul plătit nou, un lot Marketing AI generat cu furnizorul consumă un credit din soldul Marketing AI. Șabloanele locale consumă zero credite, iar rezultatele incerte rămân de reconciliat. Cohorta legacy păstrează politica anterioară. Asistentul folosește o limită per salon și înregistrează tokenii fiecărui apel. Confirmările sale sunt de unică folosință în Phase 4.
+- Email salon are contacte cu consimțământ separat de platformă, segmente după etichetă, drafturi, campanii programate, recurență săptămânală, oprire, istoric de livrare și dezabonare. Workerul verifică entitlementul și consimțământul la procesare. Simularea este implicită pe staging. Sandboxul Resend este opțional și folosește destinatarul sintetic al furnizorului.
+- Super Admin vede operațiunile, creditele și costurile estimate per salon, funcție și monedă. Costul este calculat numai cu un tarif datat și atribuit unei surse. Facturile emise în staging oferă o referință brută. Estimarea diferenței apare doar dacă acele costuri sunt cunoscute în RON.
+
+| Configurație | Comportament pe staging |
+|---|---|
+| `FRIZEO_3_PREMIUM_SUITE=false` | Revine la interfețele anterioare. Accesul nou rămâne limitat la Supabase Staging și Phase 1 activă. |
+| `FRIZEO_3_FREE_PREMIUM_DEMO=true` | Activează numai granturile explicite. Durata, cotele comerciale și eligibilitatea demo rămân decizii deschise. |
+| `FRIZEO_3_PREMIUM_DAILY_{MARKETING_AI,ASSISTANT_AI,FRIZEO_EMAIL,ANALYTICS,AUTOMATIONS}` | Praguri de QA configurabile. Implicit 50/25/100/50/20 pe zi UTC, în această ordine. |
+| `FRIZEO_3_PREMIUM_RATES_JSON` | Catalog de estimare. Cheia este `provider/model` pentru AI, respectiv `provider` pentru tarif unitar. Valorile folosesc `currency`, `source` HTTPS și `effectiveFrom`, alături de `inputPerMillionMinor` și `outputPerMillionMinor` ori `unitMinor`. Fără o valoare configurată, costul furnizorului apare necunoscut. |
+| `FRIZEO_3_PREMIUM_EMAIL_SANDBOX=resend` | Activează testul la adresa sintetică Resend. Implicit, coada simulează livrarea. |
+| `FRIZEO_3_PREMIUM_AUTOMATION_WORKER=true` | Workerul acceptă doar POST cu Bearer și cere activarea separată a joburilor staging. Implicit, procesarea rămâne manuală din Email salon. |
+
+Verificări de date în `tests/sql/frizeo3-premium-suite.sql` cu rollback. Revenirea la deploymentul anterior sau dezactivarea feature flagului păstrează soldurile, campaniile, istoricul și auditul. Planul Business rămâne provizoriu. Phase 4 nu creează produse Stripe și nu schimbă tarifele.
+
 ### Phase 3 — Identitate, recenzii și marketplace
 
 - Identitatea profesională internă se leagă exclusiv de ID-ul contului Supabase Auth. Fotografia, biografia, specializările, portofoliul și evaluările individuale rămân cu profesionistul. Profilul public folosește ruta salonului curent.

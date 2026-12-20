@@ -8,6 +8,8 @@ export type AdminNavItem = {
   requiresBarber?: boolean;
 };
 
+type PremiumNavOptions = { premiumSuiteEnabled?: boolean; premiumCostsEnabled?: boolean };
+
 /** Salon management — visible to every owner. */
 export const OWNER_ADMIN_ITEMS: AdminNavItem[] = [
   { href: "/admin/dashboard", label: "Dashboard", icon: "🏠" },
@@ -75,7 +77,7 @@ export const INVITED_BARBER_ITEMS: AdminNavItem[] = [
   { href: "/admin/account", label: "Cont", icon: "🛡️" },
 ];
 
-export function buildAdminNavItems(options: {
+export function buildAdminNavItems(options: PremiumNavOptions & {
   role: string | null;
   actsAsBarber: boolean;
   assistantEnabled?: boolean;
@@ -124,6 +126,12 @@ export function buildAdminNavItems(options: {
     if (actsAsBarber && !items.some((item) => item.href === "/admin/my-reviews")) {
       items.push({ href: "/admin/my-reviews", label: "Evaluările mele", icon: "⭐" });
     }
+  }
+  if (options.premiumSuiteEnabled && (role === "owner" || role === "manager")) {
+    items.push({ href: "/admin/premium/email", label: "Email salon", icon: "📧" });
+  }
+  if (options.premiumSuiteEnabled && options.premiumCostsEnabled) {
+    items.push({ href: "/admin/premium/costs", label: "Costuri premium", icon: "📊" });
   }
 
   return items.filter((item) => {
@@ -195,7 +203,7 @@ export function buildMobileMainItems(options: {
   ];
 }
 
-export function buildMobileMoreItems(options: {
+export function buildMobileMoreItems(options: PremiumNavOptions & {
   role: string | null;
   actsAsBarber: boolean;
   assistantEnabled?: boolean;

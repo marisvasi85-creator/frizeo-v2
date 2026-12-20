@@ -12,6 +12,10 @@ import {
 import { getReportsStats } from "@/lib/reports/getReportsStats";
 import { formatOccupancyHint } from "@/lib/reports/occupancy";
 import { cn } from "@/app/admin/components/cn";
+import { consumePremiumAccess, getPremiumAccess, premiumDenialMessage } from "@/lib/billing/premium";
+import { recordPremiumUsage } from "@/lib/billing/premiumUsage";
+import { getTodayInBookingTimezone } from "@/lib/bookings/bookingTimezone";
+import PremiumLocked from "@/app/admin/components/PremiumLocked";
 
 function formatRon(value: number): string {
   return new Intl.NumberFormat("ro-RO", {
@@ -106,11 +110,20 @@ export default async function AdminReportsPage({
 
   const params = await searchParams;
   const range = parseReportsRange(params.range);
+  const access = await getPremiumAccess(session.tenantId, "analytics");
+  const usageKey = `report:${session.role === "barber" ? session.user.id : "salon"}:${getTodayInBookingTimezone()}:${range}`;
+  const admission = await consumePremiumAccess(session.tenantId, access, usageKey);
+  const advanced = admission.ok || admission.reason === "duplicate";
   const { stats, error } = await getReportsStats({
     userId: session.user.id,
     tenantId: session.tenantId,
     role: session.role as TenantRole,
     range,
+    advanced,
+  });
+  if (stats && admission.ok && admission.recorded) await recordPremiumUsage({
+    tenantId: session.tenantId, userId: session.user.id, capability: "analytics",
+    key: usageKey, provider: "local", model: null, outcome: "success",
   });
 
   const subtitle =
@@ -164,12 +177,12 @@ export default async function AdminReportsPage({
                   : undefined
               }
             />
-            <MetricCard
+            {advanced && <MetricCard
               label="Clienți unici"
               value={stats.metrics.uniqueClients}
               hint="după telefon / email"
-            />
-            <MetricCard
+            />}
+            {advanced && <MetricCard
               label="Venit estimat"
               value={
                 stats.metrics.estimatedRevenueRon != null
@@ -177,8 +190,8 @@ export default async function AdminReportsPage({
                   : "—"
               }
               hint="din prețurile serviciilor confirmate"
-            />
-            <MetricCard
+            />}
+            {advanced && <MetricCard
               label="Grad de ocupare"
               value={
                 stats.metrics.occupancyPercent != null
@@ -190,7 +203,7 @@ export default async function AdminReportsPage({
                   ? formatOccupancyHint(stats.metrics)
                   : "setează programul săptămânal"
               }
-            />
+            />}
           </div>
 
           {stats.byBarber ? (
@@ -201,11 +214,12 @@ export default async function AdminReportsPage({
             />
           ) : null}
 
-          <BreakdownTable
+          {advanced && <BreakdownTable
             title="Pe serviciu"
             rows={stats.byService}
             emptyLabel="Nicio programare cu serviciu în perioada selectată."
-          />
+          />}
+          {!admission.ok && !advanced && <PremiumLocked message={premiumDenialMessage("analytics", admission.reason)} />}
         </>
       )}
     </div>

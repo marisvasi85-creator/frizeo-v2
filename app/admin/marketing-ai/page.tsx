@@ -12,12 +12,16 @@ import MarketingAIClient from "./MarketingAIClient";
 import type { SocialLinks } from "@/lib/social/normalizeSocialUrl";
 import AdminCard from "../components/AdminCard";
 import AdminButton from "../components/AdminButton";
+import { getPremiumAccess, premiumDenialMessage } from "@/lib/billing/premium";
+import PremiumLocked from "../components/PremiumLocked";
 
 export default async function MarketingAIPage() {
   const session = await getAdminSession();
   if (!session?.barber) redirect("/login");
 
   const barber = session.barber;
+  const entitlement = await getPremiumAccess(barber.tenant_id, "marketing_ai");
+  if (!entitlement.allowed) return <PremiumLocked message={premiumDenialMessage("marketing_ai", "premium_required")} />;
   const role = session.role;
   const actsAsBarber = sessionActsAsBarber(session);
   const historyBarberId = role === "barber" ? barber.id : undefined;

@@ -17,6 +17,8 @@ export default function Sidebar({
   billingRefundsEnabled = false,
   integrationLabEnabled = false,
   marketplaceEnabled = false,
+  premiumSuiteEnabled = false,
+  premiumCostsEnabled = false,
 }: {
   role: string | null;
   actsAsBarber?: boolean;
@@ -30,6 +32,8 @@ export default function Sidebar({
   billingRefundsEnabled?: boolean;
   integrationLabEnabled?: boolean;
   marketplaceEnabled?: boolean;
+  premiumSuiteEnabled?: boolean;
+  premiumCostsEnabled?: boolean;
 }) {
   const pathname = usePathname();
   const navItems = buildAdminNavItems({
@@ -45,6 +49,8 @@ export default function Sidebar({
     billingRefundsEnabled,
     integrationLabEnabled,
     marketplaceEnabled,
+    premiumSuiteEnabled,
+    premiumCostsEnabled,
   });
 
   return (

@@ -1,3 +1,5 @@
+import type { ProviderUsage } from "@/lib/billing/premiumUsage";
+
 export type MarketingAIProviderId = "openai" | "gemini" | "template";
 
 export type MarketingAIProviderConfig = {
@@ -16,6 +18,7 @@ export type MarketingAICompletionRequest = {
   messages: MarketingAIMessage[];
   jsonMode?: boolean;
   temperature?: number;
+  onUsage?: (usage: ProviderUsage) => void;
 };
 
 export interface MarketingAIProvider {
