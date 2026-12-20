@@ -15,6 +15,7 @@ export type ReviewRecord = {
   ownerReply?: string | null;
   /** Older rows kept for history are not public. */
   active?: boolean;
+  verification?: "booking" | "author";
 };
 
 export type PublicReviewSummary = {
@@ -53,6 +54,7 @@ export function isPublicSalonReview(
 ): boolean {
   if (review.tenantId !== tenantId || !review.approved || review.active === false) return false;
   if (!isValidPublicRating(review.rating)) return false;
+  if (review.verification === "author") return review.bookingId === null;
   if (!isReviewableBookingStatus(review.bookingStatus)) return false;
   if (review.bookingId && !review.bookingStatus) return false;
   return true;

@@ -25,12 +25,14 @@ export default function AcceptInvitePage() {
     useState("");
 
   const [error, setError] = useState("");
+  const [existingAccountAllowed, setExistingAccountAllowed] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
 
   useEffect(() => {
     async function loadInvitation() {
       try {
         const res = await fetch(
-          `/api/barbers/accept-invite?token=${token}`
+          `/api/barbers/accept-invite?token=${encodeURIComponent(token)}`
         );
 
         const data = await res.json();
@@ -49,27 +51,28 @@ export default function AcceptInvitePage() {
         setEmail(
           data.invitation.email || ""
         );
+        setExistingAccountAllowed(data.existingAccountAllowed === true);
       } catch {
         setError(
           "Nu s-a putut încărca invitația"
         );
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     }
 
     loadInvitation();
   }, [token]);
 
-  async function acceptInvite() {
+  async function acceptInvite(useExistingAccount = false) {
     setError("");
 
-    if (!isValidPassword(password)) {
+    if (!useExistingAccount && !isValidPassword(password)) {
       setError(PASSWORD_REQUIREMENTS_MESSAGE);
       return;
     }
 
-    if (password !== confirmPassword) {
+    if (!useExistingAccount && password !== confirmPassword) {
       setError("Parolele nu coincid");
       return;
     }
@@ -87,7 +90,7 @@ export default function AcceptInvitePage() {
           },
           body: JSON.stringify({
             token,
-            password,
+            ...(useExistingAccount ? { useExistingAccount } : { password }),
           }),
         }
       );
@@ -101,6 +104,11 @@ export default function AcceptInvitePage() {
         );
 
         setSaving(false);
+        return;
+      }
+
+      if (useExistingAccount) {
+        window.location.assign("/admin/professional");
         return;
       }
 
@@ -157,6 +165,18 @@ export default function AcceptInvitePage() {
           className="w-full bg-frz-fog border border-frz-line text-frz-ink/60 rounded-lg px-4 py-3"
         />
 
+        {existingAccountAllowed && (
+          <section className="space-y-3 rounded-lg border border-frz-line p-3 text-sm">
+            <a href={`/login?invite=${encodeURIComponent(token)}`} className="underline">Intră în contul Frizeo existent</a>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
+              Accept invitația. Dacă sunt deja afiliat unui salon, confirm încheierea afilierii curente.
+            </label>
+            <button type="button" className="underline disabled:opacity-50" disabled={saving || !confirmed}
+              onClick={() => acceptInvite(true)}>Acceptă cu contul existent</button>
+          </section>
+        )}
+
         <input
           type="password"
           placeholder="Parolă"
@@ -182,7 +202,7 @@ export default function AcceptInvitePage() {
         <PasswordRequirements password={password} />
 
         <button
-          onClick={acceptInvite}
+          onClick={() => acceptInvite()}
           disabled={saving}
           className="w-full bg-frz-ink text-frz-ink-contrast font-semibold py-3 rounded-lg hover:bg-frz-ink-soft transition"
         >

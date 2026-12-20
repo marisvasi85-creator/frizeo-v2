@@ -14,6 +14,7 @@ export default function ReviewForm({
   initialComment = "",
   barberName = null,
   initialBarberRating = null,
+  authorReview = false,
 }: {
   token: string;
   salonName: string;
@@ -25,6 +26,7 @@ export default function ReviewForm({
   initialComment?: string;
   barberName?: string | null;
   initialBarberRating?: number | null;
+  authorReview?: boolean;
 }) {
   const [rating, setRating] = useState<number | null>(
     mode === "update" ? initialRating : null,
@@ -35,6 +37,7 @@ export default function ReviewForm({
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [preference, setPreference] = useState("");
+  const [authorName, setAuthorName] = useState("");
 
   async function prefer(action: "later" | "opt_out") {
     setError("");
@@ -61,7 +64,7 @@ export default function ReviewForm({
       const res = await fetch("/api/reviews/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, rating, barberRating, comment }),
+        body: JSON.stringify({ token, rating, barberRating, comment, authorReview, authorName }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -71,9 +74,9 @@ export default function ReviewForm({
       setDone(
         data.published === false
           ? "Am actualizat recenzia. Ea rămâne în afara paginii publice până la moderare."
-          : mode === "update"
+          : data.mode === "update"
             ? "Am actualizat recenzia. Mulțumim."
-            : "Mulțumim. Recenzia ta este publică pe pagina salonului.",
+            : "Mulțumim. Recenzia ta a fost salvată.",
       );
     } catch {
       setError("Eroare de rețea.");
@@ -113,7 +116,7 @@ export default function ReviewForm({
         ) : null}
         <p className="text-sm text-frz-muted">Recenzie pentru</p>
         <h1 className="text-2xl font-semibold mt-1 text-frz-ink">{salonName}</h1>
-        <p className="text-sm text-frz-muted mt-1">Salut, {clientName}</p>
+        <p className="text-sm text-frz-muted mt-1">{authorReview ? "Autor verificat prin email" : `Salut, ${clientName}`}</p>
         {mode === "update" ? (
           <p className="text-sm text-frz-ink mt-3">
             Ai deja o recenzie la acest salon. O poți actualiza.
@@ -121,6 +124,10 @@ export default function ReviewForm({
         ) : null}
       </div>
 
+      {authorReview && <label className="block text-sm">Numele afișat
+        <input required maxLength={80} className="mt-1 w-full rounded-lg border p-2" value={authorName}
+          onChange={(event) => setAuthorName(event.target.value)} />
+      </label>}
       <fieldset>
         <legend className="text-sm font-medium mb-2 text-frz-ink">Nota pentru salon (opțional)</legend>
         <div className="flex justify-center gap-2">
@@ -194,7 +201,7 @@ export default function ReviewForm({
       </div>
 
       <p className="text-sm text-frz-muted">
-        Recenzia se publică pe pagina salonului, cu prenumele și inițiala
+        Recenzia se publică pe pagina salonului sau frizerului, cu prenumele și inițiala
         numelui. Nu se afișează emailul sau telefonul.
       </p>
 
@@ -207,7 +214,7 @@ export default function ReviewForm({
       >
         {loading ? "Se trimite…" : mode === "update" ? "Actualizează recenzia" : "Trimite recenzia"}
       </button>
-      {mode === "create" ? (
+      {mode === "create" && !authorReview ? (
         <div id="preferinte" className="flex flex-col gap-2">
           <button
             type="button"

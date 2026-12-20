@@ -242,7 +242,9 @@ Ledgers WhatsApp/SMS/Marketing AI, granturi lunare/cumpărate/promoționale, Str
 
 ### Phase 3 — Identitate și marketplace
 
-Identitate profesională permanentă, memberships/transfer, recenzii salon/frizer, vizite externe verificate, portofoliu, QR și `/frizerii` extins.
+Identitate profesională permanentă, apartenență la salon și transfer, recenzii de salon și de frizer, verificarea adresei autorului pentru recenzii fără booking Frizeo, portofoliu, coduri QR distincte și `/frizerii` extins.
+
+Pe pagina salonului, recenziile de salon preced lista echipei. Numele și fotografia deschid profilul, numărul evaluărilor duce la recenziile individuale, iar „Alege” duce la programare. Listarea și afișarea profilului sunt independente de activarea bookingului online.
 
 ### Phase 4 — Premium suite
 

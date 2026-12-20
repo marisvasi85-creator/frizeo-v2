@@ -11,6 +11,8 @@ import {
   suppressOpenReviewInvites,
 } from "@/lib/reviews/reviewSubject";
 import { findActiveBarberReview } from "@/lib/reviews/barberReviews";
+import { phase3Enabled } from "@/lib/marketplace/phase3";
+import { authorReviewProof, digestReviewToken } from "@/lib/reviews/marketplaceReviews";
 
 export async function POST(req: Request) {
   try {
@@ -44,6 +46,25 @@ export async function POST(req: Request) {
       );
     }
 
+    if (body.authorReview === true) {
+      if (!phase3Enabled()) return new NextResponse(null, { status: 404 });
+      const target = await authorReviewProof(token);
+      if (!target || (validBarberRating && !target.barber)) {
+        return NextResponse.json({ error: "Linkul este invalid sau a expirat." }, { status: 400 });
+      }
+      const { data, error } = await supabaseAdmin.rpc("frizeo3_save_review", {
+        p_digest: digestReviewToken(token), p_booking: null, p_subject: null,
+        p_name: typeof body.authorName === "string" ? body.authorName.slice(0, 80) : null,
+        p_comment: comment || null,
+        p_salon_rating: validSalonRating ? rating : null, p_barber_rating: validBarberRating ? barberRating : null,
+      });
+      if (error) return NextResponse.json({ error: "Nu am putut salva recenzia. Linkul poate fi expirat sau deja utilizat." }, { status: 409 });
+      if (validSalonRating) {
+        await suppressOpenReviewInvites({ tenantId: target.salon.id, subjectKey: data.subject, bookingId: null });
+      }
+      return NextResponse.json({ success: true, mode: data.mode, published: data.published });
+    }
+
     const found = await findBookingByReviewCredential(token);
     const booking = found?.booking;
 
@@ -69,6 +90,26 @@ export async function POST(req: Request) {
       email: booking.client_email,
       phone: booking.client_phone,
     });
+
+    if (phase3Enabled()) {
+      const { data, error } = await supabaseAdmin.rpc("frizeo3_save_review", {
+        p_digest: null, p_booking: booking.id, p_subject: subjectKey,
+        p_name: null, p_comment: comment || null,
+        p_salon_rating: validSalonRating ? rating : null, p_barber_rating: validBarberRating ? barberRating : null,
+      });
+      if (error) {
+        console.error("frizeo3 save booking review:", error.code);
+        return NextResponse.json({ error: "Nu am putut salva recenzia." }, { status: 409 });
+      }
+      if (validSalonRating) {
+        await suppressOpenReviewInvites({ tenantId: booking.tenant_id, subjectKey, bookingId: booking.id });
+      }
+      if (data.salonCreated) {
+        const { data: tenant } = await supabaseAdmin.from("tenants").select("name").eq("id", booking.tenant_id).maybeSingle();
+        await notifyOwnersOfNewReview(booking.tenant_id, tenant?.name || "salon");
+      }
+      return NextResponse.json({ success: true, mode: data.mode, published: data.published });
+    }
     const existing = validSalonRating ? await findActiveSalonReview({
       tenantId: booking.tenant_id,
       bookingId: booking.id,

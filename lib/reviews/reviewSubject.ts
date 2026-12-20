@@ -271,7 +271,7 @@ export async function setReviewPreference(input: {
 export async function suppressOpenReviewInvites(input: {
   tenantId: string;
   subjectKey: string | null;
-  bookingId: string;
+  bookingId: string | null;
 }): Promise<void> {
   const patch = {
     email_status: "skipped",
@@ -280,12 +280,11 @@ export async function suppressOpenReviewInvites(input: {
     claimed_at: null,
     updated_at: new Date().toISOString(),
   };
-  await supabaseAdmin
-    .from("salon_review_invites")
-    .update(patch)
-    .eq("tenant_id", input.tenantId)
-    .eq("booking_id", input.bookingId)
-    .in("email_status", ["none", "pending", "failed"]);
+  if (input.bookingId) {
+    await supabaseAdmin.from("salon_review_invites").update(patch)
+      .eq("tenant_id", input.tenantId).eq("booking_id", input.bookingId)
+      .in("email_status", ["none", "pending", "failed"]);
+  }
 
   if (!input.subjectKey || input.subjectKey.startsWith("booking:")) return;
   await supabaseAdmin

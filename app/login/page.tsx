@@ -70,7 +70,10 @@ export default function LoginPage() {
         return;
       }
 
-      window.location.href = "/admin/dashboard";
+      const invite = new URLSearchParams(window.location.search).get("invite");
+      window.location.href = invite && /^[a-zA-Z0-9_-]{16,200}$/.test(invite)
+        ? `/accept-invite/${encodeURIComponent(invite)}`
+        : "/admin/dashboard";
     } catch {
       triggerError("Eroare server. Încearcă din nou.");
     } finally {

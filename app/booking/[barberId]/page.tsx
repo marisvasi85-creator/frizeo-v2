@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import BarberBookingView from "@/app/booking/_components/BarberBookingView";
 import InstallAppPrompt from "@/app/components/pwa/InstallAppPrompt";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { stableBookingPath } from "@/lib/booking/publicBookingPath";
+import { publicBookingPath, stableBookingPath } from "@/lib/booking/publicBookingPath";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 import { getSalonReviewSummary } from "@/lib/reviews/salonReviews";
 import { getBarberReviewSummary } from "@/lib/reviews/barberReviews";
+import { phase3Enabled, transferredProfilePath } from "@/lib/marketplace/phase3";
 
 const getBarberWithSalon = cache(async (barberId: string) => {
   const { data: barber, error } = await supabaseAdmin
@@ -48,7 +49,8 @@ export async function generateMetadata({
   const { barberId } = await params;
   const result = await getBarberWithSalon(barberId);
 
-  const path = stableBookingPath(barberId);
+  const path = phase3Enabled() && result?.barber.profile_public && result.salon.slug && result.barber.slug
+    ? publicBookingPath(result.salon.slug, result.barber.slug) : stableBookingPath(barberId);
 
   if (!result) {
     return createPageMetadata({
@@ -73,6 +75,7 @@ export async function generateMetadata({
     title: `Programare online — ${barberName}`,
     description: `Programează-te la ${barberName}, ${salonName}. Alege serviciul, data și ora disponibilă.`,
     path,
+    noIndex: phase3Enabled() && result.barber.profile_public === false,
     keywords: [barberName, salonName, "programare frizer online"],
     pwa: {
       startUrl: path,
@@ -92,6 +95,8 @@ export default async function BarberIdBookingPage({
   const result = await getBarberWithSalon(barberId);
 
   if (!result) {
+    const target = await transferredProfilePath(barberId);
+    if (target) redirect(target);
     notFound();
   }
 
@@ -102,7 +107,7 @@ export default async function BarberIdBookingPage({
     ? await getSalonReviewSummary(salonId, 8)
     : { count: 0, average: null, reviews: [] };
   const barberReviewSummary = salonId
-    ? await getBarberReviewSummary(salonId, result.barber.id)
+    ? await getBarberReviewSummary(salonId, result.barber.id, 8)
     : { count: 0, average: null };
   const logo =
     typeof result.barber.avatar_url === "string"

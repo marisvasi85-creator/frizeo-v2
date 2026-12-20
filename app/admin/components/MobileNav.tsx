@@ -17,6 +17,7 @@ export default function MobileNav({
   accountingEnabled = false,
   billingRefundsEnabled = false,
   integrationLabEnabled = false,
+  marketplaceEnabled = false,
 }: {
   role: string | null;
   actsAsBarber?: boolean;
@@ -29,6 +30,7 @@ export default function MobileNav({
   accountingEnabled?: boolean;
   billingRefundsEnabled?: boolean;
   integrationLabEnabled?: boolean;
+  marketplaceEnabled?: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -46,6 +48,7 @@ export default function MobileNav({
     accountingEnabled,
     billingRefundsEnabled,
     integrationLabEnabled,
+    marketplaceEnabled,
   });
 
   return (
