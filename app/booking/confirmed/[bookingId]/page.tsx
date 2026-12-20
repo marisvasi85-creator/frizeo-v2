@@ -4,6 +4,7 @@ import { createPageMetadata } from "@/lib/site/pageMetadata";
 import { notFound, redirect } from "next/navigation";
 import { isIsolatedStaging } from "@/lib/billing/phase1";
 import { isPaymentUuid, paymentForBooking, paymentPath } from "@/lib/payments/bookingPayments";
+import { formatPaymentAmount } from "@/lib/payments/display";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 type Props = {
@@ -43,6 +44,7 @@ export default async function Page({ params, searchParams }: Props) {
         .eq("id", bookingId).eq("tenant_id", payment.tenant_id).maybeSingle();
       if (!booking || !t || t !== booking.cancel_token) notFound();
       if (payment.status !== "paid" || !["confirmed", "completed"].includes(booking.status)) redirect(paymentPath(payment.public_token));
+      return <BookingConfirmedClient bookingId={bookingId} cancelToken={t} paidAmount={formatPaymentAmount(payment.amount_minor)} />;
     }
   }
   return (
