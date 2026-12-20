@@ -23,6 +23,7 @@ import {
 } from "@/lib/google/getGoogleBusyIntervals";
 import { generatePublicFreeSlots } from "@/lib/schedule/generatePublicFreeSlots";
 import { isBookableCatalogService } from "@/lib/services/catalog";
+import { onlineBookingAvailable } from "@/lib/marketplace/phase3";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +81,10 @@ async function getSlots(req: Request) {
   const barberCheck = await allowBarberScheduling(barberId, {
     excludeBookingId,
   });
+
+  if (mode !== "admin" && !(await onlineBookingAvailable(barberId))) {
+    return NextResponse.json({ slots: [] });
+  }
 
   if (!barberCheck.ok) {
     return NextResponse.json({ slots: [], error: barberCheck.error });

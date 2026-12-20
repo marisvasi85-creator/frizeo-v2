@@ -32,7 +32,7 @@ export function SalonReviewScore({
   );
 }
 
-function ReviewItem({ review }: { review: SalonReview }) {
+function ReviewItem({ review, barber }: { review: SalonReview; barber: boolean }) {
   return (
     <li className="border-t border-frz-line/50 pt-4 first:border-0 first:pt-0">
       <p className="font-medium">
@@ -43,6 +43,7 @@ function ReviewItem({ review }: { review: SalonReview }) {
       </p>
       <p className="text-xs text-frz-muted mt-1">
         {formatReviewDate(review.created_at)}
+        {review.verification && (review.verification === "author" ? " · Autor verificat" : " · Programare verificată")}
       </p>
       {review.comment ? (
         <p className="text-frz-muted mt-1 text-sm whitespace-pre-wrap break-words">
@@ -51,7 +52,7 @@ function ReviewItem({ review }: { review: SalonReview }) {
       ) : null}
       {review.owner_reply ? (
         <div className="mt-3 rounded-xl bg-frz-fog px-3 py-2">
-          <p className="text-xs font-semibold text-frz-ink">Răspunsul salonului</p>
+          <p className="text-xs font-semibold text-frz-ink">{barber ? "Răspunsul frizerului" : "Răspunsul salonului"}</p>
           <p className="text-sm text-frz-muted mt-1 whitespace-pre-wrap break-words">
             {review.owner_reply}
           </p>
@@ -64,9 +65,11 @@ function ReviewItem({ review }: { review: SalonReview }) {
 export default function SalonReviewsPublic({
   summary,
   salonSlug,
+  barberId,
 }: {
   summary: SalonReviewSummary;
   salonSlug?: string;
+  barberId?: string;
 }) {
   const [reviews, setReviews] = useState(summary.reviews);
   const [loading, setLoading] = useState(false);
@@ -78,7 +81,7 @@ export default function SalonReviewsPublic({
     setLoading(true);
     try {
       const res = await fetch(
-        `/api/reviews/public?slug=${encodeURIComponent(salonSlug)}&offset=${reviews.length}`,
+        `/api/reviews/public?slug=${encodeURIComponent(salonSlug)}&offset=${reviews.length}${barberId ? `&barber=${encodeURIComponent(barberId)}` : ""}`,
       );
       const data = await res.json();
       const next = Array.isArray(data.reviews) ? data.reviews : [];
@@ -96,10 +99,10 @@ export default function SalonReviewsPublic({
 
   return (
     <div className="bg-frz-card rounded-2xl border border-frz-line p-6 space-y-4">
-      <h2 className="text-2xl font-semibold">Recenzii</h2>
+      <h2 className="text-2xl font-semibold">{barberId ? "Recenziile frizerului" : "Recenzii"}</h2>
       <ul className="space-y-4">
         {reviews.map((review) => (
-          <ReviewItem key={review.id} review={review} />
+          <ReviewItem key={review.id} review={review} barber={Boolean(barberId)} />
         ))}
       </ul>
       {canLoadMore ? (

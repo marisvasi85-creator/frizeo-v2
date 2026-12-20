@@ -87,6 +87,7 @@ export function buildAdminNavItems(options: {
   accountingEnabled?: boolean;
   billingRefundsEnabled?: boolean;
   integrationLabEnabled?: boolean;
+  marketplaceEnabled?: boolean;
 }): AdminNavItem[] {
   const {
     role,
@@ -100,6 +101,7 @@ export function buildAdminNavItems(options: {
     accountingEnabled = false,
     billingRefundsEnabled = false,
     integrationLabEnabled = false,
+    marketplaceEnabled = false,
   } = options;
 
   let items: AdminNavItem[];
@@ -116,6 +118,12 @@ export function buildAdminNavItems(options: {
     ];
   } else {
     items = [...INVITED_BARBER_ITEMS];
+  }
+  if (marketplaceEnabled && (actsAsBarber || role === "owner")) {
+    items.push({ href: "/admin/professional", label: "Profil profesional", icon: "👤" });
+    if (actsAsBarber && !items.some((item) => item.href === "/admin/my-reviews")) {
+      items.push({ href: "/admin/my-reviews", label: "Evaluările mele", icon: "⭐" });
+    }
   }
 
   return items.filter((item) => {
@@ -199,6 +207,7 @@ export function buildMobileMoreItems(options: {
   accountingEnabled?: boolean;
   billingRefundsEnabled?: boolean;
   integrationLabEnabled?: boolean;
+  marketplaceEnabled?: boolean;
 }): AdminNavItem[] {
   const mainHrefs = new Set(
     buildMobileMainItems(options).map((i) => i.href),

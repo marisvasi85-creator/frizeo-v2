@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPublicBaseUrl } from "@/lib/seo/getPublicBaseUrl";
 import { listDirectoryCities } from "@/lib/seo/directorySalons";
 import { hasDirectoryListedMigration } from "@/lib/seo/hasDirectoryListedMigration";
+import { phase3Enabled } from "@/lib/marketplace/phase3";
 
 const publicPaths: Array<{
   path: string;
@@ -82,7 +83,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  const { data: activeBarbers, error } = await supabaseAdmin
+  const activeBarberQuery = supabaseAdmin
     .from("barbers")
     .select(
       `
@@ -94,6 +95,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     `,
     )
     .eq("active", true);
+  if (phase3Enabled()) activeBarberQuery.eq("profile_public", true).is("professional_ended_at", null);
+  const { data: activeBarbers, error } = await activeBarberQuery;
 
   if (error) {
     console.error("sitemap salons:", error);

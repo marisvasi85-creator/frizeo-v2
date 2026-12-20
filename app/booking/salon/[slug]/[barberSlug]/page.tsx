@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import BarberBookingView from "@/app/booking/_components/BarberBookingView";
 import InstallAppPrompt from "@/app/components/pwa/InstallAppPrompt";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -7,6 +7,7 @@ import { getSalonReviewSummary } from "@/lib/reviews/salonReviews";
 import { getBarberReviewSummary } from "@/lib/reviews/barberReviews";
 import { publicBookingPath } from "@/lib/booking/publicBookingPath";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
+import { phase3Enabled, transferredProfilePath } from "@/lib/marketplace/phase3";
 import {
   resolveBarberBySlug,
   resolveTenantBySlug,
@@ -47,7 +48,7 @@ export async function generateMetadata({
     barberSlug
   );
 
-  if (!resolvedBarber) {
+  if (!resolvedBarber || (phase3Enabled() && resolvedBarber.barber.profile_public !== true)) {
     return createPageMetadata({
       title: "Frizer indisponibil",
       description: `${barberSlug} nu este disponibil pentru programări online.`,
@@ -130,6 +131,8 @@ export default async function Page({
 
   if (!resolvedBarber) {
     if (inactiveRes.data) {
+      const target = await transferredProfilePath(inactiveRes.data.id);
+      if (target) redirect(target);
       return (
         <div className="max-w-xl mx-auto p-6 text-center">
           Frizer indisponibil momentan pentru programări online.
@@ -138,6 +141,7 @@ export default async function Page({
     }
     return <div>Frizer inexistent</div>;
   }
+  if (phase3Enabled() && resolvedBarber.barber.profile_public !== true) notFound();
 
   if (resolvedTenant.redirected || resolvedBarber.redirected) {
     permanentRedirect(
@@ -158,6 +162,7 @@ export default async function Page({
   const barberReviewSummary = await getBarberReviewSummary(
     resolvedTenant.tenant.id,
     resolvedBarber.barber.id,
+    8,
   );
 
   return (

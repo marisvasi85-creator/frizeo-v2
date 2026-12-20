@@ -1,12 +1,32 @@
 # Frizeo 3.0 — Implementation Status
 
-**Data verificării:** 19 decembrie 2026
+**Data verificării:** 20 decembrie 2026
+**Branch Phase 3:** `feature/frizeo-3-marketplace`
+**Bază Phase 3:** `553e19018ce88b6007d1dd5b40915197da423ac7` (staging)
 **Branch Phase 1:** `feature/frizeo-3-entitlements`
 **Bază main verificată:** `89b134488dd420d6c805d80ba40ea48da88a9748`
 **Staging verificat:** `1d84b7cb4978bfb6b533e4f381f4e4b4b197a1eb`
-**Tipul verificării:** cod, migrări și configurație versionată; fără modificări de runtime, DB, Stripe sau infrastructură
+**Tipul verificării:** cod, build, teste țintite și migrări pe Supabase Staging.
 
 ## 1. Rezumat executiv
+
+### Phase 3 — Identitate, recenzii și marketplace
+
+- Identitatea profesională internă se leagă exclusiv de ID-ul contului Supabase Auth. Fotografia, biografia, specializările, portofoliul și evaluările individuale rămân cu profesionistul. Profilul public folosește ruta salonului curent.
+- Transferul rezolvă invitația și verifică adresa confirmată a contului. Afilierea veche se arhivează și accesul la salonul vechi se revocă. Pentru programările viitoare confirmate sau în curs de rezervare, salonul trebuie să le reatribuie ori să le anuleze înainte de transfer. Ownerul transmite mai întâi proprietatea salonului prin fluxul existent. Pentru deschiderea propriului salon se creează o afiliere nouă pe Free și se configurează separat serviciile și orarul.
+- Recenziile de salon și de frizer se salvează independent. Pentru recenziile fără vizită Frizeo, confirmarea autorului se face printr-un link de email de unică folosință, valabil 30 de minute. Etichetele publice disting verificarea adresei de verificarea programării. Recenziile existente și reviziile rămân în istoric. Deduplicarea inter-salon a recenziilor individuale folosește emailul normalizat. Telefonul fără email rămâne contextual salonului, pentru a evita asocierea unor persoane diferite.
+- Politica de solicitări proactive, opt-out și cooldown rămâne în vigoare. Frizerul poate răspunde la recenziile sale și le poate raporta. Platform Creator poate ascunde sau reactiva recenzii raportate, cu audit. Ratingurile individuale și cele ale saloanelor folosesc agregări separate.
+- Pe pagina salonului, recenziile salonului preced echipa. Numele și fotografia duc la profil, numărul evaluărilor duce la recenziile individuale, iar „Alege” duce la programare. Cardul afișează specializările și mesajul pentru lipsa recenziilor. Profilurile vizibile pot avea bookingul online dezactivat. QR-urile de booking și recenzii duc la destinații distincte.
+- Directorul caută după nume de salon sau frizer și filtrează după localitate, serviciu și ratingul salonului. Rezultatele sunt paginate, folosesc harta existentă și sunt ordonate independent de plan. Staging rămâne neindexabil.
+
+| Configurare staging | Comportament |
+|---|---|
+| `FRIZEO_3_MARKETPLACE=false` | Revine la interfețele anterioare. Funcțiile Phase 3 se activează doar cu proiectul Supabase Staging. |
+| `FRIZEO_3_STAGING_REVIEW_EMAILS` | Listă de adrese de test aprobate pentru verificarea prin email. Fără listă, formularul păstrează răspunsul neutru și nu trimite emailuri. |
+| `20261220090734_frizeo_3_professional_marketplace.sql` | Identitate, transfer atomic, recenzii, moderare și căutare. |
+| `20261220090942_frizeo_3_marketplace_guardrails.sql` | Protejează crearea afilierilor din browser și unifică agregarea din director. |
+
+Migrarea și scenariile tranzacționale din `tests/sql/frizeo3-professional-marketplace.sql` au fost verificate pe Supabase Staging. Datele de test au fost retrase. Pentru o regresie de interfață, se poate reveni la deployul staging anterior. Afilierile transferate, reviziile și auditul rămân în bază. O corecție de date se face printr-o migrare nouă.
 
 ### Phase 2 — Solduri și consumabile
 
