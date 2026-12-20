@@ -19,6 +19,7 @@ export default function Sidebar({
   marketplaceEnabled = false,
   premiumSuiteEnabled = false,
   premiumCostsEnabled = false,
+  paymentsEnabled = false,
 }: {
   role: string | null;
   actsAsBarber?: boolean;
@@ -34,6 +35,7 @@ export default function Sidebar({
   marketplaceEnabled?: boolean;
   premiumSuiteEnabled?: boolean;
   premiumCostsEnabled?: boolean;
+  paymentsEnabled?: boolean;
 }) {
   const pathname = usePathname();
   const navItems = buildAdminNavItems({
@@ -51,6 +53,7 @@ export default function Sidebar({
     marketplaceEnabled,
     premiumSuiteEnabled,
     premiumCostsEnabled,
+    paymentsEnabled,
   });
 
   return (

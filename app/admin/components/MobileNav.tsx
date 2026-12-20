@@ -20,6 +20,7 @@ export default function MobileNav({
   marketplaceEnabled = false,
   premiumSuiteEnabled = false,
   premiumCostsEnabled = false,
+  paymentsEnabled = false,
 }: {
   role: string | null;
   actsAsBarber?: boolean;
@@ -35,6 +36,7 @@ export default function MobileNav({
   marketplaceEnabled?: boolean;
   premiumSuiteEnabled?: boolean;
   premiumCostsEnabled?: boolean;
+  paymentsEnabled?: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -55,6 +57,7 @@ export default function MobileNav({
     marketplaceEnabled,
     premiumSuiteEnabled,
     premiumCostsEnabled,
+    paymentsEnabled,
   });
 
   return (

@@ -21,6 +21,7 @@ import type {
   PublicAccessStatus,
 } from "@/lib/barber-access/types";
 import { isValidRomanianPhone } from "@/lib/phone/normalizeRomanianPhone";
+import { formatPaymentAmount, refundPolicyText, refundPolicyVersion } from "@/lib/payments/display";
 import {
   PublicBookingSelectionSummary,
   PublicServiceChoices,
@@ -95,6 +96,12 @@ export default function BookingClient({
   const slotsRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const bookingInFlight = useRef(false);
+  const paymentRequest = useRef<{ selection: string; id: string } | null>(null);
+  const [acceptedPayment, setAcceptedPayment] = useState<string | null>(null);
+  const selectedService = services.find((service) => service.id === serviceId) ?? null;
+  const payment = selectedService?.payment;
+  const paymentSelection = JSON.stringify([serviceId, date, selectedSlot, payment?.version, payment?.amountMinor]);
+  const paymentAccepted = acceptedPayment === paymentSelection;
 
   useEffect(() => {
     const saved = loadSavedClientDetails();
@@ -112,7 +119,7 @@ export default function BookingClient({
       .then((r) => r.json())
       .then((d) => {
         if (!d.services?.length) {
-          setServicesError("Nu există servicii disponibile momentan.");
+          setServicesError(d.error || "Nu există servicii disponibile momentan.");
         }
         setServices(d.services || []);
       })
@@ -314,6 +321,7 @@ export default function BookingClient({
     setBookingError("");
 
     if (!selectedSlot || !date || !serviceId) return;
+    if (payment && (!payment.ready || !paymentAccepted)) return;
 
     if (!name.trim()) {
       setBookingError("Numele este obligatoriu.");
@@ -331,6 +339,10 @@ export default function BookingClient({
     let succeeded = false;
 
     try {
+      const requestSelection = JSON.stringify([paymentSelection, phone.replace(/\s/g, "")]);
+      if (payment && paymentRequest.current?.selection !== requestSelection) {
+        paymentRequest.current = { selection: requestSelection, id: crypto.randomUUID() };
+      }
       const create = await fetch("/api/bookings/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -343,6 +355,9 @@ export default function BookingClient({
           client_phone: phone.replace(/\s/g, ""),
           client_email: email.trim() || null,
           client_notes: notes.trim() || null,
+          ...(payment && { paymentRequestId: paymentRequest.current?.id, paymentConsent: {
+            version: payment.version, amountMinor: payment.amountMinor, refundPolicy: refundPolicyVersion,
+          } }),
         }),
       });
 
@@ -362,6 +377,12 @@ export default function BookingClient({
         email: email.trim(),
       });
 
+      if (createData.requiresPayment && typeof createData.checkoutUrl === "string") {
+        window.location.assign(createData.checkoutUrl);
+        succeeded = true;
+        return;
+      }
+
       const tokenQs = createData.cancelToken
         ? `?t=${encodeURIComponent(createData.cancelToken)}`
         : "";
@@ -374,9 +395,6 @@ export default function BookingClient({
       setBookingLoading(false);
     }
   };
-
-  const selectedService =
-    services.find((service) => service.id === serviceId) ?? null;
 
   return (
     <div className="max-w-xl mx-auto p-6 space-y-6 text-frz-ink">
@@ -624,13 +642,28 @@ export default function BookingClient({
             </div>
           )}
 
+          {payment && (
+            <section className="space-y-2 rounded-xl border border-frz-line p-4 text-sm">
+              <p className="font-medium">{payment.ready && payment.amountMinor != null
+                ? `${payment.mode === "full" ? "Plată integrală" : "Avans de plătit"} · ${formatPaymentAmount(payment.amountMinor)}`
+                : "Plata online nu este momentan disponibilă pentru acest serviciu."}</p>
+              {payment.ready && <>
+                <p>{refundPolicyText} Intervalul este rezervat 10 minute.</p>
+                <label className="flex items-start gap-2">
+                  <input className="mt-1" type="checkbox" checked={paymentAccepted}
+                    onChange={(event) => setAcceptedPayment(event.target.checked ? paymentSelection : null)} />
+                  Am citit și accept politica de plată și rambursare de test.
+                </label>
+              </>}
+            </section>
+          )}
           <button
             type="button"
             onClick={createBooking}
-            disabled={bookingLoading}
+            disabled={bookingLoading || Boolean(payment && (!payment.ready || !paymentAccepted))}
             className="w-full bg-frz-ink text-frz-ink-contrast p-3 rounded-xl disabled:opacity-70"
           >
-            {bookingLoading ? "Se salvează programarea..." : "Confirmă programarea"}
+            {bookingLoading ? "Se salvează programarea..." : payment ? "Continuă la plata de test" : "Confirmă programarea"}
           </button>
         </div>
       )}

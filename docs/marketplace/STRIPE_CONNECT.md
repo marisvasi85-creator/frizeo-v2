@@ -1,7 +1,7 @@
 # Frizeo 3.0 — Stripe Connect
 
 **Stare:** arhitectură propusă, neimplementată
-**Decizie provizorie:** direct charges pentru încasarea directă în contul conectat al salonului
+**Decizie pentru pilotul staging:** direct charges în Stripe Test Mode și Stripe-hosted onboarding pentru conturi Standard. Modelul de producție rămâne în evaluare.
 **Validare necesară:** Stripe platform profile, disponibilitate regională, Connect agreement, juridic, fiscal și contabil
 
 ## 1. Obiectiv
@@ -174,4 +174,4 @@ Trebuie documentate contractual:
 
 ## 12. Criteriu de ieșire din faza conceptuală
 
-Nu începe implementarea până când product, juridic/fiscal, securitate și Stripe platform review aprobă în scris charge modelul, responsabilitățile, politica de refund, schema conceptuală și planul de staging.
+Pilotul de test este autorizat separat. Activarea în producție cere aprobarea modelului de încasare, a responsabilităților, a politicii de refund, a retenției și a planului de lansare de către Product, juridic/fiscal, securitate și Stripe platform review.

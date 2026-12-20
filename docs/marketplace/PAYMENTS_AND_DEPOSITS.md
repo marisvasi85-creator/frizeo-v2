@@ -1,6 +1,6 @@
 # Frizeo 3.0 — Payments & Deposits
 
-**Stare:** document conceptual; modul neimplementat
+**Stare:** pilot implementat exclusiv pentru staging și Stripe Test Mode. Secțiunile conceptuale rămân referință pentru producție.
 **Mediu permis în faza inițială:** exclusiv staging + Stripe Test Mode
 **Feature flag:** dezactivat implicit
 **Dependențe:** motor centralizat de entitlements, Stripe Connect, politica juridică/fiscală validată
@@ -9,7 +9,7 @@
 
 Modulul permite unui salon să solicite clientului un avans fix, un procent din valoarea serviciului sau plata integrală înainte de confirmarea programării. Banii pentru serviciu trebuie încasați de salon prin contul său Stripe conectat, nu amestecați cu abonamentele ori creditele Frizeo.
 
-Acest document nu autorizează implementarea sau activarea în production.
+Pilotul păstrează holdul de 10 minute, folosește Checkout găzduit și primește doar carduri de test. Plata după expirarea holdului se rambursează, fără reluarea rezervării. Reprogramarea în pilot păstrează identificatorul programării și serviciul plătit. Validarea juridică și fiscală este necesară înainte de activarea în producție.
 
 ## 2. Principii
 

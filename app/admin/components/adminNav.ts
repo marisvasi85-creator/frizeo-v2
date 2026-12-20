@@ -8,7 +8,7 @@ export type AdminNavItem = {
   requiresBarber?: boolean;
 };
 
-type PremiumNavOptions = { premiumSuiteEnabled?: boolean; premiumCostsEnabled?: boolean };
+type PremiumNavOptions = { premiumSuiteEnabled?: boolean; premiumCostsEnabled?: boolean; paymentsEnabled?: boolean };
 
 /** Salon management — visible to every owner. */
 export const OWNER_ADMIN_ITEMS: AdminNavItem[] = [
@@ -132,6 +132,9 @@ export function buildAdminNavItems(options: PremiumNavOptions & {
   }
   if (options.premiumSuiteEnabled && options.premiumCostsEnabled) {
     items.push({ href: "/admin/premium/costs", label: "Costuri premium", icon: "📊" });
+  }
+  if (options.paymentsEnabled && role === "owner") {
+    items.push({ href: "/admin/payments", label: "Plăți și avansuri", icon: "💳" });
   }
 
   return items.filter((item) => {
