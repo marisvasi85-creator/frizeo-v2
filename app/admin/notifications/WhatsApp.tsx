@@ -49,7 +49,7 @@ export default function WhatsApp({config,version,connected,ready}:{config:string
  <input required name="id" placeholder="ID programare de test" />
  <select name="kind"><option value="confirmation">Confirmare</option><option value="reminder">Reminder</option><option value="cancelled">Anulare</option><option value="rescheduled">Reprogramare</option></select>
  <button type="submit">Trimite mesaj real de test</button></form>
- <button type="button" onClick={()=>request("enable")}>Activează pilotul</button> <button type="button" onClick={()=>request("sync")}>Verifică șabloanele</button> <button type="button" onClick={()=>request("pause")}>Oprește notificările</button></>:<>
+ <button type="button" onClick={()=>request("enable")}>Activează pilotul</button> <button type="button" onClick={()=>request("sync")}>Verifică șabloanele</button> <button type="button" onClick={()=>request("pause")}>Oprește notificările</button> <button type="button" onClick={()=>request("disconnect")}>Deconectează local</button><p>Revocă separat accesul în Meta. Rezolvă livrările în așteptare înainte de deconectare.</p></>:<>
  {ready&&<Script src="https://connect.facebook.net/en_US/sdk.js" onError={()=>setNote("SDK Meta indisponibil.")} onReady={()=>{
  const fb=(window as Window & {FB?:SDK}).FB;
  fb?.init({appId:"2739556096489113",version,xfbml:false,cookie:false});setSdk(fb);

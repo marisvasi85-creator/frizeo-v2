@@ -1,4 +1,4 @@
-import {planNotice} from "@/lib/notifications/transactional/engine";
+import type {Notice,Policy} from "@/lib/notifications/transactional/engine";
 import "server-only";
 import {createHmac} from "node:crypto";
 import {supabaseAdmin as db} from "@/lib/supabase/admin";
@@ -6,7 +6,7 @@ import {normalizeRomanianPhone} from "@/lib/phone/normalizeRomanianPhone";
 import {getCurrentPlan} from "@/lib/billing/getCurrentPlan";
 import {resolveEntitlements,decideEntitlement} from "@/lib/billing/entitlements";
 import {finishCredit} from "@/lib/billing/consumables/ledger";
-import {graph,cloud,pilot,unseal} from "./meta";
+import {graph,cloud,pilot,demoTenant,unseal} from "./meta";
 import {dispatch,template,type Kind} from "./core";
 export function recipient(value:string){
  const digits=normalizeRomanianPhone(value);
@@ -15,7 +15,7 @@ export function recipient(value:string){
  return {phone:"+"+digits,hash:createHmac("sha256",secret).update("recipient:"+digits).digest("hex")};
 }
 export async function processTestBooking(tenant:string,id:string,kind:Kind){
- const enabled=pilot()&&process.env.WHATSAPP_SEND_ENABLED==="true";
+ const enabled=tenant===demoTenant&&pilot()&&process.env.WHATSAPP_SEND_ENABLED==="true";
  if(!enabled||!decideEntitlement(resolveEntitlements(await getCurrentPlan(tenant),true),"whatsapp_transactional",{whatsappPilot:enabled}).allowed)return false;
  const {data:c}=await db.from("wa_pilot_connections").select("*").eq("tenant_id",tenant).eq("enabled",true).maybeSingle();
  if(!c||c.phone_id!==process.env.WHATSAPP_TEST_PHONE_ID||c.waba!==process.env.WHATSAPP_TEST_WABA_ID)return false;
@@ -32,21 +32,29 @@ export async function processTestBooking(tenant:string,id:string,kind:Kind){
  const list=await graph(c.waba+"/message_templates?fields=name,status,language,category&name="+template(kind),token);
  if(!list.data?.some((x:Record<string,string>)=>x.name===template(kind)&&x.status==="APPROVED"&&x.language==="ro"&&x.category==="UTILITY"))return false;
  const event=kind==="cancelled"?"cancellation":kind==="rescheduled"?"reschedule":kind;
- const plan=planNotice({tenant,barber:b.barber_id,booking:id,event,revision:slot,recipientRef:hash,language:"ro"},
- {tenant,entitled:enabled,senders:[{tenant,barber:null,waba:c.waba,phoneId:c.phone_id,state:"active",credentialRef:tenant}],
+ const notice:Notice={tenant,barber:b.barber_id,booking:id,event,revision:slot,recipientRef:hash,language:"ro"};
+ const load=async():Promise<Policy>=>{
+   const [sender,latest,stop]=await Promise.all([
+     db.from("wa_pilot_connections").select("enabled").eq("tenant_id",tenant).eq("connected_at",c.connected_at).maybeSingle(),
+     db.from("wa_pilot_consent").select("granted,recipient_hash,phone_id").eq("tenant_id",tenant).eq("booking_id",id).order("id",{ascending:false}).limit(1).maybeSingle(),
+     db.from("wa_pilot_consent").select("id").eq("tenant_id",tenant).eq("phone_id",c.phone_id).eq("recipient_hash",hash).eq("version","stop-1").limit(1)
+   ]);
+   const granted=!!sender.data?.enabled && !!latest.data?.granted && latest.data.recipient_hash===hash &&
+     latest.data.phone_id===c.phone_id && stop.data?.length===0;
+   return {tenant,entitled:enabled,senders:[{tenant,barber:null,waba:c.waba,phoneId:c.phone_id,state:"active",credentialRef:tenant}],
  templates:[{tenant,waba:c.waba,event,language:"ro",name:template(kind),approved:true,category:"UTILITY"}],
- consent:{tenant,recipientRef:a.recipient_hash,granted:a.granted,withdrawn:!a.granted},smsAllowed:false,emailAllowed:false,alreadyQueued:[]});
- if(plan.route!=="whatsapp")return false;
+ consent:{tenant,recipientRef:a.recipient_hash,granted,withdrawn:!granted},smsAllowed:false,emailAllowed:false,alreadyQueued:[]};
+ };
  const key=["wa",id,kind,slot].join(":");
  const wamid=await dispatch({phone,key,kind,params:[b.date,b.start_time.slice(0,5)]},cloud(c.phone_id,token),{
-  enabled,consent:true,list:process.env.WHATSAPP_TEST_ALLOWLIST??"",
+  notice,load,list:process.env.WHATSAPP_TEST_ALLOWLIST??"",
   reserve:async()=>{
    const {data,error}=await db.rpc("wa_pilot_claim",{p_tenant:tenant,p_booking:id,p_recipient:hash,p_phone:c.phone_id,p_kind:kind,p_slot:slot,p_limit:Number(process.env.WHATSAPP_DAILY_LIMIT??5)});
    if(error)throw Error("claim_failed");
    return data;
   },
-  uncertain:async()=>{await finishCredit(tenant,"whatsapp",key,"uncertain");
-   await db.from("wa_pilot_messages").update({state:"uncertain"}).eq("tenant_id",tenant).eq("operation_key",key).eq("state","reserved");}
+  finish:async(state)=>{await finishCredit(tenant,"whatsapp",key,state);
+   await db.from("wa_pilot_messages").update({state:state==="released"?"failed":"uncertain"}).eq("tenant_id",tenant).eq("operation_key",key).eq("state","reserved");}
  });
  if(!wamid)return false;
  const {error}=await db.from("wa_pilot_messages").update({wamid}).eq("tenant_id",tenant).eq("operation_key",key).select("id").single();

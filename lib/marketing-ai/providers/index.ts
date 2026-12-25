@@ -36,7 +36,7 @@ export function getMarketingAIStatus() {
     config.provider === "template"
       ? "Demo gratuit (template)"
       : config.provider === "gemini"
-        ? "Gemini Free Tier"
+        ? "Gemini"
         : "OpenAI";
 
   return {

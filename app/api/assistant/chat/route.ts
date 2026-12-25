@@ -1,3 +1,4 @@
+import {reserveCredit,finishCredit} from "@/lib/billing/consumables/ledger";
 import { NextResponse } from "next/server";
 import {
   isAuthError,
@@ -83,16 +84,22 @@ export async function POST(req: Request) {
   const allowed = await consumePremiumAccess(auth.tenantId, entitlement, requestId);
   if (!allowed.ok) return premiumDenialResponse("assistant_ai", allowed.reason);
   const usage: ProviderUsage[] = [];
+  let settled=false;
 
   try {
+    if (entitlement.metered && await reserveCredit(auth.tenantId,"assistant",requestId)!=="reserved")
+      return NextResponse.json({error:"Sold Asistent AI insuficient."},{status:402});
     const result = await runAssistantChat(messages, toolContext, (measured) => usage.push(measured));
 
+    if (entitlement.metered) await finishCredit(auth.tenantId,"assistant",requestId,"settled");
+    settled=entitlement.metered;
     return NextResponse.json({
       reply: result.reply,
       toolsUsed: result.toolsUsed,
       pendingConfirmation: result.pendingConfirmation ?? null,
     });
   } catch (error: unknown) {
+    if (entitlement.metered) await finishCredit(auth.tenantId,"assistant",requestId,"released");
     console.error("assistant/chat failed", error instanceof Error ? error.name : "unknown");
     usage.push({ provider: process.env.OPENAI_API_KEY?.trim() ? "openai" : "gemini", model: null, outcome: "uncertain" });
     const message =
@@ -100,7 +107,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: message }, { status: 500 });
   } finally {
     if (entitlement.enabled) await Promise.all(usage.map((event, index) => recordPremiumUsage({
-      ...event, tenantId: auth.tenantId, userId: auth.user.id, capability: "assistant_ai", key: `${requestId}:${index}`,
+      ...event, credits:settled && index===usage.length-1 ? 1 : 0, tenantId: auth.tenantId, userId: auth.user.id, capability: "assistant_ai", key: `${requestId}:${index}`,
     })));
   }
 }

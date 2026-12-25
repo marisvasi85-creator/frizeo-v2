@@ -259,6 +259,22 @@ Legendă: `Complet` = funcționează în snapshotul auditat; `Parțial` = bază 
 - **SAFE TO START PHASE 1 — YES** — numai cu P1.0, branch dedicat, staging, flags off și fără integrările protejate.
 - **PRODUCTION UNCHANGED — YES** — Phase 0 a modificat exclusiv documentația locală/versionată.
 
+## Phase 6 · 25 decembrie 2026 · PR #154 în lucru
+
+Migrarea 20261225083829_phase6_commercial este în istoricul staging. Politica este dezactivată, cu buget zero. Testele SQL phase6_commercial și phase6_welcome au trecut în tranzacții anulate. Cele șapte drafturi sunt în marketing_email_templates, fără campanie. Înainte de schimbări existau patru trialuri legacy și o înregistrare activă, fără abonamente Stripe asociate în staging. Nu s-au modificat contractele istorice.
+
+475 teste Node trecute și build webpack offline cu fonturile locale din cache. Datele externe din prerender nu au fost validate. Avertisment existent react-datepicker. Fără plăți Test reale sau benchmark cu furnizori. PR neintegrat. Detalii și limite în PHASE6_READINESS.md și PHASE6_ECONOMICS.md. Producția și Stripe Live au rămas neschimbate.
+
+### Actualizare Stripe din 25 decembrie 2026
+
+După verificările inițiale, API-ul Frizeo sandbox a confirmat prețurile, plata de 225 lei, scenariul de refuz și adăugarea unui loc. Vezi STRIPE_SETUP_GUIDE.md. Validarea aplicației cu tenant și webhook rămâne deschisă.
+
 ## Phase 6A — WhatsApp Business, 25 decembrie 2026
 
 Decizie aprobată pentru staging. Fiecare salon folosește un număr propriu prin Embedded Signup. Fără expeditor central. Pilot exclusiv Demo Barber Salon. Arhitectura și limitele implementării sunt documentate în [WhatsApp](WHATSAPP_ARCHITECTURE.md). Activarea depinde de verificarea fluxului real.
+
+### Reconciliere #155 peste #154
+
+Baza comercială 82a2e10 rămâne independentă. Vercel a raportat succes pentru cele două heads inițiale. Zero subscriptions asociate cu Stripe în staging. API sandbox separat de E2E, vezi STRIPE_SETUP_GUIDE. Nu promova până la Checkout prin aplicație, replay semnat, cote, modificări de locuri, reînnoire, abandon, revenire Free și Connect.
+
+Staging confirmă 20261225083829, 20261225092540 și 20261225172956. Migrarea 20261225194500 și testul SQL au fost rulate împreună doar cu rollback. Zero conexiuni și loturi la verificare. Baza curată rămâne de testat. Confirmarea automată este limitată la fluxul public fără plată, fără email și cu SMS dezactivat pentru QA. Nu declara validate live conectarea, notificările, webhookul, contul de review sau Coexistence. Vezi WHATSAPP_TEST_PLAN.

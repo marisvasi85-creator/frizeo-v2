@@ -1,5 +1,5 @@
 import WhatsApp from "./WhatsApp";
-import {pilot} from "@/lib/whatsapp/meta";
+import {pilot,demoTenant} from "@/lib/whatsapp/meta";
 import { getAdminSession } from "@/lib/auth/getAdminSession";
 import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -20,8 +20,9 @@ export default async function NotificationsPage() {
 
   const tenantId = session.barber.tenant_id;
 
-  const demo = pilot() && (await supabaseAdmin.from("tenants").select("id").eq("id",tenantId).eq("slug","demo-barber-salon").maybeSingle()).data;
-  const connected = demo && (await supabaseAdmin.from("wa_pilot_connections").select("tenant_id").eq("tenant_id",tenantId).maybeSingle()).data;
+  const demo = pilot() && tenantId===demoTenant && (await supabaseAdmin.from("tenants").select("id").eq("id",tenantId).eq("slug","demo-barber-salon").maybeSingle()).data;
+  const connected = demo && (await supabaseAdmin.from("wa_pilot_connections").select("phone_id,enabled").eq("tenant_id",tenantId).maybeSingle()).data;
+  const balance=demo?(await supabaseAdmin.from("frizeo3_credit_lots").select("available").eq("tenant_id",tenantId).eq("wallet","whatsapp").eq("source_ref","qa:demo:wa:v1").is("voided_at",null).maybeSingle()):null;
   const history=demo?(await supabaseAdmin.from("wa_pilot_messages").select("id,created_at,state").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(10)).data:null;
   const config = process.env.WHATSAPP_CONFIG_ID ?? "";
   const version = process.env.WHATSAPP_GRAPH_VERSION ?? "";
@@ -45,12 +46,20 @@ export default async function NotificationsPage() {
       <h1 className="text-2xl font-semibold">Notificări</h1>
       {demo && <WhatsApp config={config} version={version} connected={!!connected} ready={ready} />}
 
+      {demo && <p>Credite WhatsApp QA disponibile · {balance?.error?"indisponibil":balance?.data?.available??0}
+        {connected && <> · Embedded Signup · Phone Number ID {connected.phone_id} · {connected.enabled && process.env.WHATSAPP_SEND_ENABLED==="true"?"Activ":"Oprit"}</>}</p>}
       {history && history.length>0 && <section><h2>Ultimele notificări WhatsApp</h2>{history.map(row=><p key={row.id}>{row.created_at} · {row.state}</p>)}</section>}
       <p className="text-sm text-frz-ink/60">
         {phase1
           ? "Email inclus pe toate planurile. Beneficiile SMS din contractele existente rămân valabile."
           : "Email pe toate planurile. SMS reminder pe Pro, Pro+ și trial."}
       </p>
+
+      {phase1 && !demo && <section className="space-y-2 rounded-xl border border-frz-line p-5">
+        <h2 className="font-semibold">WhatsApp Business · În pregătire</h2>
+        <p>Vei putea conecta numărul principal al salonului prin Meta. Clienții care își dau acordul vor primi confirmări, remindere, anulări și reprogramări de la salon.</p>
+        <p className="text-sm text-frz-ink/70">Conectarea și cumpărarea de mesaje sunt momentan oprite. Păstrarea aplicației WhatsApp Business pe același număr va depinde de eligibilitatea stabilită de Meta.</p>
+      </section>}
 
       {!reminderSmsAllowed && (
         <p className="text-sm text-amber-400/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-4 py-3">

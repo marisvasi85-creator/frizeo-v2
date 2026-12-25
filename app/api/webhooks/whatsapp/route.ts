@@ -1,5 +1,7 @@
-import {pilot} from "@/lib/whatsapp/meta";
-import {signature} from "@/lib/whatsapp/core";
+import {pilot,demoTenant} from "@/lib/whatsapp/meta";
+import {webhookFoundationResponse} from "@/lib/integrations/webhooks/foundation";
+import {cloudReceipts} from "@/lib/notifications/transactional/cloud";
+import {recipient} from "@/lib/whatsapp/worker";
 import {supabaseAdmin} from "@/lib/supabase/admin";
 export const dynamic="force-dynamic";
 export function GET(req:Request){
@@ -9,22 +11,27 @@ export function GET(req:Request){
  return new Response(q.get("hub.challenge"),{headers:{"Content-Type":"text/plain","Cache-Control":"no-store"}});
 }
 export async function POST(req:Request){
- if(!pilot()) return new Response(null,{status:404});
+ if(!pilot()) return webhookFoundationResponse();
  const raw=Buffer.from(await req.arrayBuffer());
- if(!signature(raw,req.headers.get("x-hub-signature-256"),process.env.WHATSAPP_APP_SECRET??""))
-   return new Response(null,{status:403});
  try{
+   const receipts=await cloudReceipts(raw,req.headers.get("x-hub-signature-256")??"",process.env.WHATSAPP_APP_SECRET??"",async(waba,phoneId)=>{
+     if(waba!==process.env.WHATSAPP_TEST_WABA_ID||phoneId!==process.env.WHATSAPP_TEST_PHONE_ID)return null;
+     return {tenant:demoTenant,waba,phoneId,credentialRef:demoTenant,state:"active",barber:null};
+   });
    const body=JSON.parse(raw.toString());
-   if(body.object!=="whatsapp_business_account") return new Response(null,{status:400});
    for(const entry of body.entry??[]) for(const change of entry.changes??[]){
      const phone=change.value?.metadata?.phone_number_id;
-     if(!phone||phone!==process.env.WHATSAPP_TEST_PHONE_ID||change.field!=="messages") continue;
-     for(const status of change.value.statuses??[]){
-       if(!["sent","delivered","read","failed"].includes(status.status)) continue;
-       const {data,error}=await supabaseAdmin.rpc("wa_pilot_status",{p_waba:entry.id,p_phone:phone,p_id:status.id,p_state:status.status});
-       if(error||!data) return new Response(null,{status:503});
+     if(!phone||phone!==process.env.WHATSAPP_TEST_PHONE_ID||!entry.id||entry.id!==process.env.WHATSAPP_TEST_WABA_ID||change.field!=="messages")continue;
+     for(const m of change.value.messages??[]){
+       if(m.type!=="text"||m.text?.body?.trim().toUpperCase()!=="STOP"||!m.id||!/^40\d{9}$/.test(m.from))continue;
+       const {error}=await supabaseAdmin.from("wa_pilot_consent").insert({tenant_id:demoTenant,booking_id:"stop:"+m.id,phone_id:phone,recipient_hash:recipient(m.from).hash,granted:false,version:"stop-1"});
+       if(error&&error.code!=="23505")return new Response(null,{status:503});
      }
    }
+   for(const r of receipts){
+     const {data,error}=await supabaseAdmin.rpc("wa_pilot_status",{p_waba:r.waba,p_phone:r.phoneId,p_id:r.messageId,p_state:r.status});
+     if(error||!data)return new Response(null,{status:503});
+   }
    return new Response(null,{status:200});
- }catch{return new Response(null,{status:400})}
+ }catch(e){return new Response(null,{status:e instanceof Error&&e.message==="invalid_signature"?403:400})}
 }

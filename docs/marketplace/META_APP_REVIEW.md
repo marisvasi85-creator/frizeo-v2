@@ -10,4 +10,6 @@ Verifică politica de confidențialitate, ștergerea datelor, domeniul și instr
 ## Reviewer copy — use only after successful validation
 Frizeo uses whatsapp_business_management to verify the phone number authorized by the salon owner, subscribe the app to its business account and retrieve transactional template approval statuses.
 Frizeo uses whatsapp_business_messaging to deliver appointment notifications from the salon's own number to customers who explicitly opt in.
-Sign in at https://staging.frizeo.ro with the supplied test owner account. Open /admin/notifications. Follow the attached recording using the authorized test assets. Never enter a personal phone number. The pilot requires a manual send action.
+Sign in at https://staging.frizeo.ro with the supplied test owner account. Open /admin/notifications. Follow the attached recording using the authorized test assets. Never enter a personal phone number. Use https://staging.frizeo.ro/login and https://staging.frizeo.ro/booking/salon/demo-barber-salon. Use the supplied test recipient, Frizeo QA as the name and no email. Select the WhatsApp checkbox. Check the latest messages in /admin/notifications. Other event types currently require manual dispatch.
+
+Verifică accesul din afara echipei Vercel. Dacă Deployment Protection blochează testul, acordă acces punctual autorizat. Nu dezactiva protecția globală. Nu trimite aplicația până la validarea contului dedicat, rolului Meta, activelor și livrării.

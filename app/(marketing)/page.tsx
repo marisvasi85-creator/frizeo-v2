@@ -1,3 +1,5 @@
+import { phase1Enabled } from "@/lib/billing/phase1";
+import ProEstimate from "@/app/admin/billing/consumables/ProEstimate";
 import Link from "next/link";
 import JsonLd from "@/app/components/JsonLd";
 import FaqList from "@/app/(marketing)/components/FaqList";
@@ -24,7 +26,7 @@ import { listApprovedMarketingTestimonials } from "@/lib/marketing-testimonials/
 const LANDING_VIDEO_ID = "do-k1cNkCOg";
 
 const homeTitle = `${SITE_NAME} — Programări online pentru frizerii, barbershop-uri și saloane`;
-const homeDescription =
+const homeDescription = phase1Enabled() ? "Programări online gratuite și nelimitate pentru frizerii. Compară Free și Pro." :
   "Programări online 24/7 pentru frizeri și barbershop-uri, cu SMS Reminder inclus și sincronizare Google Calendar. Trial 30 zile, fără card.";
 
 const homeMetadata = createPageMetadata({
@@ -79,6 +81,7 @@ function InlineCta({
 }
 
 export default async function Page() {
+  const preview = phase1Enabled();
   let testimonials: Awaited<
     ReturnType<typeof listApprovedMarketingTestimonials>
   > = [];
@@ -115,7 +118,7 @@ export default async function Page() {
             </p>
 
             <h1 className="mkt-display mkt-rise mkt-rise-delay-1 mx-auto mt-5 max-w-5xl text-[clamp(2.7rem,7.5vw,5.7rem)] leading-[0.94] text-[var(--mkt-ink)]">
-              Programări pe pilot automat pentru frizeri și barbershop-uri.
+              {preview ? "Programări online gratuite și nelimitate." : "Programări pe pilot automat pentru frizeri și barbershop-uri."}
             </h1>
 
             <p className="mkt-rise mkt-rise-delay-2 mx-auto mt-6 max-w-2xl text-base text-[var(--mkt-muted)] sm:text-lg">
@@ -127,7 +130,7 @@ export default async function Page() {
             <ul className="mkt-rise mkt-rise-delay-2 mx-auto mt-6 flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-[var(--mkt-ink-soft)]">
               {[
                 "Programări online 24/7",
-                "SMS Reminder inclus",
+                preview ? "SMS cu credite separate" : "SMS Reminder inclus",
                 "Fără card",
                 "Gata în câteva minute",
               ].map((benefit) => (
@@ -143,7 +146,7 @@ export default async function Page() {
             <div className="mkt-rise mkt-rise-delay-3 mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
               <InlineCta
                 href="/signup"
-                label={`Începe gratuit ${LEGAL_PRICING.trialDays} zile`}
+                label={preview ? "Începe gratuit" : `Începe gratuit ${LEGAL_PRICING.trialDays} zile`}
               />
               <Link
                 href="#demo"
@@ -174,9 +177,9 @@ export default async function Page() {
             <ul className="mt-7 grid gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
               {[
                 "Creat de un frizer",
-                "SMS Reminder inclus",
-                "Fără costuri suplimentare",
-                `Trial gratuit ${LEGAL_PRICING.trialDays} zile`,
+                preview ? "SMS cu credite separate" : "SMS Reminder inclus",
+                preview ? "Plan Free" : "Fără costuri suplimentare",
+                preview ? "Programări nelimitate" : `Trial gratuit ${LEGAL_PRICING.trialDays} zile`,
               ].map((item) => (
                 <li
                   key={item}
@@ -535,7 +538,7 @@ export default async function Page() {
                   dd: "Clienții aleg singuri serviciul, ziua și ora, la orice oră.",
                 },
                 {
-                  dt: "SMS Reminder inclus",
+                  dt: preview ? "SMS cu credite separate" : "SMS Reminder inclus",
                   dd: "Reminder-ele pleacă automat, fără să scrii tu fiecărui client.",
                 },
                 {
@@ -592,8 +595,8 @@ export default async function Page() {
             <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 "Creat de un frizer",
-                "SMS Reminder inclus",
-                "Fără costuri suplimentare",
+                preview ? "SMS cu credite separate" : "SMS Reminder inclus",
+                preview ? "Plan Free" : "Fără costuri suplimentare",
                 "Google Calendar",
                 "Programări online 24/7",
                 "Programul se actualizează automat",
@@ -728,6 +731,7 @@ export default async function Page() {
         {/* 12. PREȚURI */}
         <section className="border-t border-[var(--mkt-line)] bg-[var(--mkt-fog)] px-6 py-20">
           <div className="mx-auto max-w-5xl text-center">
+            {preview ? <ProEstimate /> : <>
             <h2 className="mkt-display text-3xl sm:text-4xl">
               Începi fără riscuri, crești când ai nevoie
             </h2>
@@ -739,9 +743,9 @@ export default async function Page() {
 
             <ul className="mx-auto mt-8 grid max-w-4xl gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
               {[
-                `Trial gratuit ${LEGAL_PRICING.trialDays} zile`,
+                preview ? "Programări nelimitate" : `Trial gratuit ${LEGAL_PRICING.trialDays} zile`,
                 "Fără card",
-                "Fără costuri suplimentare",
+                preview ? "Plan Free" : "Fără costuri suplimentare",
                 "SMS Reminder inclus*",
               ].map((item) => (
                 <li
@@ -817,6 +821,7 @@ export default async function Page() {
               *în limita politicii Fair Use.
             </p>
 
+            </>}
             <Link
               href="/pricing"
               className="mt-6 inline-flex rounded-xl border border-[var(--mkt-line)] bg-white px-6 py-3.5 text-sm font-semibold text-[var(--mkt-ink)] transition hover:bg-white/80"
@@ -839,7 +844,7 @@ export default async function Page() {
           <div className="mt-10 flex justify-center">
             <InlineCta
               href="/signup"
-              label={`Începe gratuit ${LEGAL_PRICING.trialDays} zile`}
+              label={preview ? "Începe gratuit" : `Începe gratuit ${LEGAL_PRICING.trialDays} zile`}
               dark
             />
           </div>

@@ -3,8 +3,9 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { consumablesEnabled, type Wallet } from "./config";
 
+type CreditWallet = Wallet | "assistant" | "email";
 export type WalletBalance = {
-  wallet: Wallet;
+  wallet: CreditWallet;
   available: number;
   monthly: number;
   topup: number;
@@ -33,7 +34,7 @@ export async function grantMonthlyCredits(input: {
   if (error) throw error;
 }
 
-export async function reserveCredit(tenantId: string, wallet: Wallet, key: string, units = 1): Promise<string> {
+export async function reserveCredit(tenantId: string, wallet: CreditWallet, key: string, units = 1): Promise<string> {
   assertEnabled();
   const { data, error } = await supabaseAdmin.rpc("frizeo3_credit_reserve", {
     p_tenant: tenantId, p_wallet: wallet, p_key: key, p_units: units,
@@ -43,7 +44,7 @@ export async function reserveCredit(tenantId: string, wallet: Wallet, key: strin
 }
 
 export async function finishCredit(
-  tenantId: string, wallet: Wallet, key: string, state: "settled" | "released" | "uncertain",
+  tenantId: string, wallet: CreditWallet, key: string, state: "settled" | "released" | "uncertain",
 ) {
   assertEnabled();
   const { error } = await supabaseAdmin.rpc("frizeo3_credit_finish", {

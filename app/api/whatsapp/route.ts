@@ -1,7 +1,7 @@
 import {prepareSender} from "@/lib/notifications/transactional/cloud";
 import {requireTenantAccess,isAuthError} from "@/lib/auth/requireTenantAccess";
 import {supabaseAdmin as db} from "@/lib/supabase/admin";
-import {appId,origin,pilot,graph,seal,unseal} from "@/lib/whatsapp/meta";
+import {appId,origin,pilot,demoTenant,graph,seal,unseal} from "@/lib/whatsapp/meta";
 import {kinds,template} from "@/lib/whatsapp/core";
 
 export async function POST(req:Request){
@@ -11,7 +11,7 @@ export async function POST(req:Request){
  if(isAuthError(auth)) return deny();
  const tenant=auth.tenantId;
  const {data:demo}=await db.from("tenants").select("id").eq("id",tenant).eq("slug","demo-barber-salon").maybeSingle();
- if(!demo) return deny();
+ if(tenant!==demoTenant||!demo) return deny();
  try {
   const {action,code,phone,waba,id,kind,nonce}=await req.json();
   const {data:current,error}=await db.from("wa_pilot_connections").select("*").eq("tenant_id",tenant).maybeSingle();
@@ -41,6 +41,14 @@ export async function POST(req:Request){
    return Response.json({ok:true});
   }
   if(!current||current.phone_id!==process.env.WHATSAPP_TEST_PHONE_ID||current.waba!==process.env.WHATSAPP_TEST_WABA_ID) return deny();
+  if(action==="disconnect"){
+    const paused=await db.from("wa_pilot_connections").update({enabled:false}).eq("tenant_id",tenant).select("phone_id").single();
+    if(paused.error)return deny(503);
+    const open=await db.from("wa_pilot_messages").select("id").eq("tenant_id",tenant).in("state",["reserved","sent","uncertain"]).limit(1);
+    if(open.error||open.data?.length)return deny(409);
+    const removed=await db.from("wa_pilot_connections").delete().eq("tenant_id",tenant).eq("enabled",false).eq("connected_at",current.connected_at).select("tenant_id").single();
+    return removed.error?deny(409):Response.json({ok:true});
+  }
   if(action==="process"&&kinds.includes(kind)&&typeof id==="string"){
     const {processTestBooking}=await import("@/lib/whatsapp/worker");
     return await processTestBooking(tenant,id,kind)?Response.json({ok:true}):deny(409);

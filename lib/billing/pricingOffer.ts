@@ -1,27 +1,28 @@
+import { commercial } from "./commercial";
 import { OFFER, type OfferSlug } from "./catalog";
 import { LEGAL_PRICING } from "@/lib/legal/company";
-import { phase1Enabled, provisionalBusinessPrice, showProvisionalBusiness } from "./phase1";
+import { phase1Enabled, provisionalBusinessPrice } from "./phase1";
 
 export function getPricingOffer() {
   if (!phase1Enabled()) return LEGAL_PRICING;
 
   const features: Record<OfferSlug, string[]> = {
     free: ["Calendar și servicii", "Notificări email", "Pagină publică", "Acces demonstrativ configurabil"],
-    pro: ["Funcționalități premium", "Pentru frizeri independenți"],
+    pro: ["Funcționalități premium", "Pentru întreaga echipă"],
     "pro-plus": ["Funcționalități premium", "Invitații pentru echipă"],
     business: ["Configurație provizorie", "Funcționalități premium pentru echipă"],
     custom: ["Ofertă personalizată", "Suport dedicat"],
   };
   const plans = (Object.keys(OFFER) as OfferSlug[])
-    .filter((slug) => slug !== "business" || showProvisionalBusiness())
+    .filter((slug):boolean => slug === "free" || slug === "pro")
     .map((slug) => {
       const plan = OFFER[slug];
       return {
         slug,
         name: plan.name,
-        price: plan.price === null ? "La cerere" : `${slug === "business" ? provisionalBusinessPrice() : plan.price} lei`,
+        price: slug==="pro" ? commercial.base+" lei" : plan.price === null ? "La cerere" : `${slug === "business" ? provisionalBusinessPrice() : plan.price} lei`,
         priceNote: plan.price === null ? undefined : "/ lună",
-        barbers: plan.seats === null ? "Peste 5 frizeri" : plan.seats === 1 ? "1 frizer" : `Până la ${plan.seats} frizeri`,
+        barbers: slug==="pro" ? "Primul inclus, apoi "+commercial.extra+" lei/frizer" : plan.seats === null ? "Peste 5 frizeri" : plan.seats === 1 ? "1 frizer" : `Până la ${plan.seats} frizeri`,
         bookings: "Programări nelimitate",
         highlighted: slug === "pro",
         sms: false,

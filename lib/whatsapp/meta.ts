@@ -3,6 +3,7 @@ import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
 import {consumablesEnabled} from "@/lib/billing/consumables/config";
 import {template,type Provider} from "./core";
 export const appId="2739556096489113";
+export const demoTenant="5d9862a1-fd85-46f2-9c7e-635e813e067c";
 export const origin="https://staging.frizeo.ro";
 export function pilot(){
   return consumablesEnabled() && process.env.FRIZEO_3_WHATSAPP_ENABLED==="true" && process.env.VERCEL_GIT_COMMIT_REF==="staging";

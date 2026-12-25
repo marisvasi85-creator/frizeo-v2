@@ -195,7 +195,7 @@ export async function POST(req: Request) {
   let creditsSettled = 0;
   const providerUsage: ProviderUsage[] = [];
   const walletRequired = entitlement.enabled
-    ? entitlement.source === "subscription" || (entitlement.source === "legacy" && marketingAIUsesCredits())
+    ? entitlement.metered || entitlement.source === "subscription" || (entitlement.source === "legacy" && marketingAIUsesCredits())
     : marketingAIUsesCredits();
 
   try {
@@ -271,17 +271,15 @@ export async function POST(req: Request) {
       trackedBookingUrl,
     }, (usage) => providerUsage.push(usage));
 
+    if (generated.variants.length!==MARKETING_VARIANT_COUNT) {
+      if (creditReserved) await finishCredit(auth.tenantId,"marketing_ai",batchId,"released");
+      creditReserved=false;
+      throw new Error("invalid_variant_count");
+    }
     const countsTowardLimit = shouldCountGeneration({
       provider: providerConfig.provider,
       usedTemplateFallback: Boolean(generated.usedTemplateFallback),
     });
-
-    if (creditReserved) {
-      // Fallback may follow a provider timeout. Hold for reconciliation.
-      await finishCredit(auth.tenantId, "marketing_ai", batchId, countsTowardLimit ? "settled" : "uncertain");
-      creditsSettled = countsTowardLimit ? 1 : 0;
-      creditReserved = false;
-    }
 
     if (reservationId && !countsTowardLimit) {
       await releaseMarketingAIQuota(reservationId, auth.tenantId);
@@ -308,6 +306,14 @@ export async function POST(req: Request) {
       },
       variants: generated.variants,
     });
+    if (creditReserved) {
+      // A local template is never a paid generation.
+      await finishCredit(auth.tenantId, "marketing_ai", batchId, countsTowardLimit ? "settled" : "released");
+      creditsSettled = countsTowardLimit ? 1 : 0;
+      creditReserved = false;
+    }
+
+
 
     const usage = await getMarketingAIUsageStatus(auth.tenantId);
 
