@@ -1,3 +1,7 @@
+import {commercial} from "../commercial";
+import {seatPrices} from "../seatBilling";
+import {purchasedSeats} from "../seatPolicy";
+import {syncStripeSubscription} from "../syncStripeSubscription";
 import "server-only";
 
 import type Stripe from "stripe";
@@ -158,6 +162,23 @@ export async function grantPaidInvoiceCredits(
   if (!local || local.status !== "active" || local.entitlement_catalog !== CURRENT_CATALOG ||
     local.stripe_customer_id !== objectId(invoice.customer)) return;
 
+  if (subscription.metadata.commercial === commercial.version) {
+    const {base,extra}=seatPrices();
+    const lines=invoice.lines.has_more ? getStripe().invoices.listLineItems(invoice.id) : invoice.lines.data;
+    const items=[];
+    for await (const line of lines) {
+      const window=monthlyWindow(line,subscription.id);
+      if (window) items.push({...window,price:{id:window.priceId},quantity:line.quantity});
+    }
+    const quote=purchasedSeats(items,base,extra);
+    const {start,end}=items[0];
+    if (items.some(i=>i.start!==start || i.end!==end) || start*1000>Date.now() || end*1000<=Date.now()) return;
+    const grant=await supabaseAdmin.rpc("phase6_monthly",{p_tenant:local.tenant_id,
+      p_ref:subscription.id+":"+start,p_expiry:new Date(end*1000).toISOString(),p_event:eventId,
+      p_whatsapp:0,p_ai:quote.marketing_ai,p_assistant:quote.assistant,p_email:quote.email});
+    if (grant.error) throw grant.error;
+    return;
+  }
   const windows: Array<{ start: number; end: number; slug: "pro" | "pro-plus" | "business" }> = [];
   const lines = invoice.lines.has_more ? getStripe().invoices.listLineItems(invoice.id) : invoice.lines.data;
   for await (const line of lines) {
@@ -194,9 +215,14 @@ export async function reconcileTestCredits(tenantId: string) {
     await fulfillCheckout(session);
   }
   const localSubscription = subscriptionRow.data;
-  if (!localSubscription?.stripe_subscription_id || localSubscription.entitlement_catalog !== CURRENT_CATALOG) return;
+  if (!localSubscription?.stripe_subscription_id) return;
   const subscription = await stripe.subscriptions.retrieve(localSubscription.stripe_subscription_id);
-  if (subscription.livemode || subscription.status !== "active") return;
+  if (subscription.livemode) return;
+  if (subscription.metadata.commercial===commercial.version) {
+    if (subscription.metadata.tenant_id!==tenantId) throw Error("tenant_mismatch");
+    await syncStripeSubscription(subscription,tenantId);
+  }
+  if (subscription.status !== "active" || (subscription.metadata.commercial!==commercial.version && localSubscription.entitlement_catalog!==CURRENT_CATALOG)) return;
   const invoices = await stripe.invoices.list({ subscription: subscription.id, status: "paid", limit: 5 });
   for (const invoice of invoices.data) {
     await grantPaidInvoiceCredits(`reconcile:${invoice.id}`, invoice, subscription);

@@ -1,3 +1,4 @@
+import { commercial } from "@/lib/billing/commercial";
 import { getCurrentPlan } from "@/lib/billing/getCurrentPlan";
 import { resolveEntitlements } from "@/lib/billing/entitlements";
 import { phase1Enabled } from "@/lib/billing/phase1";
@@ -84,15 +85,15 @@ export async function subscriptionStatusTool(
       "Schimbarea rolului (frizer ↔ doar admin) se face DOAR în Frizeri, jos pe pagină: „Opțiune: apari și ca frizer”. Nu e pe Dashboard. Activarea ca frizer ocupă 1 loc; dezactivarea eliberează locul.",
     at_invite_limit_message:
       invitesAllowed && invitesLeft === 0 && maxBarbers !== null
-        ? `Ai atins limita de ${maxBarbers} frizeri (activi + invitații). Dezactivează un frizer, șterge o invitație, sau upgrade la Custom.`
+        ? `Ai atins limita de ${maxBarbers} frizeri (activi + invitații). Dezactivează un frizer, retrage o invitație sau verifică locurile în Abonament.`
         : null,
     after_trial_choose_pro:
-      phase1 ? "Pro include un loc. Echipa activă rămâne, iar adăugarea se oprește la limită."
+      phase1 ? `Pro costă ${commercial.base} lei pentru primul loc și ${commercial.extra} lei pentru fiecare loc suplimentar.`
       : activeBarbers <= 1
         ? "Poți alege Pro fără modificări (ai ≤1 frizer activ). Pro = 1 frizer, fără invitații."
         : `Ai ${activeBarbers} frizeri activi. Pentru Pro trebuie să dezactivezi până la 1 înainte de checkout. Pro = fără invitații.`,
     after_trial_choose_pro_plus:
-      phase1 ? "Pro+ include trei locuri. Echipa activă rămâne, iar adăugarea se oprește la limită."
+      phase1 ? null
       : activeBarbers <= 3
         ? "Poți alege Pro+ fără modificări (ai ≤3 frizeri activi)."
         : `Ai ${activeBarbers} frizeri activi. Pentru Pro+ trebuie ≤3 activi.`,

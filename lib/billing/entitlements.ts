@@ -26,6 +26,8 @@ export function planHasActiveEntitlements(
 export type EntitlementPlan = {
   slug?: string | null;
   status?: string | null;
+  active_seats?: number | null;
+  commercial_seats?: number | null;
   max_barbers?: number | null;
   entitlement_catalog?: string | null;
   trial_ends_at?: string | null;
@@ -49,7 +51,9 @@ export function resolveEntitlements(
   phase1: boolean,
   now = Date.now(),
 ) {
-  const active = planHasActiveEntitlements(plan) && (
+  const insufficientSeats = phase1 && plan?.slug==="pro" && !!plan.commercial_seats &&
+    (plan.active_seats===null || (plan.active_seats??0)>plan.commercial_seats);
+  const active = !insufficientSeats && planHasActiveEntitlements(plan) && (
     !phase1 || plan?.status !== "trialing" || !plan.trial_ends_at ||
     Date.parse(plan.trial_ends_at) > now
   );
@@ -57,8 +61,8 @@ export function resolveEntitlements(
   // Missing legacy metadata is treated conservatively during rolling deploys.
   const legacy = active && slug !== "free" && (!phase1 || plan?.entitlement_catalog !== CURRENT_CATALOG);
   const offer = OFFER[slug];
-  const seatLimit = phase1 && !legacy && slug !== "custom"
-    ? offer.seats
+  const seatLimit = insufficientSeats ? plan.commercial_seats! : phase1 && !legacy && slug !== "custom"
+    ? slug === "pro" && plan?.commercial_seats ? plan.commercial_seats : offer.seats
     : active && slug !== "free"
       ? plan?.max_barbers === null ? null : plan?.max_barbers ?? offer.seats
       : phase1 ? OFFER.free.seats : 1;
@@ -67,7 +71,7 @@ export function resolveEntitlements(
     catalogVersion: !phase1 || legacy ? LEGACY_CATALOG : CURRENT_CATALOG,
     source: legacy ? "legacy" as const : slug === "free" ? "free" as const : "subscription" as const,
     seatLimit,
-    invites: phase1 && !legacy ? offer.invites : slug === "pro-plus" || slug === "custom",
+    invites: phase1 && !legacy ? offer.invites || (slug === "pro" && !!plan?.commercial_seats) : slug === "pro-plus" || slug === "custom",
     smsReminder: legacy && ["pro", "pro-plus", "custom"].includes(slug),
     smsExtended: legacy && slug === "custom",
   };
@@ -94,6 +98,7 @@ export function decideEntitlement(
     case "sms_addon":
     case "whatsapp_transactional":
     case "credit_purchase":
+      if (capability==="credit_purchase" && entitlement.catalogVersion === CURRENT_CATALOG) return {...base,allowed:true,reason:"wallet_required"};
       return { ...base, allowed: false, reason: "module_pending" };
     case "online_payments":
       return { ...base, allowed: options.onlinePaymentsPilot === true && entitlement.slug !== "free",

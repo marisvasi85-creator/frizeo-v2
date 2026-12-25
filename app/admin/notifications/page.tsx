@@ -42,6 +42,12 @@ export default async function NotificationsPage() {
           : "Email pe toate planurile. SMS reminder pe Pro, Pro+ și trial."}
       </p>
 
+      {phase1 && <section className="space-y-2 rounded-xl border border-frz-line p-5">
+        <h2 className="font-semibold">WhatsApp Business · În pregătire</h2>
+        <p>Vei putea conecta numărul principal al salonului prin Meta. Clienții care își dau acordul vor primi confirmări, remindere, anulări și reprogramări de la salon.</p>
+        <p className="text-sm text-frz-ink/70">Conectarea și cumpărarea de mesaje sunt momentan oprite. Păstrarea aplicației WhatsApp Business pe același număr va depinde de eligibilitatea stabilită de Meta.</p>
+      </section>}
+
       {!reminderSmsAllowed && (
         <p className="text-sm text-amber-400/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-4 py-3">
           {phase1

@@ -48,10 +48,41 @@ test("monthly windows identify the paid recurring line instead of the current pl
 
 test("every top-up maps to one wallet, and SMS is excluded from monthly grants", () => {
   const packs = topupPacks();
-  assert.deepEqual(packs.map((pack) => pack.wallet), ["whatsapp", "sms", "marketing_ai"]);
-  assert.equal(new Set(packs.map((pack) => pack.sku)).size, 3);
+  assert.deepEqual([...new Set(packs.map((pack) => pack.wallet))], ["sms", "marketing_ai"]);
+  assert.equal(new Set(packs.map((pack) => pack.sku)).size, 8);
+  assert.equal(monthlyAllowances("pro").whatsapp,0);
+  assert.deepEqual(packs.map(p => p.amountMinor), [3500,7900,14900,28900,900,1900,4900,8900]);
   assert.equal(isWallet("__proto__"), false);
   assert.equal(monthlyAllowances("pro").sms, 0);
   assert.equal(monthlyAllowances("pro-plus").sms, 0);
   assert.equal(monthlyAllowances("business").sms, 0);
+});
+
+import { quotePro, subscriptionItems } from "../lib/billing/commercial.ts";
+
+test("Pro prices and pooled allowances scale with every paid seat", () => {
+  for (const [n, price] of [[1,69],[2,108],[3,147],[5,225],[10,420]]) {
+    const q = quotePro(n,n);
+    assert.deepEqual([q.amount,q.whatsapp,q.marketing_ai,q.assistant,q.email,q.sms],
+      [price,50+150*n,50+50*n,25+25*n,250+250*n,0]);
+    assert.deepEqual(subscriptionItems(n,n,"a","b").map(i => i.quantity), n===1 ? [1] : [1,n-1]);
+  }
+});
+
+test("reject underbilling, invalid counts and identical prices", () => {
+  for (const n of [0,-1,1.5,NaN,Infinity,Number.MAX_SAFE_INTEGER]) assert.throws(() => quotePro(n));
+  assert.throws(() => subscriptionItems(5,1,"a","b"));
+  assert.throws(() => subscriptionItems(5,5,"a","a"));
+});
+
+import { launchDrafts } from "../lib/frizeo-email/launchDrafts.ts";
+import { renderMarketingEmail } from "../lib/frizeo-email/renderEmail.ts";
+
+test("seven launch previews include a recipient unsubscribe link", () => {
+  const drafts = launchDrafts();
+  assert.equal(new Set(drafts.map(d => d.subject)).size, 7);
+  for (const draft of drafts) {
+    const unsubscribeUrl = "https://example.invalid/unsubscribe/fixture";
+    assert.ok(renderMarketingEmail({...draft, unsubscribeUrl}).includes(unsubscribeUrl));
+  }
 });
