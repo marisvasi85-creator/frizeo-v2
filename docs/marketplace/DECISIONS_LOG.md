@@ -204,3 +204,9 @@ Registrul separă deciziile aprobate de propuneri. `Aprobată ca direcție` auto
 6. Cum facturează salonul serviciul și avansul?
 7. Cine poate iniția refunduri și cu ce limite de rol/sumă?
 8. Cum se tratează deconectarea sau schimbarea entității juridice a salonului?
+
+## 25 decembrie 2026 · Oferta de staging Phase 6
+
+- Cerut pentru implementare pe staging: Free până la cinci frizeri noi, programări nelimitate, Pro 69 + 39 lei, Welcome Pack unic, cote per salon și fără trial automat. Păstrăm contractele istorice.
+- Propus pentru validare: invitațiile neexpirate rezervă locuri în oferta de checkout. Acordările manuale împart bugetul lunar cu pachetul de bun venit. Oferta promoțională rămâne oprită.
+- Deschis: marja după costuri reale, tarif Meta, contabilitate, politica de refund, schimbarea modelelor AI și lansarea. Niciun acord pentru producție.

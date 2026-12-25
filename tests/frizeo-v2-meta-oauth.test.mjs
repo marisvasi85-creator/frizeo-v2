@@ -202,7 +202,7 @@ test("denied, failed exchange, and missing permissions do not become connected",
     exchangeCode: async () => ({
       ok: true,
       accessToken: token,
-      expiresAt: "2026-12-11T00:00:00.000Z",
+      expiresAt: new Date(Date.now() + 86400000).toISOString(),
       scopes: ["pages_show_list"],
       userId: "100",
       displayName: "Salon",

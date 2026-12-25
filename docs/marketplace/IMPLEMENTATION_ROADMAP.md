@@ -272,3 +272,7 @@ flowchart LR
   H[Booking hold] --> X
   J[Juridic/fiscal] --> X
 ```
+
+## Phase 6 · Commercial Model, AI Optimization & Launch Readiness
+
+Continuarea PR #154 este condiționată de testarea checkoutului Stripe Test pentru echipe, o plată refuzată, modificări de locuri, replay și reconciliere. Verifică separat Connect și booking gratuit. Validează tarifele furnizorilor, benchmarkul AI în română, protecțiile promoțiilor, fluxul email cu aprobare și consimțământ, precum și dashboardul cu date de staging. Nu publica oferta înainte de verificarea juridică și fiscală. Nu activa producția în cadrul acestei lucrări.

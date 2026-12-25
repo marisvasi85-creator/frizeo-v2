@@ -4,7 +4,7 @@ import { phase1Enabled } from "./phase1";
 import { decideEntitlement, resolveEntitlements, type DemoGrant } from "./entitlements";
 
 export async function getActiveDemoEntitlements(tenantId: string) {
-  if (!phase1Enabled() || process.env.FRIZEO_3_FREE_PREMIUM_DEMO !== "true") return [];
+  if (!phase1Enabled()) return [];
   const plan = await getCurrentPlan(tenantId);
   if (!plan) return [];
   const now = Date.now();
@@ -21,6 +21,7 @@ export async function getActiveDemoEntitlements(tenantId: string) {
   }
   const capabilities = new Set<string>();
   return ((data ?? []) as DemoGrant[]).flatMap((demo) => {
+    if (demo.capability!=="analytics" && process.env.FRIZEO_3_FREE_PREMIUM_DEMO!=="true") return [];
     if (Date.parse(demo.starts_at) > now || capabilities.has(demo.capability)) return [];
     capabilities.add(demo.capability);
     const decision = decideEntitlement(resolved, demo.capability, { demo, now });

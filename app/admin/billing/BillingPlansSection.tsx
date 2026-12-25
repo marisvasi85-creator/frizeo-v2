@@ -98,7 +98,7 @@ export default function BillingPlansSection({
                     : "Frizeri personalizat"}
                 </div>
                 <div>
-                  {phase1 ? (plan.slug === "pro" ? "1 loc pentru frizer" : "Invitații în limita locurilor") :
+                  {phase1 ? (plan.slug === "pro" ? "Toți frizerii activi și invitațiile în așteptare" : "Invitații în limita locurilor") :
                     plan.slug === "pro" || plan.slug === "free"
                     ? "Fără invitații echipă"
                     : plan.slug === "pro-plus"

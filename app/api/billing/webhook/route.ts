@@ -89,7 +89,8 @@ export async function POST(req: Request) {
       case "customer.subscription.updated":
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
-        await syncStripeSubscription(subscription);
+        await syncStripeSubscription(isStaging() && event.type==="customer.subscription.updated"
+          ? await getStripe().subscriptions.retrieve(subscription.id) : subscription);
         break;
       }
 
