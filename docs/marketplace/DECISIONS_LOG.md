@@ -204,3 +204,7 @@ Registrul separă deciziile aprobate de propuneri. `Aprobată ca direcție` auto
 6. Cum facturează salonul serviciul și avansul?
 7. Cine poate iniția refunduri și cu ce limite de rol/sumă?
 8. Cum se tratează deconectarea sau schimbarea entității juridice a salonului?
+
+## Phase 6A — WhatsApp Business, 25 decembrie 2026
+
+Decizie aprobată pentru staging. Fiecare salon folosește un număr propriu prin Embedded Signup. Fără expeditor central. Pilot exclusiv Demo Barber Salon. Arhitectura și limitele implementării sunt documentate în [WhatsApp](WHATSAPP_ARCHITECTURE.md). Activarea depinde de verificarea fluxului real.

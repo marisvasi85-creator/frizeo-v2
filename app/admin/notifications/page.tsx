@@ -1,3 +1,5 @@
+import WhatsApp from "./WhatsApp";
+import {pilot} from "@/lib/whatsapp/meta";
 import { getAdminSession } from "@/lib/auth/getAdminSession";
 import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -18,6 +20,12 @@ export default async function NotificationsPage() {
 
   const tenantId = session.barber.tenant_id;
 
+  const demo = pilot() && (await supabaseAdmin.from("tenants").select("id").eq("id",tenantId).eq("slug","demo-barber-salon").maybeSingle()).data;
+  const connected = demo && (await supabaseAdmin.from("wa_pilot_connections").select("tenant_id").eq("tenant_id",tenantId).maybeSingle()).data;
+  const history=demo?(await supabaseAdmin.from("wa_pilot_messages").select("id,created_at,state").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(10)).data:null;
+  const config = process.env.WHATSAPP_CONFIG_ID ?? "";
+  const version = process.env.WHATSAPP_GRAPH_VERSION ?? "";
+  const ready = Boolean(config && version && process.env.WHATSAPP_APP_SECRET && process.env.WHATSAPP_TOKEN_KEY && process.env.WHATSAPP_TEST_PHONE_ID && process.env.WHATSAPP_TEST_WABA_ID);
   const [settingsRes, plan] = await Promise.all([
     supabaseAdmin
       .from("notification_settings")
@@ -35,7 +43,9 @@ export default async function NotificationsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Notificări</h1>
+      {demo && <WhatsApp config={config} version={version} connected={!!connected} ready={ready} />}
 
+      {history && history.length>0 && <section><h2>Ultimele notificări WhatsApp</h2>{history.map(row=><p key={row.id}>{row.created_at} · {row.state}</p>)}</section>}
       <p className="text-sm text-frz-ink/60">
         {phase1
           ? "Email inclus pe toate planurile. Beneficiile SMS din contractele existente rămân valabile."

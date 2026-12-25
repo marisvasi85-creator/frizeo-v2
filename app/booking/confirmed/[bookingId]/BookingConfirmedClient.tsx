@@ -11,12 +11,18 @@ type ConfirmMeta = {
 export default function BookingConfirmed({
   bookingId,
   cancelToken,
-  paidAmount,
+  paidAmount, wa,
 }: {
   bookingId: string;
   cancelToken?: string | null;
+  wa?: boolean;
   paidAmount?: string;
 }) {
+  const [waNote,setWaNote]=useState("");
+  async function consent(granted:boolean){
+    const res=await fetch("/api/whatsapp/consent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:bookingId,token:cancelToken,granted})}).catch(()=>null);
+    setWaNote(res?.ok?(granted?"Acord salvat.":"Acord retras."):"Preferința nu a fost salvată.");
+  }
   const [meta, setMeta] = useState<ConfirmMeta>({
     reviewUrl: null,
     googleCalendarUrl: null,
@@ -73,6 +79,11 @@ export default function BookingConfirmed({
         ✔ Programare confirmată
       </h1>
 
+      {wa && <section className="my-4 max-w-md rounded-xl border p-4">
+        <p>Opțional, Demo Barber Salon îți poate trimite prin WhatsApp confirmarea, reminderul, anularea și reprogramarea acestei rezervări. Poți retrage acordul aici.</p>
+        <button type="button" onClick={()=>consent(true)}>Accept notificările WhatsApp</button> · <button type="button" onClick={()=>consent(false)}>Retrag acordul</button>
+        <p role="status">{waNote}</p>
+      </section>}
       {paidAmount ? (
         <p className="mt-2 text-frz-muted">Plata de test de {paidAmount} a fost confirmată.</p>
       ) : (

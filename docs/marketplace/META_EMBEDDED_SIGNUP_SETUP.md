@@ -1,0 +1,7 @@
+# META EMBEDDED SIGNUP SETUP
+
+1. În Meta Developers selectează Frizeo Messaging, Facebook Login for Business și configurația WhatsApp Embedded Signup. Autorizează staging.frizeo.ro și originea HTTPS, verifică rolurile și salvează Configuration ID. Confirmă versiunea Graph suportată.
+2. În Vercel limitează variabilele la branch staging. FRIZEO_3_WHATSAPP_ENABLED=true, WHATSAPP_SEND_ENABLED=false, WHATSAPP_CONFIG_ID, WHATSAPP_GRAPH_VERSION în format vN.N, WHATSAPP_APP_SECRET, WHATSAPP_TOKEN_KEY aleatoriu de 32 octeți în base64, WHATSAPP_WEBHOOK_VERIFY_TOKEN, WHATSAPP_TEST_PHONE_ID, WHATSAPP_TEST_WABA_ID, WHATSAPP_TEST_ALLOWLIST cu numere E.164 separate prin virgulă și WHATSAPP_DAILY_LIMIT între 1 și 20. Nu folosi prefix public pentru secrete. Redeploy staging.
+3. Configurează webhook WhatsApp https://staging.frizeo.ro/api/webhooks/whatsapp și câmpul messages. Verifică challenge și abonarea aplicației la WABA. Oprirea ieșirilor se face prin WHATSAPP_SEND_ENABLED=false cu redeploy, păstrând webhookul activ.
+4. În Notificări pornește conectarea apoi Continuă în Meta. Verifică numărul de test deja înregistrat. Dacă eșuează salvarea după abonare, verifică subscribed_apps înainte de reluare. Deconectarea și revocarea necesită încă intervenție manuală în Meta.
+5. Nu activa trimiterea până la autorizarea testului, aprobarea șabloanelor, verificarea consimțământului și rezolvarea pauzei creditelor.

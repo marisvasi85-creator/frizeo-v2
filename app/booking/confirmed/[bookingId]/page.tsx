@@ -1,3 +1,4 @@
+import {pilot} from "@/lib/whatsapp/meta";
 import type { Metadata } from "next";
 import BookingConfirmedClient from "./BookingConfirmedClient";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
@@ -37,6 +38,11 @@ export default async function Page({ params, searchParams }: Props) {
   const { bookingId } = await params;
   const { t } = await searchParams;
 
+  let wa=false;
+  if(pilot() && t && isPaymentUuid(bookingId)){
+    const {data:b}=await supabaseAdmin.from("bookings").select("tenant_id").eq("id",bookingId).eq("cancel_token",t).eq("client_name","Frizeo QA").maybeSingle();
+    if(b)wa=!!(await supabaseAdmin.from("tenants").select("id").eq("id",b.tenant_id).eq("slug","demo-barber-salon").maybeSingle()).data;
+  }
   if (isIsolatedStaging() && isPaymentUuid(bookingId)) {
     const payment = await paymentForBooking(bookingId);
     if (payment) {
@@ -44,10 +50,10 @@ export default async function Page({ params, searchParams }: Props) {
         .eq("id", bookingId).eq("tenant_id", payment.tenant_id).maybeSingle();
       if (!booking || !t || t !== booking.cancel_token) notFound();
       if (payment.status !== "paid" || !["confirmed", "completed"].includes(booking.status)) redirect(paymentPath(payment.public_token));
-      return <BookingConfirmedClient bookingId={bookingId} cancelToken={t} paidAmount={formatPaymentAmount(payment.amount_minor)} />;
+      return <BookingConfirmedClient wa={wa} bookingId={bookingId} cancelToken={t} paidAmount={formatPaymentAmount(payment.amount_minor)} />;
     }
   }
   return (
-    <BookingConfirmedClient bookingId={bookingId} cancelToken={t ?? null} />
+    <BookingConfirmedClient wa={wa} bookingId={bookingId} cancelToken={t ?? null} />
   );
 }

@@ -272,3 +272,7 @@ flowchart LR
   H[Booking hold] --> X
   J[Juridic/fiscal] --> X
 ```
+
+## Phase 6A — WhatsApp Business, 25 decembrie 2026
+
+Decizie aprobată pentru staging. Fiecare salon folosește un număr propriu prin Embedded Signup. Fără expeditor central. Pilot exclusiv Demo Barber Salon. Arhitectura și limitele implementării sunt documentate în [WhatsApp](WHATSAPP_ARCHITECTURE.md). Activarea depinde de verificarea fluxului real.

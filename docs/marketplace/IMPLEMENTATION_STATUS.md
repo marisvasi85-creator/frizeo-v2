@@ -258,3 +258,7 @@ Legendă: `Complet` = funcționează în snapshotul auditat; `Parțial` = bază 
 - **STAGING FOUNDATION READY — NO** — codul oferă fundații, dar runtime-ul, migrările, joburile, webhookurile și backup/restore nu sunt confirmate; WhatsApp și wiringul creditelor sunt incomplete.
 - **SAFE TO START PHASE 1 — YES** — numai cu P1.0, branch dedicat, staging, flags off și fără integrările protejate.
 - **PRODUCTION UNCHANGED — YES** — Phase 0 a modificat exclusiv documentația locală/versionată.
+
+## Phase 6A — WhatsApp Business, 25 decembrie 2026
+
+Decizie aprobată pentru staging. Fiecare salon folosește un număr propriu prin Embedded Signup. Fără expeditor central. Pilot exclusiv Demo Barber Salon. Arhitectura și limitele implementării sunt documentate în [WhatsApp](WHATSAPP_ARCHITECTURE.md). Activarea depinde de verificarea fluxului real.

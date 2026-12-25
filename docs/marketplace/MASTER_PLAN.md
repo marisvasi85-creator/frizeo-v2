@@ -214,3 +214,7 @@ Nicio fază nu trece în production fără:
 - [IMPLEMENTATION_ROADMAP.md](./IMPLEMENTATION_ROADMAP.md)
 - [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md)
 - [DECISIONS_LOG.md](./DECISIONS_LOG.md)
+
+## Phase 6A — WhatsApp Business, 25 decembrie 2026
+
+Decizie aprobată pentru staging. Fiecare salon folosește un număr propriu prin Embedded Signup. Fără expeditor central. Pilot exclusiv Demo Barber Salon. Arhitectura și limitele implementării sunt documentate în [WhatsApp](WHATSAPP_ARCHITECTURE.md). Activarea depinde de verificarea fluxului real.
