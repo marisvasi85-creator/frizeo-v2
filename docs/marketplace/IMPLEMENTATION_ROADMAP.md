@@ -276,3 +276,10 @@ flowchart LR
 ## Phase 6 · Commercial Model, AI Optimization & Launch Readiness
 
 Continuarea PR #154 este condiționată de testarea checkoutului Stripe Test pentru echipe, o plată refuzată, modificări de locuri, replay și reconciliere. Verifică separat Connect și booking gratuit. Validează tarifele furnizorilor, benchmarkul AI în română, protecțiile promoțiilor, fluxul email cu aprobare și consimțământ, precum și dashboardul cu date de staging. Nu publica oferta înainte de verificarea juridică și fiscală. Nu activa producția în cadrul acestei lucrări.
+
+## Phase 6 · WhatsApp Business în paralel, fără blocarea Billing
+
+1. Motor independent de transport, fără expediere. Contractele și testele sunt în lib/notifications/transactional. Păstrăm workerul de programări și mecanismele actuale SMS/email. Nu reutilizăm canalul de publicare marketing.
+2. Persistență izolată și autorizare. Înainte de deschiderea conectării implementează schema și testele RLS descrise în WHATSAPP_BUSINESS.md. Validează Embedded Signup în Frizeo Messaging App cu un tenant de test, inclusiv revocarea accesului și Coexistence pentru conturi eligibile.
+3. App Review, template-uri Utility, verificarea semnăturii și reconcilierea cu date de test. Testează livrare, retragere, timeout, replay, callback întârziat, separare între două saloane și fallback fără dubluri.
+4. Evaluează Gupshup și Meta Multi-Partner Solution. Cere confirmarea scrisă a costurilor și responsabilităților. Reia creditele, Stripe și ofertele numai cu decizie comercială separată. Nu condiționa validarea Free/Pro, AI, Connect sau email de aprobarea Meta.
