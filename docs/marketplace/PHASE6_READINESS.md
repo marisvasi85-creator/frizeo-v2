@@ -41,3 +41,7 @@ Consultate la 25 decembrie 2026. Reproducere cu Node 24 prin node --import ./tes
 Au fost salvate pe staging șapte șabloane custom cu cheile phase6_launch_1 până la phase6_launch_7, fără campanie. Previzualizare în Super Admin. Nicio trimitere. Separă notificarea administrativă de sold de campaniile comerciale. Prima comunicare se adresează ownerilor activi după validare. Urmează explicația Free/Pro, oferta pentru saloane eligibile, reactivarea, onboardingul, informarea de sold și beneficiile Pro. Pentru marketing verifică permisiunea, deduplicarea, dezabonarea și aprobarea înainte de programare. Segmentele din previzualizare sunt recomandări, nu liste materializate. Automatizarea completă a segmentelor Welcome și testul end-to-end al campaniei sunt restante.
 
 Resend necesită expeditor verificat, webhooks și test pe destinatar sintetic. SMSO necesită expeditor aprobat și măsurarea segmentelor. Gemini și OpenAI necesită chei de proiect cu limite de cost. Stripe necesită pașii din STRIPE_SETUP_GUIDE.md. Condițiile contractuale, politicile de prelucrare, cumulul promoțiilor, prețurile finale și TVA necesită validare înainte de publicare.
+
+### Actualizare Stripe din 25 decembrie 2026
+
+După verificările inițiale, API-ul Frizeo sandbox a confirmat prețurile, plata de 225 lei, scenariul de refuz și adăugarea unui loc. Vezi STRIPE_SETUP_GUIDE.md. Validarea aplicației cu tenant și webhook rămâne deschisă.

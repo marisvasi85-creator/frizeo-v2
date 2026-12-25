@@ -25,3 +25,20 @@ La 25 decembrie 2026, sursa https://stripe.com/en-ro/pricing indică pentru card
 - Plățile salonului folosesc modulul Connect și propriul secret de webhook. Verifică separat plata integrală, avans fix/procentual și booking fără avans. Emiterea FGO este dezactivată pe staging.
 
 Documentație consultată la 25 decembrie 2026: https://docs.stripe.com/api/subscriptions/update și https://docs.stripe.com/billing/subscriptions/quantities.
+
+## Validare Stripe · Frizeo sandbox · 25 decembrie 2026
+
+Verificare directă prin API Stripe, exclusiv livemode=false. Produsele recurente au interval lunar, cantitate licensed și monedă RON. În mediul de staging folosește aceste identificatoare publice de preț, împreună cu cheia sandboxului corespunzător.
+
+| Variabilă | ID Price | Lei |
+|---|---|---:|
+| STRIPE_PRICE_PRO_BASE_TEST | price_1UqUMoCbCZEPbUud517FSduJ | 69 |
+| STRIPE_PRICE_EXTRA_BARBER_TEST | price_1UqUMuCbCZEPbUuducXcPkmi | 39 |
+
+Portalul implicit este activ cu istoric facturi, actualizare metodă de plată și anulare la finalul perioadei. Schimbarea directă a abonamentului este oprită. Endpointurile existente Billing și Connect indică staging și sunt active. Nu s-au modificat webhookurile.
+
+- Facturi simulate Stripe pentru 1, 2, 3, 5 și 10 locuri au totalizat 69, 108, 147, 225 și 420 lei.
+- Sesiunea Checkout pentru 5 locuri a returnat 225 lei. A rămas neplătită. Testele următoare au folosit separat API-ul Subscriptions.
+- Client sintetic cu card Visa de test, fără tenant asociat. Abonament activ, factură plătită de 225 lei. Trecerea de la 5 la 6 locuri imediat după creare a generat subscription_update plătit de 39 lei. Este un test de început de perioadă, fără verificarea unei fracțiuni de lună.
+- Client sintetic cu card de refuz. După o încercare, status incomplete, factură open și zero lei încasați. Ambele abonamente au cancel_at_period_end activat.
+- Rămân de verificat configurația din Vercel, completarea Checkout din aplicație, sincronizarea tenantului, livrarea webhookurilor, acordarea cotelor și replay, reînnoirea și reducerea locurilor. Testele directe nu validează integrarea end-to-end.

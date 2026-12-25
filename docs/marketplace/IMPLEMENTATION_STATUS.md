@@ -264,3 +264,7 @@ Legendă: `Complet` = funcționează în snapshotul auditat; `Parțial` = bază 
 Migrarea 20261225083829_phase6_commercial este în istoricul staging. Politica este dezactivată, cu buget zero. Testele SQL phase6_commercial și phase6_welcome au trecut în tranzacții anulate. Cele șapte drafturi sunt în marketing_email_templates, fără campanie. Înainte de schimbări existau patru trialuri legacy și o înregistrare activă, fără abonamente Stripe asociate în staging. Nu s-au modificat contractele istorice.
 
 475 teste Node trecute și build webpack offline cu fonturile locale din cache. Datele externe din prerender nu au fost validate. Avertisment existent react-datepicker. Fără plăți Test reale sau benchmark cu furnizori. PR neintegrat. Detalii și limite în PHASE6_READINESS.md și PHASE6_ECONOMICS.md. Producția și Stripe Live au rămas neschimbate.
+
+### Actualizare Stripe din 25 decembrie 2026
+
+După verificările inițiale, API-ul Frizeo sandbox a confirmat prețurile, plata de 225 lei, scenariul de refuz și adăugarea unui loc. Vezi STRIPE_SETUP_GUIDE.md. Validarea aplicației cu tenant și webhook rămâne deschisă.
