@@ -1,0 +1,14 @@
+# Frizeo 3.0 · Configurare de test propusă
+
+Nu schimba prețurile existente. Înainte de migrare, reconciliază clienții, abonamentele, trialurile și facturile Stripe cu subscriptions și salvează cohortele istorice. Verificarea Supabase staging a expirat.
+
+1. În sandboxul Stripe creează Frizeo Pro Base, preț recurent lunar de 69 RON, și Frizeo Additional Barber, preț recurent lunar per unitate de 39 RON. Păstrează ID-urile separat. Numele propuse STRIPE_PRICE_PRO_BASE_TEST și STRIPE_PRICE_EXTRA_BARBER_TEST nu sunt încă citite de checkout. Nu suprascrie STRIPE_PRICE_PRO sau STRIPE_PRICE_PRO_PLUS.
+2. Un singur abonament per salon, baza în cantitate 1 și a doua poziție numai pentru locurile peste primul. Numără echipa pe server. Pentru 5 frizeri verifică 225 RON. Adăugările se propun cu prorata, reducerile la reînnoire. Nu acorda cote la modificări intermediare. La plată refuzată păstrează agenda și datele.
+3. În Customer Portal permite actualizarea metodei de plată și consultarea facturilor. Dezactivează schimbarea directă a cantităților până la implementarea controlului echipei. Testează anularea la final de perioadă.
+4. În configurarea staging izolat verifică STRIPE_SECRET_KEY de test și STRIPE_WEBHOOK_SECRET pentru https://staging.frizeo.ro/api/billing/webhook. Evenimente pentru abonamente și pachete: checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, invoice.payment_action_required. Păstrează separat fluxurile de refund și Connect. Retrimite factura plătită de două ori și verifică un singur grant per perioadă.
+5. Pentru fiecare pachet poți configura un Price one-time RON prin FRIZEO_3_TOPUP_<WALLET>_<UNITĂȚI>_STRIPE_PRICE, unde WALLET este SMS, WHATSAPP sau MARKETING_AI. Fără ID se folosește price_data din comanda salvată. Verifică suma, moneda, plata și soldul după webhook.
+6. Contabilul trebuie să confirme tratamentul TVA, facturarea, rotunjirea și documentele pentru rambursări. Connect procesează plățile clientului către salon, separat. Pentru Live este necesară aprobare explicită, configurare distinctă și verificarea tuturor mapărilor. Nu copia ID-uri sau secrete de test.
+
+## Praguri economice orientative
+
+La 25 decembrie 2026, sursa https://stripe.com/en-ro/pricing indică pentru carduri SEE standard 1,5% + 1 RON. Înainte de TVA, Billing și alte costuri, suma disponibilă după procesare este aproximativ 0,985 × preț − 1. Pentru Pro cu un frizer rămân 66,97 lei, iar la cinci rămân 220,63 lei. La 1.000 de unități costul maxim teoretic pe unitate este 0,283665 lei pentru SMS, 0,185165 lei pentru WhatsApp și 0,086665 lei pentru Marketing AI. Aceste limite nu sunt marje. Un SMS lung poate consuma mai multe segmente. Nu aproba oferta până la măsurarea tarifelor contractuale, consumului AI și costurilor fixe.
