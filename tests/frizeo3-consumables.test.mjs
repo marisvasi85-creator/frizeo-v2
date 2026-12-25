@@ -48,9 +48,10 @@ test("monthly windows identify the paid recurring line instead of the current pl
 
 test("every top-up maps to one wallet, and SMS is excluded from monthly grants", () => {
   const packs = topupPacks();
-  assert.deepEqual([...new Set(packs.map((pack) => pack.wallet))], ["whatsapp", "sms", "marketing_ai"]);
-  assert.equal(new Set(packs.map((pack) => pack.sku)).size, 12);
-  assert.deepEqual(packs.map(p => p.amountMinor), [2500,6500,9900,18900,3500,7900,14900,28900,900,1900,4900,8900]);
+  assert.deepEqual([...new Set(packs.map((pack) => pack.wallet))], ["sms", "marketing_ai"]);
+  assert.equal(new Set(packs.map((pack) => pack.sku)).size, 8);
+  assert.equal(monthlyAllowances("pro").whatsapp,0);
+  assert.deepEqual(packs.map(p => p.amountMinor), [3500,7900,14900,28900,900,1900,4900,8900]);
   assert.equal(isWallet("__proto__"), false);
   assert.equal(monthlyAllowances("pro").sms, 0);
   assert.equal(monthlyAllowances("pro-plus").sms, 0);

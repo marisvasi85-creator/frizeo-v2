@@ -41,7 +41,7 @@ export default async function ConsumablesPage({ searchParams }: {
       <TopupButton reconcile disabled={!enabled} />
       {!enabled && <p role="status">Checkoutul de test este momentan indisponibil.</p>}
       <div className="grid gap-4 lg:grid-cols-3">
-        {WALLETS.map((wallet) => {
+        {WALLETS.filter(w=>w!=="whatsapp").map((wallet) => {
           const balance = byWallet.get(wallet);
           return (
             <section key={wallet} className="rounded-xl border border-frz-line bg-frz-card p-5 space-y-3">

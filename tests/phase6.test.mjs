@@ -44,3 +44,16 @@ test("team growth during checkout suspends premium independently from payment",(
   }
   assert.equal(resolveEntitlements({...plan,active_seats:2},true).slug,"pro");
 });
+
+import Stripe from "stripe";
+test("Stripe SDK authenticates raw payloads and rejects changed or stale test events",()=>{
+  const stripe=new Stripe("sk_test_fixture");
+  const secret=crypto.randomUUID();
+  const payload=JSON.stringify({id:"evt_fixture",type:"invoice.paid",livemode:false});
+  const header=stripe.webhooks.generateTestHeaderString({payload,secret});
+  assert.equal(stripe.webhooks.constructEvent(payload,header,secret).id,"evt_fixture");
+  assert.throws(()=>stripe.webhooks.constructEvent(payload+" ",header,secret));
+  assert.throws(()=>stripe.webhooks.constructEvent(payload,header,crypto.randomUUID()));
+  const stale=stripe.webhooks.generateTestHeaderString({payload,secret,timestamp:Math.floor(Date.now()/1000)-600});
+  assert.throws(()=>stripe.webhooks.constructEvent(payload,stale,secret));
+});

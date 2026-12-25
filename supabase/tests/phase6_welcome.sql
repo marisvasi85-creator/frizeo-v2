@@ -22,7 +22,7 @@ begin
  if result<>'ok' then raise exception 'welcome %',result; end if;
  if public.phase6_promotion(t,a,gen_random_uuid(),'welcome')<>'claimed' then raise exception 'double';end if;
  if exists(select from public.frizeo3_demo_grants where tenant_id=t) then raise exception 'early_demo';end if;
- if (select count(*) from public.frizeo3_credit_lots where tenant_id=t and expires_at=now()+interval '90 days')<>5 then raise exception 'wallet';end if;
+ if (select count(*) from public.frizeo3_credit_lots where tenant_id=t and expires_at=now()+interval '90 days')<>4 then raise exception 'wallet';end if;
  result:=public.phase6_promotion(t,a,gen_random_uuid(),'reports'); if result<>'ok' or
     not exists(select from public.frizeo3_demo_grants where tenant_id=t and expires_at=now()+interval '7 days') then raise exception 'demo'; end if;
 end $$;

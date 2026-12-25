@@ -26,7 +26,7 @@ export async function manage(form:FormData) {
   const kind=z.enum(["config","pro","manual","revoke"]).parse(form.get("kind"));
   const uuid=z.string().uuid();
   const units=(key:string,max=100000)=>z.coerce.number().int().min(0).max(max).parse(form.get(key));
-  const credits=Object.fromEntries(["whatsapp","sms","marketing_ai","assistant","email"].map(w=>[w,units(w)]));
+  const credits=Object.fromEntries(["sms","marketing_ai","assistant","email"].map(w=>[w,units(w)]));
   const cost_bani=units("cost_bani",100000000)||null;
   const p_data=kind==="config" ? {enabled:form.has("enabled"),credits,cost_bani,
     valid_days:units("valid_days",365),minimum_visits:units("minimum_visits",10),

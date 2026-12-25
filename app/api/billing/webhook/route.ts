@@ -1,3 +1,6 @@
+import { requireBillingSandbox } from "@/lib/billing/seatBilling";
+import { commercial } from "@/lib/billing/commercial";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { handleStripeRefundWebhookEvent } from "@/lib/billing/refundWebhook";
@@ -56,9 +59,29 @@ export async function POST(req: Request) {
   }
 
   try {
+    if (isStaging()) {
+      await requireBillingSandbox();
+      // A test signature alone cannot establish which account emitted the event.
+      const verified=await getStripe().events.retrieve(event.id);
+      if (verified.livemode || verified.type!==event.type || verified.account)
+        return NextResponse.json({error:"sandbox_event_mismatch"},{status:400});
+      event=verified;
+    }
     if (await handleTopupEvent(event)) return NextResponse.json({ received: true });
 
     switch (event.type) {
+      case "checkout.session.expired": {
+        const session=event.data.object;
+        const meta=session.metadata;
+        if (isStaging() && session.mode==="subscription" && session.status==="expired" &&
+          meta?.commercial===commercial.version && meta.tenant_id && meta.checkout_lock && typeof session.customer==="string") {
+          const release=await supabaseAdmin.from("subscriptions").update({checkout_lock:null,checkout_until:null})
+            .eq("tenant_id",meta.tenant_id).eq("stripe_customer_id",session.customer)
+            .eq("checkout_lock",meta.checkout_lock).is("stripe_subscription_id",null);
+          if (release.error) throw release.error;
+        }
+        break;
+      }
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
 

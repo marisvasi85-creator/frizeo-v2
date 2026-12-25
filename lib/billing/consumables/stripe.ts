@@ -175,7 +175,7 @@ export async function grantPaidInvoiceCredits(
     if (items.some(i=>i.start!==start || i.end!==end) || start*1000>Date.now() || end*1000<=Date.now()) return;
     const grant=await supabaseAdmin.rpc("phase6_monthly",{p_tenant:local.tenant_id,
       p_ref:subscription.id+":"+start,p_expiry:new Date(end*1000).toISOString(),p_event:eventId,
-      p_whatsapp:quote.whatsapp,p_ai:quote.marketing_ai,p_assistant:quote.assistant,p_email:quote.email});
+      p_whatsapp:0,p_ai:quote.marketing_ai,p_assistant:quote.assistant,p_email:quote.email});
     if (grant.error) throw grant.error;
     return;
   }

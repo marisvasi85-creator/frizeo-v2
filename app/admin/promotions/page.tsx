@@ -10,7 +10,7 @@ import {renderMarketingEmail} from "@/lib/frizeo-email/renderEmail";
 import {manage} from "./actions";
 
 const messages:Record<string,string>={ok:"Salvat.",duplicate:"Operațiune deja înregistrată.",budget:"Cost necunoscut sau plafon depășit.",inactive:"Beneficiu inactiv.",ineligible:"Salon invalid.",error:"Operațiune nereușită."};
-const labels:Record<string,string>={whatsapp:"WhatsApp",sms:"SMS",marketing_ai:"Marketing AI",assistant:"Asistent AI",email:"Email"};
+const labels:Record<string,string>={sms:"SMS",marketing_ai:"Marketing AI",assistant:"Asistent AI",email:"Email"};
 const audiences=["Owneri activi","Owneri Free","Eligibili fără activare","Saloane inactive","Configurare incompletă","Sold epuizat","Owneri Free interesați de Pro"];
 function field(name:string,label:string,value:number,min=0,max=100000) {
   return <label key={name} className="grid gap-1">{label}<input className="rounded border bg-transparent p-2" required name={name} type="number" defaultValue={value} min={min} max={max}/></label>;

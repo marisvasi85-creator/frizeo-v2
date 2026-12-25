@@ -21,7 +21,7 @@ export default async function Welcome({tenantId,user}:{tenantId:string;user:{id:
   const report=history.data?.find(r=>r.kind==="reports");
   const offer=history.data?.find(r=>r.kind==="welcome");
   const kind=status.data==="eligible"?"welcome":status.data==="claimed" && !report?"reports":null;
-  const labels={whatsapp:"WhatsApp (test)",sms:"SMS",marketing_ai:"Marketing AI",assistant:"Asistent AI",email:"Email"};
+  const labels={sms:"SMS",marketing_ai:"Marketing AI",assistant:"Asistent AI",email:"Email"};
   return <section className="space-y-3 rounded-xl border border-frz-line bg-frz-card p-5">
     <h2 className="text-xl font-semibold">Welcome Pack</h2>
     <p>{states[status.data]??"Eligibilitatea nu a putut fi verificată."}</p>

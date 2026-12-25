@@ -33,7 +33,7 @@ function configuredInt(key: string, fallback: number, min: number, max: number) 
 }
 
 export function topupPacks() {
-  return WALLETS.flatMap(wallet => commercial.packs[wallet].map(([units, lei]) => ({
+  return WALLETS.filter(wallet=>wallet!=="whatsapp").flatMap(wallet => commercial.packs[wallet].map(([units, lei]) => ({
     sku: commercial.version + "_" + wallet + "_" + units,
     wallet, units, amountMinor: lei * 100,
     testPrice: process.env["FRIZEO_3_TOPUP_" + wallet.toUpperCase() + "_" + units + "_STRIPE_PRICE"]?.trim() || null,
@@ -42,9 +42,8 @@ export function topupPacks() {
 
 export function monthlyAllowances(slug: "pro" | "pro-plus" | "business") {
   const prefix = `FRIZEO_3_MONTHLY_${slug.toUpperCase().replace("-", "_")}`;
-  const whatsAppTestQuota = { pro: 300, "pro-plus": 900, business: 1500 }[slug];
   return {
-    whatsapp: configuredInt(`${prefix}_WHATSAPP`, whatsAppTestQuota, 0, 100000),
+    whatsapp: 0,
     sms: 0,
     marketing_ai: configuredInt(`${prefix}_MARKETING_AI`, 0, 0, 100000),
   } satisfies Record<Wallet, number>;

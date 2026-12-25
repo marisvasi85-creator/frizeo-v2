@@ -16,9 +16,15 @@ begin
  perform public.frizeo3_credit_finish(t,'assistant',k,'settled');
  perform public.phase6_promotion(t,a,gen_random_uuid(),'revoke',jsonb_build_object('target',req));
  if exists(select from public.frizeo3_credit_lots where source_ref=k and (tenant_id<>t or available<>4 or voided_at is null)) then raise exception 'revocation'; end if;
+ begin
+   insert into public.frizeo3_credit_topups(tenant_id,wallet,request_id,sku,units,amount_minor) values(t,'whatsapp',req,'qa',100,2500);
+   raise exception 'order_accepted';
+ exception when raise_exception then
+   if sqlerrm<>'whatsapp_sales_paused' then raise; end if;
+ end;
  perform public.phase6_monthly(t,k,now()+interval '30 days',k,200,100,50,500);
  perform public.phase6_monthly(t,k,now()+interval '30 days','retry:'||k,200,100,50,500);
- if (select sum(units) from public.frizeo3_credit_lots where source_ref=k and source='monthly' and tenant_id=t)<>850 then raise exception 'monthly'; end if;
+ if (select sum(units) from public.frizeo3_credit_lots where source_ref=k and source='monthly' and tenant_id=t)<>650 then raise exception 'monthly'; end if;
  perform public.phase6_monthly(t,'old:'||k,now()-interval '1 day','old:'||k,200,100,50,500);
  if exists(select from public.frizeo3_credit_lots where source_ref='old:'||k) then raise exception 'expired'; end if;
 end $$;

@@ -12,13 +12,20 @@ import { CURRENT_CATALOG } from "./catalog";
 export function seatPrices() {
   const base = process.env.STRIPE_PRICE_PRO_BASE_TEST?.trim();
   const extra = process.env.STRIPE_PRICE_EXTRA_BARBER_TEST?.trim();
-  if (!phase1Enabled() || !stripeTestConfigured() || !base || !extra || base === extra)
+  if (!phase1Enabled() || !stripeTestConfigured() || base !== "price_1UqUMoCbCZEPbUud517FSduJ" || extra !== "price_1UqUMuCbCZEPbUuducXcPkmi")
     throw Error("Prețurile Stripe Test pentru Pro nu sunt configurate.");
   return { base, extra };
 }
 
+export async function requireBillingSandbox() {
+  if (!phase1Enabled() || !stripeTestConfigured()) throw Error("sandbox_required");
+  const account=await getStripe().accounts.retrieveCurrent();
+  if (account.id!=="acct_1TllXKCbCZEPbUud") throw Error("sandbox_mismatch");
+}
+
 export async function seatCheckout(tenantId:string, name:string, email:string, planId:string) {
   const { base, extra } = seatPrices();
+  await requireBillingSandbox();
   const stripe = getStripe();
   const [a,b, team, local] = await Promise.all([stripe.prices.retrieve(base),stripe.prices.retrieve(extra),
     getBarberLimitState(tenantId),supabaseAdmin.from("subscriptions").select("*").eq("tenant_id",tenantId).single()]);
@@ -60,6 +67,7 @@ export async function adjustSeats(tenantId:string, action:"add"|"reduce"|"cancel
   const {base,extra}=seatPrices();
   const db=await supabaseAdmin.from("subscriptions").select("*").eq("tenant_id",tenantId).single();
   if (!db.data?.stripe_subscription_id || !db.data.commercial_seats) throw Error("subscription_missing");
+  await requireBillingSandbox();
   const stripe=getStripe();
   const sub=await stripe.subscriptions.retrieve(db.data.stripe_subscription_id);
   if (sub.livemode || sub.metadata.tenant_id!==tenantId || sub.metadata.commercial!==commercial.version ||

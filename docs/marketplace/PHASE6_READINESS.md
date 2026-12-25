@@ -45,3 +45,13 @@ Resend necesită expeditor verificat, webhooks și test pe destinatar sintetic. 
 ### Actualizare Stripe din 25 decembrie 2026
 
 După verificările inițiale, API-ul Frizeo sandbox a confirmat prețurile, plata de 225 lei, scenariul de refuz și adăugarea unui loc. Vezi STRIPE_SETUP_GUIDE.md. Validarea aplicației cu tenant și webhook rămâne deschisă.
+
+### Verificare ulterioară · Frizeo sandbox și staging
+
+Vercel a salvat cele două ID-uri Price exclusiv pentru Preview pe branch-ul staging. Necesită deployment nou. Pagina existentă afișa încă Pro la 79 lei. Nu folosi checkoutul vechi pentru validarea PR-ului. Secretele sunt mascate. Codul verifică ID-ul contului și evenimentul semnat prin API, dar asocierea efectivă a cheii și secretului de webhook rămâne de demonstrat în runtime.
+
+Stripe a calculat prin preview 19,50 lei pentru un loc suplimentar la jumătatea perioadei și 225 lei la reînnoire după trecerea de la șase la cinci locuri. Nu s-a avansat un Test Clock. Endpointul Billing ascultă și checkout.session.expired. Handlerul eliberează doar blocarea asociată sesiunii expirate, fără abonament legat. Recuperarea după abandon, replay și anularea necesită fluxul real al salonului.
+
+În Supabase staging nu există legături Stripe Subscription, conturi, plăți sau evenimente Connect în tabelele Phase 5. Verifică proiectul și sandboxul înainte de retestare. Migrarea 20261225092540 suspendă comenzile WhatsApp și granturile promoționale/lunare, inclusiv din versiunea anterioară. Cotele WhatsApp din documentele anterioare rămân doar ipoteze comerciale. Direcție preferată: număr propriu per salon, furnizor neales.
+
+476 teste Node, ESLint și TypeScript trecute. Testele SQL de staging au rulat cu rollback. Testul semnăturii folosește un secret sintetic. Benchmarkul AI nu are chei disponibile local. Fără merge sau deploy.
