@@ -11,6 +11,7 @@ test("no sends during preflight, on sender mismatch or denied claim",async()=>{
  const calls=[];
  const graph=async(path,token,body)=>{
   if(body){calls.push([path,body]);return {messages:[{id:"wamid.example"}]}}
+  if(path.includes("health_status"))return {health_status:{can_send_message:"AVAILABLE"}};
   return path.includes("phone_numbers")?{data:[{id:"10",display_phone_number:"+1-555-158-7689"}]}:
    {data:[{name:"hello_world",language:"en_US",status:"APPROVED"}]};
  };
@@ -22,4 +23,16 @@ test("no sends during preflight, on sender mismatch or denied claim",async()=>{
  assert.equal(calls.length,1);
  assert.equal(calls[0][0],"10/messages");
  assert.equal(calls[0][1].to,s.recipient.slice(1));
+});
+
+test("blocked and missing health fail before claim, with redacted diagnostic",async()=>{
+ for(const health_status of [undefined,{can_send_message:"BLOCKED",entities:[{entity_type:"WABA",can_send_message:"BLOCKED",errors:[{error_code:131031,error_description:"private"}]}]}]){
+  let detail="";
+  const result=await reviewMessage(s,true,async(path,token,body)=>{
+   assert.equal(body,undefined);
+   return {health_status,data:[{id:"10",display_phone_number:"15551587689",name:"hello_world",language:"en_US",status:"APPROVED"}]};
+  },assert.fail,d=>{detail=d});
+  assert.equal(result,health_status?"blocked":"unverified");
+  assert.equal(detail,health_status?"WABA 131031":"");
+ }
 });

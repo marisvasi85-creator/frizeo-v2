@@ -18,13 +18,15 @@ export async function POST(req:Request){
   const {action,code,phone,waba,id,kind,nonce}=await req.json();
   if(action==="review-send"||action==="review-check"){
    try{
+    let detail="";
     const result=await reviewMessage({origin,token:process.env.WHATSAPP_REVIEW_TOKEN,
       sender:process.env.WHATSAPP_TEST_PHONE_ID,waba:process.env.WHATSAPP_TEST_WABA_ID,
       recipient:process.env.WHATSAPP_TEST_ALLOWLIST},action==="review-send",graph,async()=>{
        const {data,error}=await db.rpc("consume_api_rate_limit",{p_bucket:"wa-review",p_identifier_hash:tenant,p_limit:1,p_window_seconds:86400});
        return !error&&data===true;
-      });
-    return Response.json({result});
+      },value=>{detail=value});
+    if(action==="review-send")console.info("wa-review",result,detail);
+    return Response.json({result,detail},{headers:{"Cache-Control":"no-store"}});
    }catch(e){return Response.json({result:e instanceof Error&&e.message==="meta_invalid_token"?"expired":"unknown"},{status:502})}
   }
   const {data:current,error}=await db.from("wa_pilot_connections").select("*").eq("tenant_id",tenant).maybeSingle();

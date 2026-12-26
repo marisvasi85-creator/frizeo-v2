@@ -7,7 +7,7 @@ export function configured(s:Settings){
  return s.origin==="https://"+reviewHost && !!s.token && /^\d+$/.test(s.sender??"") &&
   /^\d+$/.test(s.waba??"") && !!s.recipient && allowed(s.recipient,s.recipient);
 }
-export async function reviewMessage(s:Settings,send:boolean,graph:Graph,claim:()=>Promise<boolean>){
+export async function reviewMessage(s:Settings,send:boolean,graph:Graph,claim:()=>Promise<boolean>,report:(detail:string)=>void=()=>{}){
  if(!configured(s)||!s.token||!s.recipient)return "disabled";
  const phones=await graph(s.waba+"/phone_numbers?fields=id,display_phone_number",s.token) as
   {data?:Array<{id:string;display_phone_number:string}>};
@@ -15,11 +15,26 @@ export async function reviewMessage(s:Settings,send:boolean,graph:Graph,claim:()
  const templates=await graph(s.waba+"/message_templates?name=hello_world&fields=name,status,language",s.token) as
   {data?:Array<{name:string;status:string;language:string}>};
  if(!templates.data?.some(t=>t.name==="hello_world"&&t.language==="en_US"&&t.status==="APPROVED"))return "template";
+ type Health={can_send_message?:string;entities?:Array<{entity_type?:string;can_send_message?:string;errors?:Array<{error_code?:number;error_description?:string}>}>};
+ const {health_status:health}=await graph(s.sender+"?fields=health_status",s.token) as {health_status?:Health};
+ const entities=health?.entities??[];
+ const blocked=entities.filter(e=>e.can_send_message==="BLOCKED");
+ const details=entities.filter(e=>e.errors?.length||e.can_send_message==="BLOCKED").map(e=>{
+  const entity=["WABA","PHONE_NUMBER","BUSINESS","APP"].includes(e.entity_type??"")?e.entity_type:"Meta";
+  const codes=(e.errors??[]).map(x=>x.error_code).filter(Number.isSafeInteger);
+  return [entity,...codes].join(" ");
+ });
+ if(details.length)report(details.join(", "));
+ if(blocked.length||health?.can_send_message==="BLOCKED")return "blocked";
+ if(health?.can_send_message!=="AVAILABLE")return "unverified";
  if(!send)return "ready";
  if(!await claim())return "limited";
  const response=await graph(s.sender+"/messages",s.token,{messaging_product:"whatsapp",
   to:s.recipient.slice(1),type:"template",template:{name:"hello_world",language:{code:"en_US"}}}) as
   {messages?:Array<{id?:string;message_status?:string}>};
  const message=response.messages?.[0];
+ if(message?.id&&/^wamid\.[a-zA-Z0-9_+=/-]{20,}$/.test(message.id)){
+  report("WAMID …"+message.id.slice(-10));
+ }
  return message?.id?.startsWith("wamid.")&&(!message.message_status||message.message_status==="accepted")?"accepted":"unknown";
 }
