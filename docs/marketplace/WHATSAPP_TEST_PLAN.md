@@ -1,0 +1,5 @@
+# WHATSAPP TEST PLAN
+
+Staging exclusiv. Demo Barber Salon are un owner și un frizer. Nu folosi contul personal pentru review. Pagina /booking/salon/demo-barber-salon trebuie verificată. Folosește numele sintetic Frizeo QA și un destinatar autorizat. Extrage UUID din pagina confirmării fără token.
+În Manager creează frizeo_booking_{confirmation,reminder,cancelled,rescheduled}_v1, limba ro, categoria Utility, corp cu {{1}} data și {{2}} ora. Exemplu pentru confirmare „Demo Barber Salon a confirmat programarea din {{1}} la ora {{2}}. Mulțumim.” Adaptează verbul pentru fiecare eveniment. Așteaptă aprobarea.
+Rulează node --import ./tests/register-ts-paths.mjs --test tests/whatsapp-pilot.test.mjs. Verifică separat în staging sesiune expirată, replay, owner străin, refuz acces anon, lipsă acord, retragere, zero credite, șablon respins, duplicat webhook, livrare după timeout și paralelism. Reminder manual în ultimele 120 minute, anulare pe status cancelled, reprogramare cu rescheduled_from și acord separat. Nu considera răspunsul HTTP dovadă de livrare.

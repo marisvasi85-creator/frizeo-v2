@@ -1,3 +1,4 @@
+import Link from "next/link";
 import LegalPageLayout from "@/app/components/LegalPageLayout";
 import { GOOGLE_POLICY_LINKS } from "@/lib/legal/googleCalendar";
 import { LEGAL_COMPANY } from "@/lib/legal/company";
@@ -35,7 +36,7 @@ export default function PrivacyPage() {
   return (
     <LegalPageLayout title="Politica de confidențialitate" path="/privacy">
       <p className="text-sm text-gray-500 mb-8">
-        Ultima actualizare: {c.lastUpdated}
+        Versiune de test actualizată la 26 decembrie 2026
       </p>
 
       <h2>1. Cine suntem</h2>
@@ -210,9 +211,9 @@ export default function PrivacyPage() {
       </p>
       <p>Pentru informații suplimentare:</p>
       <p>
-        <a href="/google-calendar-data">
+        <Link href="/google-calendar-data">
           https://www.frizeo.ro/google-calendar-data
-        </a>
+        </Link>
       </p>
 
       <h3>Protecția datelor Google</h3>
@@ -332,6 +333,47 @@ export default function PrivacyPage() {
         </li>
         <li>informații despre browser și dispozitiv.</li>
       </ul>
+
+      <h3 id="whatsapp">3.7 WhatsApp Business · pilot limitat</h3>
+      <p>
+        Frizeo testează notificările de programare prin WhatsApp Cloud API.
+        Participarea este opțională. Programarea se poate face și fără WhatsApp.
+        Numărul de contact Frizeo afișat mai sus este separat de numărul salonului.
+      </p>
+      <p>
+        Administratorul autorizat selectează în Meta, prin Embedded Signup, contul
+        WhatsApp Business și numărul salonului. Frizeo Messaging App folosește
+        <code> whatsapp_business_management </code> pentru verificarea activelor,
+        abonarea la evenimente și consultarea șabloanelor, iar
+        <code> whatsapp_business_messaging </code> pentru mesajele tranzacționale.
+        Frizeo verifică asocierea numărului cu contul înainte de salvare.
+      </p>
+      <ul>
+        <li>Conectare — salon, administrator, identificator de sesiune, identificatorul contului WhatsApp Business (WABA), Phone Number ID și token de acces criptat. Sesiunea poate fi folosită o singură dată în trei minute.</li>
+        <li>Notificare — numărul destinatarului, șablonul, limba, data și ora programării sunt transmise către Meta pentru livrare de la numărul salonului.</li>
+        <li>Verificare — prin webhook, Meta poate transmite identificatorul și starea mesajului sau răspunsul STOP. Pentru audit păstrăm referința programării, expeditorul, un identificator pseudonimizat al destinatarului, versiunea și momentul acordului ori retragerii, statusul livrării și operațiunea de credit.</li>
+      </ul>
+      <p>
+        Salonul decide dacă folosește acest canal și este operator pentru notificările
+        clienților. Frizeo prelucrează aceste date la instrucțiunile sale. Pentru mesajele
+        din pilot, salonul se bazează pe consimțământul explicit, conform art. 6 alin. (1)
+        lit. a din GDPR. Acordul privește programarea și nu include marketing.
+        Îl poți retrage pe pagina de confirmare, prin STOP la numărul salonului sau
+        contactând salonul. Retragerea nu afectează prelucrarea anterioară.
+      </p>
+      <p>
+        Frizeo gestionează autorizarea contului în cadrul serviciului solicitat și
+        protejează accesul pentru prevenirea abuzurilor. Pentru serviciile WhatsApp pot
+        interveni entitățile Meta și WhatsApp, inclusiv din afara SEE. Consultă secțiunea
+        despre transferuri și <ExtLink href="https://www.whatsapp.com/legal/privacy-policy-eea">politica WhatsApp pentru SEE</ExtLink>.
+      </p>
+      <p>
+        Deconectarea locală finalizată elimină conexiunea și tokenul. Rezervările de
+        credit neclarificate trebuie mai întâi reconciliate. Evidențele de acord, STOP,
+        livrare și consum nu se șterg automat la deconectare. Le păstrăm numai cât sunt
+        necesare pentru respectarea opțiunii, reconciliere sau soluționarea contestațiilor.
+        Pentru revocare și cereri fără cont, vezi <Link href="/data-deletion">Ștergerea datelor</Link>.
+      </p>
 
       <h2>4. Cine decide și pe ce temei</h2>
       <p>
@@ -528,7 +570,7 @@ export default function PrivacyPage() {
           șterge când pleacă un singur utilizator. Exportul sau ștergerea lor
           se cere la{" "}
           <a href={`mailto:${c.privacyEmail}`}>{c.privacyEmail}</a>. Acordul
-          de prelucrare este la <a href="/dpa">/dpa</a>;
+          de prelucrare este la <Link href="/dpa">/dpa</Link>;
         </li>
         <li>
           facturile și evidențele contabile: cel puțin 5 ani, calculați de la 1
@@ -538,7 +580,7 @@ export default function PrivacyPage() {
           contului și nu le șterge automat la expirarea termenului;
         </li>
         <li>
-          tokenurile Google Calendar, Meta, TikTok și Google Business Profile:
+          tokenurile Google Calendar, Meta pentru Facebook și Instagram, TikTok și Google Business Profile:
           cât timp conexiunea este folosită. Deconectarea din Frizeo le șterge.
           Ștergerea contului șterge tokenurile Google Calendar ale acelui
           utilizator. Revocarea din contul Meta, TikTok sau Google oprește
@@ -557,7 +599,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        O cerere semnată de Meta, la scoaterea aplicației sau la ștergerea
+        Pentru Facebook și Instagram, o cerere semnată de Meta, la scoaterea aplicației sau la ștergerea
         datelor, închide doar conexiunile Meta ale contului Facebook care a
         semnat-o. O semnătură care nu se verifică nu șterge nimic. TikTok,
         Google, programările și facturile nu intră în acea cerere. Postarea deja
@@ -568,7 +610,7 @@ export default function PrivacyPage() {
         După finalizare se șterge utilizatorul, se anonimizează profilul de
         frizer și se șterg tokenurile lui de Google Calendar. Integrările
         salonului rămân, pentru că aparțin salonului. Pașii sunt pe pagina{" "}
-        <a href="/stergere-date">Ștergerea datelor din integrări</a>.
+        <Link href="/stergere-date">Ștergerea datelor din integrări</Link>.
       </p>
 
       <h2>7. Drepturile tale</h2>
@@ -592,7 +634,7 @@ export default function PrivacyPage() {
         Accesul la o integrare se retrage din Integrări, prin deconectare.
         Google Calendar se deconectează din Profil. Accesul poate fi retras și
         din contul Meta, TikTok sau Google. Pașii sunt pe pagina{" "}
-        <a href="/stergere-date">Ștergerea datelor din integrări</a>.
+        <Link href="/stergere-date">Ștergerea datelor din integrări</Link>.
       </p>
       <p>Ai dreptul să depui o plângere la:</p>
       <p>
@@ -690,7 +732,7 @@ export default function PrivacyPage() {
       </p>
       <p>Versiunea curentă este disponibilă permanent la:</p>
       <p>
-        <a href="/privacy">{c.website}/privacy</a>
+        <Link href="/privacy">{c.website}/privacy</Link>
       </p>
     </LegalPageLayout>
   );

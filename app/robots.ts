@@ -9,6 +9,10 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     return {
       rules: {
         userAgent: "*",
+        // The review pages remain noindex. No access to admin, booking data or APIs.
+        ...(process.env.VERCEL_ENV === "preview" &&
+          process.env.VERCEL_GIT_COMMIT_REF === "feature/frizeo-3-whatsapp-integration"
+          ? { allow: ["/privacy$", "/terms$", "/data-deletion$"] } : {}),
         disallow: "/",
       },
     };

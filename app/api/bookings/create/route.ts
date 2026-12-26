@@ -28,7 +28,7 @@ import {
 import { isBookingNotificationOutboxEnabled } from "@/lib/bookings/notificationOutboxConfig";
 import { processBookingNotificationBatch } from "@/lib/bookings/notificationOutboxWorker";
 import { normalizeClientNotes } from "@/lib/bookings/normalizeClientNotes";
-import { reservePendingHold } from "@/lib/bookings/reservePendingHold";
+import { reservePendingHold, type ReservedHold } from "@/lib/bookings/reservePendingHold";
 import {
   requireManagedBarber,
 } from "@/lib/barber-access/authorization";
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
       );
     }
 
-    let booking: any = null;
+    let booking: ReservedHold | null = null;
     let isDashboardBooking = false;
     let dashboardActorId: string | null = null;
     let bypassMinNotice = false;
@@ -345,7 +345,7 @@ if (!limit.allowed) {
     // =========================
     // 🔥 CONFIRMĂ DOAR DUPĂ VALIDARE (atomic: un singur winner trimite notificări)
     // =========================
-    let data: typeof booking = null;
+    let data: ReservedHold | null = null;
     let error: { code?: string | null; message?: string | null } | null = null;
     let didConfirm = false;
 
@@ -482,6 +482,23 @@ if (!limit.allowed) {
       });
     }
 
+    if (!isDashboardBooking && body.whatsappConsent===true && client_name==="Frizeo QA") {
+      try {
+        const {origin,demoTenant}=await import("@/lib/whatsapp/meta");
+        const {acceptsPilotRequest}=await import("@/lib/whatsapp/pilotOrigin");
+        if(acceptsPilotRequest(req,origin) && data.tenant_id===demoTenant && process.env.WHATSAPP_TEST_PHONE_ID){
+          const {recipient,processTestBooking}=await import("@/lib/whatsapp/worker");
+          const {error:consentError}=await supabase.from("wa_pilot_consent").insert({
+            tenant_id:demoTenant,booking_id:data.id,recipient_hash:recipient(client_phone).hash,
+            phone_id:process.env.WHATSAPP_TEST_PHONE_ID,granted:true,version:"booking-ro-1"
+          });
+          if(!consentError && !notificationOutboxActive && !client_email && settings?.booking_sms_enabled===false){
+            const confirmedId=data.id;
+            after(async()=>{await processTestBooking(demoTenant,confirmedId,"confirmation").catch(()=>false)});
+          }
+        }
+      } catch {console.warn("wa_consent_unavailable")}
+    }
     if (notificationOutboxActive) {
       // The durable rows already exist in the same DB transaction as the
       // confirmation. `after` provides low-latency delivery; the cron worker

@@ -283,3 +283,7 @@ Continuarea PR #154 este condiționată de testarea checkoutului Stripe Test pen
 2. Persistență izolată și autorizare. Înainte de deschiderea conectării implementează schema și testele RLS descrise în WHATSAPP_BUSINESS.md. Validează Embedded Signup în Frizeo Messaging App cu un tenant de test, inclusiv revocarea accesului și Coexistence pentru conturi eligibile.
 3. App Review, template-uri Utility, verificarea semnăturii și reconcilierea cu date de test. Testează livrare, retragere, timeout, replay, callback întârziat, separare între două saloane și fallback fără dubluri.
 4. Evaluează Gupshup și Meta Multi-Partner Solution. Cere confirmarea scrisă a costurilor și responsabilităților. Reia creditele, Stripe și ofertele numai cu decizie comercială separată. Nu condiționa validarea Free/Pro, AI, Connect sau email de aprobarea Meta.
+
+## Phase 6A — WhatsApp Business, 25 decembrie 2026
+
+Decizie aprobată pentru staging. Fiecare salon folosește un număr propriu prin Embedded Signup. Fără expeditor central. Pilot exclusiv Demo Barber Salon. Arhitectura și limitele implementării sunt documentate în [WhatsApp](WHATSAPP_ARCHITECTURE.md). Activarea depinde de verificarea fluxului real.

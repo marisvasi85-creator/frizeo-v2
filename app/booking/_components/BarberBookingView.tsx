@@ -1,3 +1,4 @@
+import {pilot,demoTenant} from "@/lib/whatsapp/meta";
 import BookingClient from "@/app/booking/[barberId]/components/BookingClient";
 import JsonLd from "@/app/components/JsonLd";
 import PublicLocationCard from "@/app/components/location/PublicLocationCard";
@@ -236,7 +237,7 @@ export default async function BarberBookingView({
           {marketplace && <ProfileServices barbers={[barber.id]} />}
           {bookable ? (
             <div id="programare" className="mt-6">
-              <BookingClient barberId={barber.id} barberName={barberName} accessMode={barber.booking_access_mode ?? "open"} />
+              <BookingClient whatsappSalon={pilot() && salon.id===demoTenant ? String(salon.name || "Demo Barber Salon") : undefined} barberId={barber.id} barberName={barberName} accessMode={barber.booking_access_mode ?? "open"} />
             </div>
           ) : <p className="mt-6 text-frz-muted">Programările online sunt momentan dezactivate.</p>}
 

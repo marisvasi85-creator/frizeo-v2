@@ -268,3 +268,13 @@ Migrarea 20261225083829_phase6_commercial este în istoricul staging. Politica e
 ### Actualizare Stripe din 25 decembrie 2026
 
 După verificările inițiale, API-ul Frizeo sandbox a confirmat prețurile, plata de 225 lei, scenariul de refuz și adăugarea unui loc. Vezi STRIPE_SETUP_GUIDE.md. Validarea aplicației cu tenant și webhook rămâne deschisă.
+
+## Phase 6A — WhatsApp Business, 25 decembrie 2026
+
+Decizie aprobată pentru staging. Fiecare salon folosește un număr propriu prin Embedded Signup. Fără expeditor central. Pilot exclusiv Demo Barber Salon. Arhitectura și limitele implementării sunt documentate în [WhatsApp](WHATSAPP_ARCHITECTURE.md). Activarea depinde de verificarea fluxului real.
+
+### Reconciliere #155 peste #154
+
+Baza comercială 82a2e10 rămâne independentă. Vercel a raportat succes pentru cele două heads inițiale. Zero subscriptions asociate cu Stripe în staging. API sandbox separat de E2E, vezi STRIPE_SETUP_GUIDE. Nu promova până la Checkout prin aplicație, replay semnat, cote, modificări de locuri, reînnoire, abandon, revenire Free și Connect.
+
+Staging confirmă 20261225083829, 20261225092540 și 20261225172956. Migrarea whatsapp_qa_guards a fost aplicată în staging la versiunea 20261226063537. Fișierul a fost aliniat la versiunea înregistrată fără schimbarea SQL. Testul SQL a trecut cu rollback înainte de grant. Un lot de 20, zero conexiuni și mesaje. Baza curată rămâne de testat. Confirmarea automată este limitată la fluxul public fără plată, fără email și cu SMS dezactivat pentru QA. Nu declara validate live conectarea, notificările, webhookul, contul de review sau Coexistence. Vezi WHATSAPP_TEST_PLAN.
