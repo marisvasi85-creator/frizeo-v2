@@ -33,7 +33,7 @@ export default function WhatsApp({config,version,connected,ready}:{config:string
    }catch{}
   }
   window.addEventListener("message",receive);
-  const timer=setTimeout(()=>{setPending(false);setNote("Autorizarea a expirat.")},180000);
+  const timer=setTimeout(()=>{setPending(false);setNonce("");setNote("Autorizarea a expirat.")},180000);
   return ()=>{clearTimeout(timer);window.removeEventListener("message",receive)};
  },[pending]);
  useEffect(()=>{
@@ -43,7 +43,7 @@ export default function WhatsApp({config,version,connected,ready}:{config:string
  },[pending,code,asset,nonce,request]);
  return <section className="space-y-3 rounded-xl border p-4">
  <h2 className="font-semibold">WhatsApp Business · {connected?"Cont asociat":"Neconectat"}</h2>
- <p>Confirmări, remindere, anulări și reprogramări de pe numărul salonului. Un credit la livrare. Procesare manuală în pilot, doar pentru rezervări Frizeo QA.</p>
+ <p>Confirmări, remindere, anulări și reprogramări de pe numărul salonului. Un credit la livrare. Confirmare automată pentru Frizeo QA fără email, cu SMS oprit și acord explicit. Celelalte teste se trimit manual.</p>
  <p>Ai nevoie de un număr Business eligibil. Meta stabilește dacă poți păstra aplicația prin Coexistence.</p>
  {connected?<><form className="space-y-2" onSubmit={e=>{e.preventDefault();void request("process",Object.fromEntries(new FormData(e.currentTarget)))}}>
  <input required name="id" placeholder="ID programare de test" />

@@ -5,7 +5,6 @@ import {supabaseAdmin as db} from "@/lib/supabase/admin";
 import {normalizeRomanianPhone} from "@/lib/phone/normalizeRomanianPhone";
 import {getCurrentPlan} from "@/lib/billing/getCurrentPlan";
 import {resolveEntitlements,decideEntitlement} from "@/lib/billing/entitlements";
-import {finishCredit} from "@/lib/billing/consumables/ledger";
 import {graph,cloud,pilot,demoTenant,unseal} from "./meta";
 import {dispatch,template,type Kind} from "./core";
 export function recipient(value:string){
@@ -53,7 +52,10 @@ export async function processTestBooking(tenant:string,id:string,kind:Kind){
    if(error)throw Error("claim_failed");
    return data;
   },
-  finish:async(state)=>{await finishCredit(tenant,"whatsapp",key,state);
+  finish:async(state)=>{
+   // The isolated review deployment does not enable the commercial checkout.
+   const result=await db.rpc("frizeo3_credit_finish",{p_tenant:tenant,p_wallet:"whatsapp",p_key:key,p_state:state});
+   if(result.error||!result.data)throw Error("reconcile_required");
    await db.from("wa_pilot_messages").update({state:state==="released"?"failed":"uncertain"}).eq("tenant_id",tenant).eq("operation_key",key).eq("state","reserved");}
  });
  if(!wamid)return false;

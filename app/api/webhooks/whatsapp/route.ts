@@ -1,4 +1,5 @@
-import {pilot,demoTenant} from "@/lib/whatsapp/meta";
+import {acceptsPilotRequest} from "@/lib/whatsapp/pilotOrigin";
+import {pilot,demoTenant,origin} from "@/lib/whatsapp/meta";
 import {webhookFoundationResponse} from "@/lib/integrations/webhooks/foundation";
 import {cloudReceipts} from "@/lib/notifications/transactional/cloud";
 import {recipient} from "@/lib/whatsapp/worker";
@@ -6,12 +7,13 @@ import {supabaseAdmin} from "@/lib/supabase/admin";
 export const dynamic="force-dynamic";
 export function GET(req:Request){
  const q=new URL(req.url).searchParams, token=process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN;
- if(!pilot()||!token||q.get("hub.mode")!=="subscribe"||q.get("hub.verify_token")!==token||!q.get("hub.challenge"))
+ if(!acceptsPilotRequest(req,origin,true)||!token||q.get("hub.mode")!=="subscribe"||q.get("hub.verify_token")!==token||!q.get("hub.challenge"))
    return new Response(null,{status:404});
  return new Response(q.get("hub.challenge"),{headers:{"Content-Type":"text/plain","Cache-Control":"no-store"}});
 }
 export async function POST(req:Request){
  if(!pilot()) return webhookFoundationResponse();
+ if(!acceptsPilotRequest(req,origin,true))return webhookFoundationResponse();
  const raw=Buffer.from(await req.arrayBuffer());
  try{
    const receipts=await cloudReceipts(raw,req.headers.get("x-hub-signature-256")??"",process.env.WHATSAPP_APP_SECRET??"",async(waba,phoneId)=>{

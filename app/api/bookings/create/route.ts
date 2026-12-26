@@ -484,8 +484,9 @@ if (!limit.allowed) {
 
     if (!isDashboardBooking && body.whatsappConsent===true && client_name==="Frizeo QA") {
       try {
-        const {pilot,demoTenant}=await import("@/lib/whatsapp/meta");
-        if(pilot() && data.tenant_id===demoTenant && process.env.WHATSAPP_TEST_PHONE_ID){
+        const {origin,demoTenant}=await import("@/lib/whatsapp/meta");
+        const {acceptsPilotRequest}=await import("@/lib/whatsapp/pilotOrigin");
+        if(acceptsPilotRequest(req,origin) && data.tenant_id===demoTenant && process.env.WHATSAPP_TEST_PHONE_ID){
           const {recipient,processTestBooking}=await import("@/lib/whatsapp/worker");
           const {error:consentError}=await supabase.from("wa_pilot_consent").insert({
             tenant_id:demoTenant,booking_id:data.id,recipient_hash:recipient(client_phone).hash,

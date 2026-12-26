@@ -1,10 +1,11 @@
-import {origin,pilot,demoTenant} from "@/lib/whatsapp/meta";
+import {acceptsPilotRequest} from "@/lib/whatsapp/pilotOrigin";
+import {origin,demoTenant} from "@/lib/whatsapp/meta";
 import {supabaseAdmin as db} from "@/lib/supabase/admin";
 import {recipient} from "@/lib/whatsapp/worker";
 import {enforceRateLimit} from "@/lib/security/rateLimit";
 export async function POST(req:Request){
  const deny=()=>new Response(null,{status:404});
- if(!pilot()||req.headers.get("origin")!==origin)return deny();
+ if(!acceptsPilotRequest(req,origin))return deny();
  try{
   const {id,token,granted}=await req.json();
   if(typeof token!=="string"||!token||typeof id!=="string"||typeof granted!=="boolean")return deny();

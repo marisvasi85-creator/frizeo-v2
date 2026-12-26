@@ -1,12 +1,13 @@
+import {acceptsPilotRequest} from "@/lib/whatsapp/pilotOrigin";
 import {prepareSender} from "@/lib/notifications/transactional/cloud";
 import {requireTenantAccess,isAuthError} from "@/lib/auth/requireTenantAccess";
 import {supabaseAdmin as db} from "@/lib/supabase/admin";
-import {appId,origin,pilot,demoTenant,graph,seal,unseal} from "@/lib/whatsapp/meta";
+import {appId,origin,demoTenant,graph,seal,unseal} from "@/lib/whatsapp/meta";
 import {kinds,template} from "@/lib/whatsapp/core";
 
 export async function POST(req:Request){
  const deny=(status=403)=>Response.json({ok:false},{status});
- if(!pilot()||req.headers.get("origin")!==origin||new URL(req.url).hostname!=="staging.frizeo.ro") return deny();
+ if(!acceptsPilotRequest(req,origin)) return deny();
  const auth=await requireTenantAccess(["owner"]);
  if(isAuthError(auth)) return deny();
  const tenant=auth.tenantId;
