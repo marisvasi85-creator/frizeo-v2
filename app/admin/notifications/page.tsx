@@ -1,5 +1,7 @@
+import ReviewMessage from "./ReviewMessage";
+import {configured} from "@/lib/whatsapp/review";
 import WhatsApp from "./WhatsApp";
-import {pilot,demoTenant} from "@/lib/whatsapp/meta";
+import {pilot,demoTenant,origin} from "@/lib/whatsapp/meta";
 import { getAdminSession } from "@/lib/auth/getAdminSession";
 import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -44,6 +46,9 @@ export default async function NotificationsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Notificări</h1>
+      {demo && configured({origin,token:process.env.WHATSAPP_REVIEW_TOKEN,sender:process.env.WHATSAPP_TEST_PHONE_ID,
+        waba:process.env.WHATSAPP_TEST_WABA_ID,recipient:process.env.WHATSAPP_TEST_ALLOWLIST}) &&
+        <ReviewMessage suffix={process.env.WHATSAPP_TEST_ALLOWLIST!.slice(-4)} />}
       {demo && <WhatsApp config={config} version={version} connected={!!connected} ready={ready} />}
 
       {demo && <p>Credite WhatsApp QA disponibile · {balance?.error?"indisponibil":balance?.data?.available??0}

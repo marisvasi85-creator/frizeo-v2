@@ -1,3 +1,4 @@
+import {reviewMessage} from "@/lib/whatsapp/review";
 import {acceptsPilotRequest} from "@/lib/whatsapp/pilotOrigin";
 import {prepareSender} from "@/lib/notifications/transactional/cloud";
 import {requireTenantAccess,isAuthError} from "@/lib/auth/requireTenantAccess";
@@ -15,6 +16,17 @@ export async function POST(req:Request){
  if(tenant!==demoTenant||!demo) return deny();
  try {
   const {action,code,phone,waba,id,kind,nonce}=await req.json();
+  if(action==="review-send"||action==="review-check"){
+   try{
+    const result=await reviewMessage({origin,token:process.env.WHATSAPP_REVIEW_TOKEN,
+      sender:process.env.WHATSAPP_TEST_PHONE_ID,waba:process.env.WHATSAPP_TEST_WABA_ID,
+      recipient:process.env.WHATSAPP_TEST_ALLOWLIST},action==="review-send",graph,async()=>{
+       const {data,error}=await db.rpc("consume_api_rate_limit",{p_bucket:"wa-review",p_identifier_hash:tenant,p_limit:1,p_window_seconds:86400});
+       return !error&&data===true;
+      });
+    return Response.json({result});
+   }catch(e){return Response.json({result:e instanceof Error&&e.message==="meta_invalid_token"?"expired":"unknown"},{status:502})}
+  }
   const {data:current,error}=await db.from("wa_pilot_connections").select("*").eq("tenant_id",tenant).maybeSingle();
   if(error) return deny(503);
   if(action==="start"&&!current){
