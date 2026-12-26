@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState,useCallback} from "react";
+import {useRef,useEffect,useState,useCallback} from "react";
 import Script from "next/script";
 import {useRouter} from "next/navigation";
 type SDK={init:(x:object)=>void;login:(cb:(x:{authResponse?:{code?:string}})=>void,opts:object)=>void};
@@ -8,9 +8,16 @@ export default function WhatsApp({config,version,connected,ready}:{config:string
  const [sdk,setSdk]=useState<SDK>();
  const [note,setNote]=useState("");
  const [pending,setPending]=useState(false);
+ const [starting,setStarting]=useState(false);
+ const deadline=useRef(0);
+ const active=useRef("");
  const [nonce,setNonce]=useState("");
  const [code,setCode]=useState("");
  const [asset,setAsset]=useState<{phone:string;waba:string}>();
+ const finish=useCallback((message:string)=>{
+  active.current="";
+  setPending(false);setNonce("");setCode("");setAsset(undefined);setNote(message);
+ },[]);
  const request=useCallback(async (action:string,extra={})=>{
   try{
    const res=await fetch("/api/whatsapp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...extra})});
@@ -21,23 +28,28 @@ export default function WhatsApp({config,version,connected,ready}:{config:string
   }catch{setNote("Operațiunea a eșuat. Verifică activele, accesul Meta și configurația de staging.")}
  },[router]);
  useEffect(()=>{
+  if(!nonce)return;
+  const timer=setTimeout(()=>finish("Sesiunea a expirat. Închide fereastra Meta anterioară și reia conectarea."),Math.max(0,deadline.current-Date.now()));
+  return ()=>clearTimeout(timer);
+ },[nonce,finish]);
+ useEffect(()=>{
   if(!pending)return;
   function receive(e:MessageEvent){
-   if(!["https://www.facebook.com","https://web.facebook.com"].includes(e.origin))return;
+   if(!active.current||Date.now()>=deadline.current||!["https://www.facebook.com","https://web.facebook.com"].includes(e.origin))return;
    try{
     const msg=typeof e.data==="string"?JSON.parse(e.data):e.data;
     if(msg.type!=="WA_EMBEDDED_SIGNUP")return;
     if(msg.event==="FINISH"||msg.event==="FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING"){
       setAsset({phone:msg.data.phone_number_id,waba:msg.data.waba_id});
-    }else if(["CANCEL","ERROR"].includes(msg.event)){setPending(false);setNote("Conectare întreruptă.")}
+    }else if(["CANCEL","ERROR"].includes(msg.event)){finish("Conectare întreruptă. Poți relua conectarea.")}
    }catch{}
   }
   window.addEventListener("message",receive);
-  const timer=setTimeout(()=>{setPending(false);setNonce("");setNote("Autorizarea a expirat.")},180000);
-  return ()=>{clearTimeout(timer);window.removeEventListener("message",receive)};
- },[pending]);
+  return ()=>window.removeEventListener("message",receive);
+ },[pending,finish]);
  useEffect(()=>{
-  if(!pending||!code||!asset)return;
+  if(!pending||!code||!asset||active.current!==nonce||Date.now()>=deadline.current)return;
+  active.current="";
   setPending(false);setNonce("");setCode("");setAsset(undefined);
   void request("connect",{code,nonce,...asset});
  },[pending,code,asset,nonce,request]);
@@ -54,17 +66,27 @@ export default function WhatsApp({config,version,connected,ready}:{config:string
  const fb=(window as Window & {FB?:SDK}).FB;
  fb?.init({appId:"2739556096489113",version,xfbml:false,cookie:false});setSdk(fb);
  }}/>}
- <button type="button" disabled={!sdk||pending} className="rounded-lg border px-4 py-2 disabled:opacity-50" onClick={()=>{
+ <button type="button" disabled={!sdk||pending||starting} className="rounded-lg border px-4 py-2 disabled:opacity-50" onClick={()=>{
  if(!nonce){
+  setStarting(true);deadline.current=Date.now()+180000;
   void fetch("/api/whatsapp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start"})}).then(r=>r.json()).then(d=>{
-   if(!d.nonce)throw Error();
-   setNonce(d.nonce);setNote("Continuă în Meta în următoarele 3 minute.");
-  }).catch(()=>setNote("Sesiunea nu a putut fi inițiată."));return;
+   if(!d.nonce||Date.now()>=deadline.current)throw Error();
+   setNonce(d.nonce);setNote("Apasă acum „Continuă în Meta”. Sesiunea durează cel mult 3 minute.");
+  }).catch(()=>setNote("Sesiunea nu a putut fi inițiată.")).finally(()=>setStarting(false));return;
  }
- setPending(true);setAsset(undefined);setCode("");setNote("Așteptăm autorizarea Meta.");
- sdk?.login(r=>{if(r.authResponse?.code)setCode(r.authResponse.code);else{setPending(false);setNote("Autorizare anulată sau refuzată.")}},
- {config_id:config,response_type:"code",override_default_response_type:true,extras:{sessionInfoVersion:"3"}});
- }}>{nonce?"Continuă în Meta":"Conectează WhatsApp Business"}</button>
+ if(!sdk||Date.now()>=deadline.current){finish("Sesiune expirată. Reia conectarea.");return}
+ active.current=nonce;
+ setPending(true);setAsset(undefined);setCode("");
+ setNote("Finalizează autorizarea în fereastra Meta. Dacă nu apare, verifică dacă browserul permite ferestre pop-up pentru acest site.");
+ try{
+  sdk.login(r=>{
+   if(active.current!==nonce||Date.now()>=deadline.current)return;
+   if(r.authResponse?.code){setCode(r.authResponse.code);setNote("Meta a autorizat accesul. Așteptăm datele contului WhatsApp.")}
+   else finish("Autorizare anulată sau refuzată.");
+  },{config_id:config,response_type:"code",override_default_response_type:true,extras:{sessionInfoVersion:"3"}});
+ }catch{finish("SDK-ul Meta nu a putut porni autorizarea. Reîncarcă pagina și încearcă din nou.")}
+ }}>{starting?"Pregătim sesiunea…":nonce?"Continuă în Meta":"Conectează WhatsApp Business"}</button>
+ {pending&&<button type="button" className="ml-2 underline" onClick={()=>finish("Închide fereastra Meta anterioară înainte să reiei conectarea.")}>Anulează autorizarea</button>}
  {!ready&&<p>Configurarea pilotului Meta este incompletă.</p>}</>}
  <p role="status" className="whitespace-pre-line">{note}</p></section>
 }
