@@ -1,3 +1,4 @@
+import Link from "next/link";
 import LegalPageLayout from "@/app/components/LegalPageLayout";
 import { LEGAL_COMPANY } from "@/lib/legal/company";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
@@ -30,7 +31,7 @@ export default function TermsPage() {
   return (
     <LegalPageLayout title="Termeni și condiții" path="/terms">
       <p className="text-sm text-gray-500 mb-8">
-        Ultima actualizare: {c.lastUpdated}
+        Versiune de test actualizată la 26 decembrie 2026
       </p>
 
       <h2>1. Părțile contractului</h2>
@@ -49,10 +50,10 @@ export default function TermsPage() {
         Prin crearea unui cont, accesarea sau utilizarea platformei Frizeo,
         confirmi că ai citit, ai înțeles și accepți prezentii Termeni și
         condiții, precum și{" "}
-        <a href="/privacy">Politica de confidențialitate</a>,{" "}
-        <a href="/google-calendar-data">
+        <Link href="/privacy">Politica de confidențialitate</Link>,{" "}
+        <Link href="/google-calendar-data">
           Politica privind utilizarea datelor Google Calendar
-        </a>{" "}
+        </Link>{" "}
         și celelalte politici publicate pe site.
       </p>
 
@@ -112,12 +113,12 @@ export default function TermsPage() {
       <p>Utilizarea datelor Google este descrisă în:</p>
       <ul>
         <li>
-          <a href="/privacy">Politica de confidențialitate</a>;
+          <Link href="/privacy">Politica de confidențialitate</Link>;
         </li>
         <li>
-          <a href="/google-calendar-data">
+          <Link href="/google-calendar-data">
             Pagina „Utilizarea datelor Google Calendar”
-          </a>
+          </Link>
           .
         </li>
       </ul>
@@ -137,16 +138,43 @@ export default function TermsPage() {
       </p>
       <p>
         Datele folosite și retragerea accesului sunt descrise în{" "}
-        <a href="/privacy">Politica de confidențialitate</a> și pe pagina{" "}
-        <a href="/stergere-date">Ștergerea datelor din integrări</a>.
+        <Link href="/privacy">Politica de confidențialitate</Link> și pe pagina{" "}
+        <Link href="/stergere-date">Ștergerea datelor din integrări</Link>.
         Autorizarea de pe platformă nu înlocuiește consimțământul pentru
         cookie-urile de analiză.
       </p>
       <p>
         Pentru programările clienților, salonul este operator, iar Frizeo este
-        persoană împuternicită. Acordul este publicat la <a href="/dpa">/dpa</a>.
+        persoană împuternicită. Acordul este publicat la <Link href="/dpa">/dpa</Link>.
         Acești termeni nu îl înlocuiesc. Acceptarea lui nu este cerută pentru
         programările saloanelor care nu l-au acceptat.
+      </p>
+
+      <h3>2.3 WhatsApp Business în testare</h3>
+      <p>
+        Pilotul WhatsApp Cloud API este limitat la participanții autorizați.
+        Nu face parte din oferta comercială și nu permite cumpărarea de mesaje.
+        Participarea nu conferă dreptul la un volum lunar de notificări.
+      </p>
+      <p>
+        Doar administratorul autorizat poate conecta prin Embedded Signup un cont
+        WhatsApp Business și un număr pe care salonul are dreptul să le folosească.
+        Salonul răspunde pentru permisiunile acordate, exactitatea numărului și
+        folosirea șabloanelor aprobate. Eligibilitatea, aprobarea și livrarea depind
+        și de Meta. Conectarea nu garantează păstrarea aplicației pe același număr.
+      </p>
+      <p>
+        Salonul poate folosi pilotul numai pentru notificări privind programarea,
+        cu acordul expres al destinatarului și respectarea retragerilor. Sunt interzise
+        marketingul, utilizarea listelor cumpărate și trimiterea către persoane neautorizate.
+        Nu condiționa programarea de acceptarea WhatsApp. Un mesaj întârziat sau
+        nelivrat nu modifică starea programării.
+      </p>
+      <p>
+        Administratorul poate opri notificările, deconecta local contul și revoca
+        accesul separat în Meta. Clientul poate retrage acordul inclusiv prin STOP.
+        Vezi <Link href="/privacy#whatsapp">datele folosite</Link> și{" "}
+        <Link href="/data-deletion">cum soliciți ștergerea</Link>.
       </p>
 
       <h2>3. Cont și eligibilitate</h2>
@@ -167,7 +195,7 @@ export default function TermsPage() {
 
       <h2>4. Planuri și prețuri</h2>
       {phase1Enabled() ? (
-        <p>Oferta disponibilă în acest mediu este descrisă la <a href="/pricing">Prețuri</a>.
+        <p>Acest mediu este destinat testării. Simulările de abonament și plată nu constituie o ofertă comercială.
           Beneficiile contractate ale abonamentelor existente se păstrează conform ofertei acceptate.</p>
       ) : <>
       <p>
@@ -295,8 +323,8 @@ export default function TermsPage() {
 
       <h3>SMS și notificări</h3>
       <p>
-        Toate notificările sunt incluse în planurile care le prevăd. Fără
-        credite. Fără reîncărcări. Fără costuri ascunse.
+        Beneficiile SMS și email sunt cele din oferta acceptată de salon.
+        Unitățile de test nu modifică beneficiile contractate.
       </p>
       <p>
         Pe planurile Pro, Pro+ și în perioada Trial, SMS-ul este destinat
@@ -422,7 +450,7 @@ export default function TermsPage() {
       <p>
         Frizeo utilizează aceste date exclusiv pentru furnizarea serviciilor
         descrise în acești Termeni și în{" "}
-        <a href="/privacy">Politica de confidențialitate</a>.
+        <Link href="/privacy">Politica de confidențialitate</Link>.
       </p>
 
       <h2>8. Limitarea răspunderii</h2>
@@ -479,7 +507,7 @@ export default function TermsPage() {
       </ul>
       <p>
         Datele vor fi tratate conform{" "}
-        <a href="/privacy">Politicii de confidențialitate</a>.
+        <Link href="/privacy">Politicii de confidențialitate</Link>.
       </p>
 
       <h2>11. Modificări</h2>

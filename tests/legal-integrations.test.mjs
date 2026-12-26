@@ -55,7 +55,7 @@ test("legal pages are public and linked without an admin gate", () => {
   const robots = readRepo("app/robots.ts");
   const footer = readRepo("app/components/Footer.tsx");
   const proxy = readRepo("proxy.ts");
-  for (const path of ["/privacy", "/terms", "/cookies", "/stergere-date", "/google-calendar-data", "/dpa"]) {
+  for (const path of ["/privacy", "/data-deletion", "/terms", "/cookies", "/stergere-date", "/google-calendar-data", "/dpa"]) {
     assert.match(sitemap, new RegExp(path.replaceAll("/", "\\/")));
     assert.match(footer, new RegExp(`href="${path}"`));
     assert.doesNotMatch(robots, new RegExp(`"${path}"`));
@@ -70,4 +70,18 @@ test("account deletion does not claim to remove salon integrations", () => {
   assert.equal(dispositionFor("barber_google_accounts"), "DELETE");
   const doc = readRepo("docs/ACCOUNT_DELETION.md");
   assert.match(doc, /Nu deconectăm Meta, TikTok sau Google Business Profile/);
+});
+
+test("WhatsApp pilot legal notices and public deletion instructions", () => {
+  for (const route of ["terms","privacy","data-deletion"]) {
+    const source=readRepo("app/"+route+"/page.tsx");
+    assert.match(source,/WhatsApp/);
+    assert.match(source,/STOP/);
+    assert.doesNotMatch(source,/\b(69|39)\s*(lei|RON)|redirect\(|requireTenantAccess/);
+    if(route!=="data-deletion") assert.match(source,/href="\/data-deletion"/);
+  }
+  const deletion=readRepo("app/data-deletion/page.tsx");
+  assert.match(deletion,/company.privacyEmail/);
+  assert.match(deletion,/No login is required/);
+  assert.match(deletion,/revocă/i);
 });

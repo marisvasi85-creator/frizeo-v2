@@ -1,7 +1,7 @@
 # WHATSAPP CREDITS AND BILLING
 
 Migrarea staging 20261225172956 folosește frizeo3_credit_reserve și frizeo3_credit_finish. Cheia include rezervarea, tipul și slotul. Limită glisantă 24 h. Livrare sau citire decontează o dată, failed eliberează, timeout rămâne incert. Verifică manual operațiunile fără wamid și evenimentele contradictorii înainte de orice reîncercare. Nu deduce costul Meta din sold.
-20261225092540 phase6_pause_whatsapp blochează vânzările și ignoră promo și monthly. Demo are sold zero. Nu dezactiva triggerul. Migrarea 20261225194500 adaugă doar permisiunea restrânsă pentru postgres și protecția STOP. Nu acordă sold. Welcome Pack și Stripe rămân neschimbate. Costuri furnizor, Super Admin și reconcilierea lipsesc.
+20261225092540 phase6_pause_whatsapp blochează vânzările și ignoră promo și monthly. Demo a primit la 26 decembrie un singur lot QA de 20. Nu dezactiva triggerul. Migrarea 20261226063537 adaugă doar permisiunea restrânsă pentru postgres și protecția STOP. Nu acordă sold. Welcome Pack și Stripe rămân neschimbate. Costuri furnizor, Super Admin și reconcilierea lipsesc.
 
 ## Excepția staging
 

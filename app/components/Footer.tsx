@@ -97,6 +97,9 @@ export default function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/data-deletion" className="hover:text-black">Ștergerea datelor personale</Link>
+            </li>
+            <li>
               <Link href="/stergere-date" className="hover:text-black">
                 Ștergerea datelor din integrări
               </Link>
