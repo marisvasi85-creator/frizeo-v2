@@ -21,12 +21,12 @@ export default async function NotificationsPage() {
   const tenantId = session.barber.tenant_id;
 
   const demo = pilot() && tenantId===demoTenant && (await supabaseAdmin.from("tenants").select("id").eq("id",tenantId).eq("slug","demo-barber-salon").maybeSingle()).data;
-  const connected = demo && (await supabaseAdmin.from("wa_pilot_connections").select("phone_id,enabled").eq("tenant_id",tenantId).maybeSingle()).data;
+  const connected = demo && (await supabaseAdmin.from("wa_pilot_connections").select("phone_id,enabled,token_box").eq("tenant_id",tenantId).maybeSingle()).data;
   const balance=demo?(await supabaseAdmin.from("frizeo3_credit_lots").select("available").eq("tenant_id",tenantId).eq("wallet","whatsapp").eq("source_ref","qa:demo:wa:v1").is("voided_at",null).maybeSingle()):null;
   const history=demo?(await supabaseAdmin.from("wa_pilot_messages").select("id,created_at,state").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(10)).data:null;
-  const config = process.env.WHATSAPP_CONFIG_ID ?? "";
+  const config = process.env.WHATSAPP_CONFIG_ID || "1157732910413065";
   const version = process.env.WHATSAPP_GRAPH_VERSION ?? "";
-  const ready = Boolean(config && version && process.env.WHATSAPP_APP_SECRET && process.env.WHATSAPP_TOKEN_KEY && process.env.WHATSAPP_TEST_PHONE_ID && process.env.WHATSAPP_TEST_WABA_ID);
+  const ready = Boolean(config==="1157732910413065" && version && process.env.WHATSAPP_APP_SECRET && process.env.WHATSAPP_TOKEN_KEY && process.env.WHATSAPP_TEST_PHONE_ID && process.env.WHATSAPP_TEST_WABA_ID);
   const [settingsRes, plan] = await Promise.all([
     supabaseAdmin
       .from("notification_settings")
@@ -47,7 +47,7 @@ export default async function NotificationsPage() {
       {demo && <WhatsApp config={config} version={version} connected={!!connected} ready={ready} />}
 
       {demo && <p>Credite WhatsApp QA disponibile · {balance?.error?"indisponibil":balance?.data?.available??0}
-        {connected && <> · Embedded Signup · Phone Number ID {connected.phone_id} · {connected.enabled && process.env.WHATSAPP_SEND_ENABLED==="true"?"Activ":"Oprit"}</>}</p>}
+        {connected && <> · Embedded Signup · Phone Number ID {connected.phone_id} · {!connected.token_box?"Acces revocat. Deconectează local și reconectează.":connected.enabled && process.env.WHATSAPP_SEND_ENABLED==="true"?"Activ":"Oprit"}</>}</p>}
       {history && history.length>0 && <section><h2>Ultimele notificări WhatsApp</h2>{history.map(row=><p key={row.id}>{row.created_at} · {row.state}</p>)}</section>}
       <p className="text-sm text-frz-ink/60">
         {phase1

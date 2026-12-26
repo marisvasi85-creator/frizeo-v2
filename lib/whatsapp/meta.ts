@@ -31,7 +31,10 @@ export async function graph(path:string,token?:string,body?:object){
     method:body?"POST":"GET",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000),
     headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},
     body:body?JSON.stringify(body):undefined});
-  if(!res.ok) throw Error("meta_request_failed");
+  if(!res.ok){
+    const failure=await res.json().catch(()=>null);
+    throw Error(failure?.error?.code===190?"meta_invalid_token":"meta_request_failed");
+  }
   return res.json();
 }
 export function cloud(phoneId:string,token:string):Provider{

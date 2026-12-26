@@ -40,3 +40,10 @@ Surse consultate la 26 decembrie 2026
 - https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=ro (art. 7, 12, 13 și 17)
 
 Înainte de producție verifică rolurile contractuale, garanțiile transferurilor, intervalele concrete și aplicarea ștergerii în istoricul WhatsApp, inclusiv copiile de rezervă. Nu promite ștergere automată prin simpla deconectare.
+
+## Diferența dintre login și cererea din App Review
+
+La verificarea din 26 decembrie 2026, configurația 1157732910413065 afișa numai whatsapp_business_management și whatsapp_business_messaging. Draftul Not submitted le include și pe business_management și public_profile. Operațiile pilotului nu listează portofolii, nu apelează /me și nu citesc date de profil. Prezintă cele două operații WhatsApp din exemplul oficial. Verifică separat dependențele obligatorii afișate la trimitere. Nu fabrica o demonstrație pentru business_management sau public_profile și nu elimina o permisiune impusă de Meta. Colecția generală Embedded Signup menționează business_management pentru lansare, deci nu deduce din configurația pilotului o scutire universală.
+
+- https://developers.facebook.com/docs/whatsapp/solution-providers/app-review/sample-submission
+- https://www.postman.com/meta/whatsapp-business-platform/documentation/du6gzjv/embedded-signup

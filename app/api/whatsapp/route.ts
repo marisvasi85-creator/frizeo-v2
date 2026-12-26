@@ -50,13 +50,14 @@ export async function POST(req:Request){
     const removed=await db.from("wa_pilot_connections").delete().eq("tenant_id",tenant).eq("enabled",false).eq("connected_at",current.connected_at).select("tenant_id").single();
     return removed.error?deny(409):Response.json({ok:true});
   }
+  if(!current.token_box)return deny(409);
   if(action==="process"&&kinds.includes(kind)&&typeof id==="string"){
     const {processTestBooking}=await import("@/lib/whatsapp/worker");
     return await processTestBooking(tenant,id,kind)?Response.json({ok:true}):deny(409);
   }
   if(action==="pause"||action==="enable"){
     if(action==="enable"&&process.env.WHATSAPP_SEND_ENABLED!=="true")return deny();
-    const result=await db.from("wa_pilot_connections").update({enabled:action==="enable"}).eq("tenant_id",tenant);
+    const result=await db.from("wa_pilot_connections").update({enabled:action==="enable"}).eq("tenant_id",tenant).eq("connected_at",current.connected_at).neq("token_box","").select("tenant_id").single();
     return result.error?deny(503):Response.json({ok:true});
   }
   if(action!=="sync")return deny();
