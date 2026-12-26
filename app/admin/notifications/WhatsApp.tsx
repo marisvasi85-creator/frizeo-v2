@@ -3,9 +3,12 @@ import {useRef,useEffect,useState,useCallback} from "react";
 import Script from "next/script";
 import {useRouter} from "next/navigation";
 type SDK={init:(x:object)=>void;login:(cb:(x:{authResponse?:{code?:string}})=>void,opts:object)=>void};
+type MetaWindow=Window & {FB?:SDK;fbAsyncInit?:()=>void};
+let initialized:SDK|undefined;
 export default function WhatsApp({config,version,connected,ready}:{config:string;version:string;connected:boolean;ready:boolean}){
  const router=useRouter();
- const [sdk,setSdk]=useState<SDK>();
+ const [loadScript,setLoadScript]=useState(false);
+ const [sdkReady,setSdkReady]=useState(false);
  const [note,setNote]=useState("");
  const [pending,setPending]=useState(false);
  const [starting,setStarting]=useState(false);
@@ -18,6 +21,33 @@ export default function WhatsApp({config,version,connected,ready}:{config:string
   active.current="";
   setPending(false);setNonce("");setCode("");setAsset(undefined);setNote(message);
  },[]);
+ useEffect(()=>{
+  if(!ready||connected)return;
+  const host=window as MetaWindow;
+  const previous=host.fbAsyncInit;
+  const timeout=setTimeout(()=>setNote("SDK Meta nu a terminat încărcarea. Reîncarcă pagina."),15000);
+  function initialize(){
+   const fb=host.FB;
+   if(!fb?.login||!fb.init)return;
+   clearTimeout(timeout);
+   try{
+    if(initialized!==fb){
+     fb.init({appId:"2739556096489113",version,xfbml:false,cookie:false});
+     initialized=fb;
+    }
+    setSdkReady(true);
+    setNote("");
+   }catch{setNote("Inițializarea SDK Meta a eșuat.")}
+  }
+  // The loader exposes a temporary FB object before the bundle is ready.
+  host.fbAsyncInit=initialize;
+  if(initialized&&host.FB===initialized)initialize();
+  else queueMicrotask(()=>{if(host.fbAsyncInit===initialize)setLoadScript(true)});
+  return ()=>{
+   clearTimeout(timeout);
+   if(host.fbAsyncInit===initialize)host.fbAsyncInit=previous;
+  };
+ },[ready,connected,version]);
  const request=useCallback(async (action:string,extra={})=>{
   try{
    const res=await fetch("/api/whatsapp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...extra})});
@@ -62,11 +92,8 @@ export default function WhatsApp({config,version,connected,ready}:{config:string
  <select name="kind"><option value="confirmation">Confirmare</option><option value="reminder">Reminder</option><option value="cancelled">Anulare</option><option value="rescheduled">Reprogramare</option></select>
  <button type="submit">Trimite mesaj real de test</button></form>
  <button type="button" onClick={()=>request("enable")}>Activează pilotul</button> <button type="button" onClick={()=>request("sync")}>Verifică șabloanele</button> <button type="button" onClick={()=>request("pause")}>Oprește notificările</button> <button type="button" onClick={()=>request("disconnect")}>Deconectează local</button><p>Revocă separat accesul în Meta. Rezolvă livrările în așteptare înainte de deconectare.</p></>:<>
- {ready&&<Script src="https://connect.facebook.net/en_US/sdk.js" onError={()=>setNote("SDK Meta indisponibil.")} onReady={()=>{
- const fb=(window as Window & {FB?:SDK}).FB;
- fb?.init({appId:"2739556096489113",version,xfbml:false,cookie:false});setSdk(fb);
- }}/>}
- <button type="button" disabled={!sdk||pending||starting} className="rounded-lg border px-4 py-2 disabled:opacity-50" onClick={()=>{
+ {ready&&loadScript&&<Script src="https://connect.facebook.net/en_US/sdk.js" onError={()=>setNote("SDK Meta indisponibil.")}/>}
+ <button type="button" disabled={!sdkReady||pending||starting} className="rounded-lg border px-4 py-2 disabled:opacity-50" onClick={()=>{
  if(!nonce){
   setStarting(true);deadline.current=Date.now()+180000;
   void fetch("/api/whatsapp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start"})}).then(r=>r.json()).then(d=>{
@@ -74,7 +101,9 @@ export default function WhatsApp({config,version,connected,ready}:{config:string
    setNonce(d.nonce);setNote("Apasă acum „Continuă în Meta”. Sesiunea durează cel mult 3 minute.");
   }).catch(()=>setNote("Sesiunea nu a putut fi inițiată.")).finally(()=>setStarting(false));return;
  }
- if(!sdk||Date.now()>=deadline.current){finish("Sesiune expirată. Reia conectarea.");return}
+ const sdk=(window as MetaWindow).FB;
+ if(!sdk||sdk!==initialized){finish("SDK Meta s-a schimbat. Reîncarcă pagina.");return}
+ if(Date.now()>=deadline.current){finish("Sesiune expirată. Reia conectarea.");return}
  active.current=nonce;
  setPending(true);setAsset(undefined);setCode("");
  setNote("Finalizează autorizarea în fereastra Meta. Dacă nu apare, verifică dacă browserul permite ferestre pop-up pentru acest site.");
