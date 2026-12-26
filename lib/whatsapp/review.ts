@@ -15,16 +15,18 @@ export async function reviewMessage(s:Settings,send:boolean,graph:Graph,claim:()
  const templates=await graph(s.waba+"/message_templates?name=hello_world&fields=name,status,language",s.token) as
   {data?:Array<{name:string;status:string;language:string}>};
  if(!templates.data?.some(t=>t.name==="hello_world"&&t.language==="en_US"&&t.status==="APPROVED"))return "template";
- type Health={can_send_message?:string;entities?:Array<{entity_type?:string;can_send_message?:string;errors?:Array<{error_code?:number;error_description?:string}>}>};
+ type Health={can_send_message?:string;entities?:Array<{entity_type?:string;can_send_message?:string;errors?:Array<{error_code?:number;error_description?:string;possible_solution?:string}>}>};
  const {health_status:health}=await graph(s.sender+"?fields=health_status",s.token) as {health_status?:Health};
  const entities=health?.entities??[];
  const blocked=entities.filter(e=>e.can_send_message==="BLOCKED");
  const details=entities.filter(e=>e.errors?.length||e.can_send_message==="BLOCKED").map(e=>{
   const entity=["WABA","PHONE_NUMBER","BUSINESS","APP"].includes(e.entity_type??"")?e.entity_type:"Meta";
   const codes=(e.errors??[]).map(x=>x.error_code).filter(Number.isSafeInteger);
-  return [entity,...codes].join(" ");
+  const describe=(text?:string)=>typeof text==="string"?text.replace(/https?:\/\/\S+|[\w+=/-]{26,}|\d{6,}|\S+@\S+/g,"…").slice(0,240):"";
+  const reason=(e.errors??[]).filter(x=>!send&&[138024,141006,138025].includes(x.error_code??0)).flatMap(x=>[describe(x.error_description),describe(x.possible_solution)]).filter(Boolean);
+  return [entity,...codes,...reason].join(" ");
  });
- if(details.length)report(details.join(", "));
+ if(details.length)report(details.join(" · "));
  if(blocked.length||health?.can_send_message==="BLOCKED")return "blocked";
  if(health?.can_send_message!=="AVAILABLE")return "unverified";
  if(!send)return "ready";
