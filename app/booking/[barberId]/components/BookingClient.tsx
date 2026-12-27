@@ -554,8 +554,12 @@ export default function BookingClient({
         <div ref={formRef} className="space-y-3">
           <p className="text-sm text-frz-muted font-medium">4. Datele tale</p>
 
-          {selectedService && (
-            <PublicBookingSelectionSummary service={selectedService} />
+          {selectedService && date && selectedSlot && (
+            <PublicBookingSelectionSummary
+              service={selectedService}
+              date={date}
+              time={selectedSlot}
+            />
           )}
 
           <input
@@ -589,7 +593,7 @@ export default function BookingClient({
           />
 
           <textarea
-            placeholder="Mentiuni (opțional)"
+            placeholder="Mențiuni (opțional)"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}

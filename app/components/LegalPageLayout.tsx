@@ -49,7 +49,7 @@ export default function LegalPageLayout({
           </ol>
         </nav>
         <h1 className="text-3xl font-bold mb-2 text-gray-900">{title}</h1>
-        <div className="prose prose-gray max-w-none prose-headings:font-semibold prose-a:text-blue-600">
+        <div className="legal-copy max-w-none text-gray-800 [&_a]:break-all [&_a]:text-blue-600 [&_a]:underline [&_code]:break-all [&_code]:whitespace-pre-wrap [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-gray-900 [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-gray-900 [&_li]:my-1 [&_p]:mb-3 [&_p]:leading-relaxed [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5">
           {children}
         </div>
       </article>

@@ -32,6 +32,32 @@ export default function MarketingLayout({
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-5 min-w-0 flex-wrap justify-end">
+            <details className="relative md:hidden">
+              <summary className="cursor-pointer list-none rounded-lg border border-[var(--mkt-line)] bg-white px-3 py-2 text-sm text-[var(--mkt-ink)] [&::-webkit-details-marker]:hidden">
+                Meniu
+              </summary>
+              <nav
+                aria-label="Navigare marketing"
+                className="absolute right-0 z-50 mt-2 flex min-w-44 flex-col gap-1 rounded-xl border border-[var(--mkt-line)] bg-white p-2 shadow-lg"
+              >
+                <Link href="/marketing-ai" className="rounded-lg px-3 py-2 text-sm text-[var(--mkt-ink)] hover:bg-[var(--mkt-fog)]">
+                  Marketing AI
+                </Link>
+                <Link href="/faq" className="rounded-lg px-3 py-2 text-sm text-[var(--mkt-ink)] hover:bg-[var(--mkt-fog)]">
+                  FAQ
+                </Link>
+                <Link href="/frizerii" className="rounded-lg px-3 py-2 text-sm text-[var(--mkt-ink)] hover:bg-[var(--mkt-fog)]">
+                  Frizerii
+                </Link>
+                <Link href="/pricing" className="rounded-lg px-3 py-2 text-sm text-[var(--mkt-ink)] hover:bg-[var(--mkt-fog)]">
+                  Prețuri
+                </Link>
+                <Link href="/contact" className="rounded-lg px-3 py-2 text-sm text-[var(--mkt-ink)] hover:bg-[var(--mkt-fog)]">
+                  Contact
+                </Link>
+              </nav>
+            </details>
+
             <Link
               href="/marketing-ai"
               className="text-sm text-[var(--mkt-muted)] hover:text-[var(--mkt-ink)] hidden md:inline transition"

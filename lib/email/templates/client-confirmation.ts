@@ -51,7 +51,7 @@ export function clientConfirmationTemplate({
         <p><strong>Serviciu:</strong> ${serviceName}</p>
         <p><strong>Data:</strong> ${date}</p>
         <p><strong>Ora:</strong> ${time}</p>
-        ${notes ? `<p><strong>Mentiuni:</strong> ${notes}</p>` : ""}
+        ${notes ? `<p><strong>Mențiuni:</strong> ${notes}</p>` : ""}
       </div>
 
       ${locationEmailHtml(location)}

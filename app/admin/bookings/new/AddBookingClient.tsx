@@ -330,7 +330,7 @@ export default function AddBookingClient({
           />
 
           <textarea
-            placeholder="Mentiuni (opțional)"
+            placeholder="Mențiuni (opțional)"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}

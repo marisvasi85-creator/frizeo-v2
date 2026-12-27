@@ -86,6 +86,8 @@ body {
   font-family: var(--font-app-body), Inter, Arial, sans-serif;
   overflow-x: clip;
   max-width: 100%;
+  padding-bottom: var(--cookie-banner-offset, 0px);
+  scroll-padding-bottom: var(--cookie-banner-offset, 0px);
 }
 
 .font-display {
