@@ -7,10 +7,8 @@ Frizeo Messaging 2739556096489113. Business Verification raportată finalizată 
 - public_profile — nu există utilizare de profil sau /me în pilot. Nu cere acces suplimentar.
 Verifică politica de confidențialitate, ștergerea datelor, domeniul și instrucțiunile de acces. Creează acces temporar Owner fără Super Admin numai după izolarea datelor demonstrative. Furnizează credențialele în formularul securizat. Testează din sesiune curată și revocă după review.
 
-## Reviewer copy — use only after successful validation
-Frizeo uses whatsapp_business_management to verify the phone number authorized by the salon owner, subscribe the app to its business account and retrieve transactional template approval statuses.
-Frizeo uses whatsapp_business_messaging to deliver appointment notifications from the salon's own number to customers who explicitly opt in.
-Sign in at https://frizeo-vercel-git-feature-754e05-marisvasi85-creators-projects.vercel.app with the supplied test owner account. Open /admin/notifications. Follow the attached recording using the authorized test assets. Never enter a personal phone number. Use https://frizeo-vercel-git-feature-754e05-marisvasi85-creators-projects.vercel.app/login and https://frizeo-vercel-git-feature-754e05-marisvasi85-creators-projects.vercel.app/booking/salon/demo-barber-salon. Use the supplied test recipient, Frizeo QA as the name and no email. Select the WhatsApp checkbox. Check the latest messages in /admin/notifications. Other event types currently require manual dispatch.
+## Reviewer copy — test assets only
+Use the supplied Demo Barber owner account at https://frizeo-vercel-git-feature-754e05-marisvasi85-creators-projects.vercel.app/login and open /admin/notifications. In WhatsApp Cloud API test, check the test sender and template. Frizeo uses whatsapp_business_management to verify the test phone and approved template. It uses whatsapp_business_messaging to request delivery of hello_world to the pre-verified recipient. The demonstration does not connect a salon number. Never enter a personal phone number. The test is limited to one send per 24 hours. An accepted request is not proof of delivery.
 
 Verifică accesul din afara echipei Vercel. Dacă Deployment Protection blochează testul, acordă acces punctual autorizat. Nu dezactiva protecția globală. Nu trimite aplicația până la validarea contului dedicat, rolului Meta, activelor și livrării.
 
@@ -55,3 +53,9 @@ La verificarea din 26 decembrie 2026, configurația 1157732910413065 afișa numa
 În API Testing al aplicației Frizeo Messaging, pe WABA terminată în 9934 și Phone Number ID terminat în 5780, a fost trimis un singur hello_world en_US către destinatarul autorizat terminat în 2181. Evenimentele messages afișate de Meta au același WAMID mascat …BEMjlBQUEA, același expeditor și același destinatar. Orele afișate au fost 13:22:49 sent, 13:22:50 delivered și 13:23:06 read. Mesajul a fost verificat vizual în WhatsApp Web. Niciun debit din salon.
 
 Aceasta este o probă directă Meta. Nu certifică endpointul semnat Frizeo, Embedded Signup sau expedierea din Demo Barber. Verificarea inițială în Preview a identificat un token temporar expirat. Secretul de review a fost actualizat exclusiv pentru branch-ul pilot. După deployment rulează întâi verificarea fără trimitere. Nu reutiliza tokenul temporar ca soluție permanentă.
+
+### Verificare în Preview după rotația tokenului
+
+Frizeo a identificat numărul de test și template-ul aprobat. health_status a păstrat 141006 la WABA și diagnosticele de apeluri SIP 138024/138025. Aceste coduri nu au împiedicat recepția demonstrată direct în Meta. Numai pentru perechea de test verificată și hello_world, pilotul poate prezenta avertismentul de facturare și cere o încercare explicită, păstrând verificările serverului și limita de o încercare în 24 de ore. Orice blocaj suplimentar, inclusiv 131031, oprește încercarea. Nu modifica SIP sau metoda de plată.
+
+Meta afișează messages v27.0 abonat la callbackul Preview și avertismentul Unpublished. În fereastra verificată nu s-a găsit POST în logurile Preview pentru acest callback sau asociere a WAMID în registrul salonului. Nu atribui evenimentele din API Testing endpointului Frizeo. Următoarea fereastră a pilotului la verificare este 27 decembrie 2026, 16:18:56 Europe/Bucharest. Verificarea disponibilității nu rezervă trimiterea.

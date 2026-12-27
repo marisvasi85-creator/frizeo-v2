@@ -1,6 +1,8 @@
 "use client";
 import {useState} from "react";
 const labels:Record<string,string>={
+ cooldown:"Test sender and template verified. No message sent.",
+ sample_warning:"Test sender and template verified. Meta reports billing warning 141006. Only the free hello_world sample can be attempted. No message sent yet.",
  blocked:"Meta reports a sending restriction. No message sent.",
  unverified:"Meta has not confirmed sending availability. No message sent.",
  ready:"Meta verified the test sender and approved template. No message sent yet.",
@@ -16,7 +18,7 @@ export default function ReviewMessage({suffix}:{suffix:string}){
  const [state,setState]=useState("");
  const [detail,setDetail]=useState("");
  const [busy,setBusy]=useState(false);
- const send=state==="ready";
+ const send=state==="ready"||state==="sample_warning";
  async function run(){
   if(busy)return;
   setBusy(true);setDetail("");

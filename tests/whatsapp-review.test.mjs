@@ -36,3 +36,29 @@ test("blocked and missing health fail before claim, with redacted diagnostic",as
   assert.equal(detail,health_status?"WABA 131031":"");
  }
 });
+
+test("billing diagnostic is advisory only for Meta's verified free sample pair",async()=>{
+ const sample={...s,waba:"4589693697949934",sender:"1561747960345780"};
+ const entity=(entity_type,error_code)=>({entity_type,can_send_message:"BLOCKED",errors:[{error_code}]});
+ const billing=entity("WABA",141006);
+ const known=[billing,entity("PHONE_NUMBER",138024),entity("APP",138025)];
+ const calls=[];
+ function check(config,entities,send=true,claim=assert.fail){
+  return reviewMessage(config,send,async(path,token,body)=>{
+   if(body){calls.push(body);return {messages:[{id:"wamid.example"}]}}
+   if(path.includes("health_status"))return {health_status:{can_send_message:"BLOCKED",entities}};
+   return {data:[{id:config.sender,display_phone_number:"15551587689",name:"hello_world",language:"en_US",status:"APPROVED"}]};
+  },claim);
+ }
+ assert.equal(await check(sample,known,false),"sample_warning");
+ assert.equal(await check(sample,known,true,async()=>false),"limited");
+ for(const bad of [{sender:"10"},{waba:"20"}])assert.equal(await check({...sample,...bad},known),"blocked");
+ for(const other of [entity("WABA",131031),entity("PHONE_NUMBER",141006),entity("APP",999),
+  {entity_type:"BUSINESS",can_send_message:"BLOCKED"},{...billing,can_send_message:"UNKNOWN"}])
+  assert.equal(await check(sample,[...known,other]),"blocked");
+ assert.equal(await check(sample,known.slice(1)),"blocked");
+ assert.equal(calls.length,0);
+ assert.equal(await check(sample,known,true,async()=>true),"accepted");
+ assert.deepEqual(calls,[{messaging_product:"whatsapp",to:s.recipient.slice(1),type:"template",
+  template:{name:"hello_world",language:{code:"en_US"}}}]);
+});

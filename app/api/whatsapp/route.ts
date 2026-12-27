@@ -25,6 +25,21 @@ export async function POST(req:Request){
        const {data,error}=await db.rpc("consume_api_rate_limit",{p_bucket:"wa-review",p_identifier_hash:tenant,p_limit:1,p_window_seconds:86400});
        return !error&&data===true;
       },value=>{detail=value});
+    if(action==="review-check" && (result==="ready"||result==="sample_warning")){
+     // Read only. The atomic claim above remains authoritative when sending.
+     const {data:window,error}=await db.from("api_rate_limits").select("window_started_at,request_count")
+      .eq("bucket","wa-review").eq("identifier_hash",tenant).maybeSingle();
+     if(error)throw error;
+     if(window && window.request_count>0){
+      const next=Date.parse(window.window_started_at)+86400000;
+      if(next>Date.now()){
+       const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Bucharest",dateStyle:"medium",timeStyle:"medium"})
+        .format(new Date(Math.ceil(next/1000)*1000));
+       return Response.json({result:"cooldown",detail:(result==="sample_warning"?"Meta billing warning 141006 for the test account. ":"")+
+        "Next test after "+time+" (Europe/Bucharest). Check again then."},{headers:{"Cache-Control":"no-store"}});
+      }
+     }
+    }
     if(action==="review-send")console.info("wa-review",result,detail);
     return Response.json({result,detail},{headers:{"Cache-Control":"no-store"}});
    }catch(e){return Response.json({result:e instanceof Error&&e.message==="meta_invalid_token"?"expired":"unknown"},{status:502})}
