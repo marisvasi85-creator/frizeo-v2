@@ -1,8 +1,8 @@
 # Frizeo 3.0 — Staging QA and release checklist
 
 **Data:** 27 decembrie 2026  
-**Bază:** `staging` `93ed9ada55ca6ebd0a76b796471985e77e3c3089` (PR 159)  
-**Scop:** separă ce este validat pe git sau pe paginile publice de ce mai cere QA autentificat, catalog sau validare juridică.
+**Bază:** `staging` `b1ab797d460715ffb9d32c40c933177ec7ad3439` (PR 160)  
+**Scop:** separă ce este validat pe staging de ce mai cere catalog, email controlat sau validare juridică. Rezultatele autentificate sunt în `STAGING_AUTHENTICATED_QA_REPORT.md`.
 
 Phase 6 Commercial nu este finalizat. Draftul PR 154 rămâne deschis și nu a fost modificat. WhatsApp rămâne o integrare independentă și nu blochează lansarea celorlalte funcții.
 
@@ -10,15 +10,15 @@ Stările de mai jos descriu codul de pe staging și verificările deja făcute. 
 
 ## Acces de test
 
-Acest pas nu creează utilizatori, nu scrie date în Supabase și nu schimbă Vercel, Supabase sau Stripe.
+QA-ul autentificat din 27 decembrie 2026 a creat saloanele `qa-owner-a-salon` și `qa-owner-b-salon` pe Supabase Staging. Ambele sunt scoase din director. Credențialele nu sunt în git.
 
-### Ce lipsește acum
+### Ce rămâne neverificat
 
-- În acest mediu Cursor Cloud nu există `.env.local`.
-- Lipsesc din proces `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY` și `NEXT_PUBLIC_APP_URL`.
-- Loginul public de pe `https://staging.frizeo.ro/login` există, dar nu există aici un cont de test.
+- Recuperarea parolei: Supabase Auth a respins domeniul rezervat al adreselor QA, iar inboxul nu este controlat.
+- Livrarea emailurilor de programare și de recenzie.
+- Checkout Stripe și plățile client.
 
-### Cum configurează proprietarul accesul
+### Cum se reia accesul
 
 1. Creează în **Supabase Staging** (`fanxxytfuhnakfdzwssd`), nu în Production, două saloane izolate:
    - Salon A: un owner și un frizer invitat, cu serviciu, program și o programare de test.
@@ -70,24 +70,24 @@ Vercel a încheiat deploy-ul commitului `93ed9ada55ca6ebd0a76b796471985e77e3c308
 | Hartă marketplace | Validat pe staging | Datele salonului demo | același test | Repetă numai dacă directorul se schimbă | Fără lat/lng; o recenzie singulară este „1 recenzie a salonului” | Nu | P2 | Cursor |
 | Pagini legale pe mobil | Validat pe staging pentru `/privacy` | Niciuna | același test | Repetă pe `/terms` dacă layout-ul legal se schimbă | URL-ul OAuth este complet, pe mai multe rânduri | Nu | P2 | Cursor |
 
-### Produs autentificat — implementat pe staging, neverificat în browser în acest pas
+### Produs autentificat — verificat în browser pe staging, 27 decembrie 2026
 
 | Funcție | Stare | Dependențe | Teste existente | Test manual | Acceptare | Blocaj lansare | Prioritate | Responsabil |
 |---|---|---|---|---|---|---|---|---|
-| Login și reset parolă | Formulare publice existente | Supabase Auth Staging, redirecturi | `rate-limit` | Login owner, logout, reset fără a schimba parola de producție | Sesiunea intră în `/admin`; resetul rămâne pe staging | Da, până la un login reușit | P0 | Proprietarul proiectului |
-| Onboarding salon | `/admin/onboarding` | Cont owner nou | `signup-dpa-isolation` | Un salon nou de test parcurge onboardingul | Salonul primește tenant propriu pe Free | Da pentru un cont nou; salonul demo poate acoperi restul | P1 | Cursor, după credențiale |
-| Dashboard owner | `/admin/dashboard` | Rol owner | — | Deschide dashboardul Salon A | Vede programările și echipa proprii | Da | P0 | Cursor |
-| Dashboard frizer | Același dashboard, ramură `role === barber` | Invitație acceptată | `barber-booking-access` | Login frizer | Nu vede Abonament, Frizeri sau Salon | Da | P0 | Cursor |
-| Echipă | `/admin/barbers`, `/accept-invite` | Owner | `barber-access-*` | Invită adresa de test și acceptă invitația | Frizerul ajunge în salonul care l-a invitat | Da | P1 | Cursor |
-| Servicii și program | `/admin/services`, `/admin/settings` | Rol cu profil de frizer | `service-delete` | Schimbă un serviciu de test și un interval | Sloturile publice reflectă programul | Da | P1 | Cursor |
-| Programări, anulare, reprogramare | `/admin/bookings` | Serviciu și program | `cancel-releases-slot`, `duplicate-booking-guards` | Creează, reprogramază și anulează o programare de test | Slotul eliberat poate fi reluat; nu se confirmă din greșeală o plată | Da | P0 | Cursor |
-| Recenzii salon și frizer | Pagini admin și publice | `FRIZEO_3_MARKETPLACE` pe staging | `salon-reviews`, `salon-review-*` | O recenzie de test și vizibilitatea ei publică | Recenzia rămâne la salonul corect | P1 | Cursor |
-| Notificări și preferințe | `/admin/notifications`, owner only | Email staging, `CRON_SECRET` dacă se testează trimiterea | `booking-notification-outbox` | Schimbă o preferință și confirmă că frizerul nu are pagina | Setarea se salvează pentru salonul curent | P1 | Proprietarul proiectului pentru inbox; Cursor pentru UI |
+| Login și reset parolă | Login și logout PASS. Reset BLOCKED | Supabase Auth Staging, inbox controlat | `rate-limit` | Reluat numai cu un inbox QA acceptat de Auth | Sesiunea intră în `/admin`; resetul rămâne pe staging | Da, până la un reset încheiat | P0 | Proprietarul proiectului |
+| Onboarding salon | PASS pe staging | Cont owner nou | `signup-dpa-isolation` | Repetă numai dacă signup-ul se schimbă | Salonul primește tenant propriu pe Free | Nu, pentru fluxul deja parcurs | P1 | Cursor |
+| Dashboard owner | PASS pe staging | Rol owner | — | Repetă dacă dashboardul se schimbă | Vede programările și echipa proprii | Nu | P0 | Cursor |
+| Dashboard frizer | PASS pe staging | Invitație acceptată | `barber-booking-access` | Repetă dacă rolurile se schimbă | Nu vede paginile de owner; rutele directe redirecționează | Nu | P0 | Cursor |
+| Echipă | PASS pe staging | Owner | `barber-access-*` | Inboxul invitației nu a fost citit | Frizerul ajunge în salonul care l-a invitat | Nu pentru activare; emailul rămâne neverificat | P1 | Cursor |
+| Servicii și program | PASS pentru paginile implicite | Rol cu profil de frizer | `service-delete` | O modificare de interval nu a fost retestată separat după salvarea programului implicit | Sloturile publice reflectă programul | Nu pentru deschiderea paginilor | P1 | Cursor |
+| Programări, anulare, reprogramare | PASS pe staging | Serviciu și program | `cancel-releases-slot`, `duplicate-booking-guards`, `booking-edit-mobile`, `booking-list-mobile` | Defectele mobile sunt remediate pe preview-ul PR-ului de QA | Slotul eliberat poate fi reluat; duplicatul este respins | Nu pentru fluxul de bază | P0 | Cursor |
+| Recenzii salon și frizer | PASS pentru o recenzie de salon | Vizită încheiată | `salon-reviews`, `salon-review-*` | Emailul de solicitare nu a fost verificat | Recenzia rămâne la salonul corect | Nu pentru salvarea din link | P1 | Cursor |
+| Notificări și preferințe | PASS pentru salvarea preferinței | Email staging | `booking-notification-outbox` | Trimiterea reală nu a fost verificată | Setarea se salvează pentru salonul curent | Nu pentru UI | P1 | Proprietarul proiectului pentru inbox; Cursor pentru UI |
 | Abonamente și consumabile | Phase 1–2 pe staging | Stripe Test Mode | `frizeo3-entitlements`, `frizeo3-consumables` | Deschide Abonament și Solduri fără checkout live | Free/Pro/Pro+ afișate; Business rămâne marcat provizoriu | P0 pentru concordanța prețurilor publice | Proprietarul proiectului |
 | Marketing AI | `/admin/marketing-ai` | Phase 4, cheie AI, credite | `marketing-ai` | Deschide pagina; nu genera conținut plătit fără sold de test | Pagina cere entitlementul salonului curent | P1 | Codex pentru Phase 6; Cursor pentru smoke |
 | Frizeo Email | `/api/email/sso`, platform admin | `PLATFORM_ADMIN_EMAILS` | teste de email pentru programări, nu pentru produsul intern | Loginul de platformă deschide email.frizeo.ro numai dacă domeniul de staging este configurat | Un salon obișnuit nu primește accesul de platformă | Nu blochează bookingul | P2 | Proprietarul proiectului |
 | Plăți și avansuri | Phase 5, Stripe Test Mode | `FRIZEO_3_CONNECT_PAYMENTS=true` și chei de test | `tests/sql/frizeo3-connect-deposits.sql` | Card de test pe un serviciu cu avans, apoi anulare | Programarea se confirmă doar după plata verificată | Da pentru lansarea cu avans; nu pentru lansarea fără plăți client | P0 condiționat | Proprietarul proiectului |
-| Izolare și permisiuni | RLS și `requireTenantAccess` | Două saloane | teste de izolare pe cod și SQL | Owner B nu vede programările, serviciile sau recenziile Salonului A | Niciun rând din celălalt tenant | Da | P0 | Cursor |
+| Izolare și permisiuni | PASS pe staging, sesiuni normale | Două saloane | teste de izolare pe cod și SQL | Owner B nu a văzut programările Salonului A; RLS a întors doar tenantul sesiunii | Niciun rând din celălalt tenant | Nu pentru programări | P0 | Cursor |
 
 ### Lansare publică — încă deschise
 
@@ -102,8 +102,8 @@ Vercel a încheiat deploy-ul commitului `93ed9ada55ca6ebd0a76b796471985e77e3c308
 
 ## Ordinea următoare
 
-1. Deploy-ul Vercel pentru `93ed9ad` și smoke-ul public pe `https://staging.frizeo.ro` sunt confirmate.
-2. Proprietarul configurează credențialele de test în afara git.
-3. Cursor rulează smoke-ul autentificat pe Salon A și verificarea de izolare cu Salon B.
+1. Smoke-ul public și QA-ul autentificat din 27 decembrie 2026 sunt înregistrate.
+2. Resetul de parolă și inboxul de email rămân de închis cu un cont pe care Auth și emailul de staging le acceptă.
+3. PR-ul de QA autentificat rămâne deschis până la review. Nu se face merge în acest pas.
 4. Codex continuă PR 154 fără a-l amesteca cu acest checklist.
 5. Proprietarul validează catalogul și textele juridice înainte de orice lansare Production.
