@@ -9,7 +9,7 @@ Do not edit another agent's open branch.
 
 | Task | Branch | PR | Agent | Blocker / next |
 |---|---|---|---|---|
-| Workspace setup for Cursor and Codex | `cursor/frizeo-3-workspace-collab-fd3a` | this PR, against `staging` | Cursor | Review the PR. No merge or deploy. |
+| Workspace setup for Cursor and Codex | `cursor/frizeo-3-workspace-collab-fd3a` | 156, base `staging` | Cursor | Review the PR. No merge or deploy. |
 | Phase 6 commercial | `codex/phase6-commercial` `82a2e10` | draft 154, base `staging` | Codex | Draft. PR body reports Checkout blocked on Preview because Stripe test vars are limited to staging. Independent re-check **unverified**. |
 | WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` `d9c455c` | draft 155, base `codex/phase6-commercial` | Codex | Depends on 154. Real Meta signup, WABA, template, send, webhook **not demonstrated** in the PR body. |
 | TikTok brand mark | `cursor/tiktok-brand-mark-7518` `1dd9194` | 140, base `staging` | Cursor | User review. GitHub `mergeable_state=clean`. Runtime on current staging **unverified**. Recorded PR base is still `b20d3b4`. |
