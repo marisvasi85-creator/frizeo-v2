@@ -1,0 +1,79 @@
+# Frizeo — project context
+
+Short session file. Do not treat this as a full audit. Detail lives in the linked docs.
+Last git check: 27 Dec 2026, from `origin/staging` `a44767544f1bd812ed9a245ca2dbd0f3bb67cc52`.
+Items not re-checked on live deploys, databases, or dashboards are marked **unverified**.
+
+## Purpose
+
+Frizeo is a multi-tenant booking product for salons. Frizeo 3.0 moves the salon (`tenant_id`) toward unlimited free booking, entitlements, separate consumable balances, marketplace identity, premium tools, and later client payments.
+
+`main` is Production code. `staging` is the integration laboratory. Work stays off Production unless the user later approves that step.
+
+## Stack
+
+Demonstrated from `package.json` and the staging tree:
+
+- Next.js 16 App Router, React 19, TypeScript, Tailwind CSS
+- Supabase: PostgreSQL, Auth, Storage, `@supabase/ssr`
+- Stripe for subscriptions; Connect deposits exist on staging as a separate module
+- Email via Nodemailer/Resend; Google Calendar; SMS; Sentry; OpenAI/Gemini; QR
+
+Repo layout: `app/`, `lib/`, `supabase/migrations/`, `tests/`, `docs/`.
+
+## Architecture
+
+Demonstrated from the 12 Dec 2026 audit of `main` `89b1344` and later staging files:
+
+- The salon/tenant is the billing and data boundary.
+- Tenant-scoped rows use `tenant_id`, RLS, and server checks (`getAdminSession()`, `requireTenantAccess()`).
+- Privileged writes go through Next.js route handlers and `service_role` on the server.
+- Entitlements decide access; ledgers/quotas decide consumption.
+- Stripe Billing, consumable top-ups, and Stripe Connect client payments stay separate.
+
+The 12 Dec audit describes the pre-Phase-3 barber model. Staging later added marketplace identity files. Re-read those modules before changing them.
+
+## Environments
+
+| Environment | Git tip checked 27 Dec 2026 | Runtime |
+|---|---|---|
+| Production code | `origin/main` `89b134488dd420d6c805d80ba40ea48da88a9748` | Deploy SHA **unverified** |
+| Staging code | `origin/staging` `a44767544f1bd812ed9a245ca2dbd0f3bb67cc52` (PR 153, 20 Dec 2026) | Whether staging.frizeo.ro serves this SHA is **unverified** |
+| Databases | Staging and Production use separate Supabase projects, per project decisions | Applied migrations, RLS, backups **unverified** this session |
+| Stripe | Staging Frizeo 3.0 work is Test Mode | Live products, webhooks, keys **unverified**; do not change Live |
+
+`main` and `staging` have diverged (16 commits on main not in staging, 80 on staging not in main, at this check). Do not merge them wholesale.
+
+Public URLs named in repo docs: `https://www.frizeo.ro`, `https://staging.frizeo.ro`. Setup names: `.env.example`, `docs/SETUP_COMPLET.md`, `docs/BETA.md`.
+
+## Implemented modules on staging git
+
+Presence of code and migration files on `a447675`. Applied-on-database and live QA are **unverified** here unless a later task checks them.
+
+- Core booking, hold, notifications, billing, account deletion, Google Calendar, salon/barber reviews
+- Frizeo 2.0 integration foundation for Meta, TikTok, Google Business (protected project)
+- Frizeo 3.0 Phase 1 entitlements, Phase 2 consumables, Phase 3 marketplace, Phase 4 premium suite, Phase 5 Connect deposits — merge commits and migration files `20261219*` / `20261220*` are on staging
+- WhatsApp on staging git is still a foundation; Phase 6 commercial and WhatsApp pilot live on open draft PRs, not on `staging`
+
+`docs/marketplace/IMPLEMENTATION_STATUS.md` is dated 20 Dec 2026 and still contains an older Phase 1 matrix in section 6. Prefer the phase sections at the top of that file, then re-verify.
+
+## Current stage
+
+- Staging git includes Frizeo 3.0 through Phase 5.
+- Phase 6 is open as draft PRs 154 and 155. Do not edit those branches.
+- TikTok review PRs 140, 141, 142 remain open. Do not edit those branches.
+- This workspace-setup change does not alter application behavior.
+
+## Read next
+
+Start with `CURRENT_TASKS.md`. Open a detailed doc only when the task needs it.
+
+- Rules: `AGENTS.md`
+- Product direction: `docs/marketplace/MASTER_PLAN.md`
+- Decisions: `docs/marketplace/DECISIONS_LOG.md`
+- Roadmap: `docs/marketplace/IMPLEMENTATION_ROADMAP.md`
+- Status: `docs/marketplace/IMPLEMENTATION_STATUS.md`
+- Existing product audit: `docs/marketplace/FRIZEO_CURRENT_STATE_AUDIT.md`
+- Pricing/credits audit: `docs/marketplace/FRIZEO_PRICING_AND_CREDITS_AUDIT.md`
+- Payments: `docs/marketplace/PAYMENTS_AND_DEPOSITS.md`, `docs/marketplace/STRIPE_CONNECT.md`
+- Integrations: `docs/FRIZEO_V2_INTEGRATION_FOUNDATION.md` and the Meta/TikTok/Google docs under `docs/`
