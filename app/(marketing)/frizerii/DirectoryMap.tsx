@@ -104,8 +104,8 @@ export default function DirectoryMap({ salons }: { salons: MapSalon[] }) {
   if (withCoords.length === 0) {
     return (
       <p className="text-sm text-gray-500">
-        Niciun salon din listă nu are coordonate pe hartă încă. Completează
-        lat/lng în locația salonului.
+        Harta nu este disponibilă pentru saloanele din această listă. Deschide
+        pagina salonului pentru adresă și programare.
       </p>
     );
   }

@@ -69,7 +69,7 @@ export default async function MarketplaceDirectory({ search }: { search: SearchP
           <li key={salon.id} className="space-y-2 rounded-2xl border border-frz-line bg-frz-card p-4">
             <Link href={publicSalonPath(salon.slug)} className="text-xl font-semibold hover:underline">{salon.name}</Link>
             <p className="text-sm text-frz-muted">{salon.location_city}{salon.location_address_line && ` · ${salon.location_address_line}`}</p>
-            {salon.review_average != null && <p className="text-sm text-amber-700">★ {salon.review_average.toFixed(1)} · {salon.review_count} recenzii ale salonului</p>}
+            {salon.review_average != null && <p className="text-sm text-amber-700">★ {salon.review_average.toFixed(1)} · {salon.review_count} {salon.review_count === 1 ? "recenzie a salonului" : "recenzii ale salonului"}</p>}
             {salon.description && <p className="line-clamp-2 text-sm">{salon.description}</p>}
             <ul className="flex flex-wrap gap-2">
               {salon.team.map((barber) => (

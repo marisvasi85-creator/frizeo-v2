@@ -1,7 +1,8 @@
 # Frizeo 3.0 — Public Release Readiness
 
 **Data auditului:** 27 decembrie 2026  
-**Bază git:** `staging` `d57e7164ddd79729bb09729102b04b70781674d2` (după merge PR 156 și PR 157)  
+**Bază git a auditului:** `staging` `d57e7164ddd79729bb09729102b04b70781674d2` (după merge PR 156 și PR 157)  
+**Remediere:** branch `cursor/public-release-remediation-3b88`, după merge PR 158. Propunerile comerciale sunt în `COMMERCIAL_COPY_AFTER_PHASE6.md`.  
 **Runtime verificat:** [https://staging.frizeo.ro](https://staging.frizeo.ro)  
 **Producție comparată, doar citire:** [https://www.frizeo.ro](https://www.frizeo.ro)  
 **Phase 6 consultat exclusiv read-only:** draft PR 154, branch `codex/phase6-commercial` `82a2e10`
@@ -273,6 +274,18 @@ Acestea nu sunt opinii juridice. Trebuie confirmate de un jurist înainte de pub
 11. Dreptul de retragere / rambursare pentru abonamentul SaaS, separat de rambursarea avansului de programare.
 12. Recenziile publice și textele demo, dacă sunt folosite în materiale de lansare.
 
+## Starea remedierilor independente de Phase 6
+
+Aceste puncte sunt tratate pe PR 159, branch `cursor/public-release-remediation-3b88`. Verificarea de browser s-a făcut pe preview-ul Vercel al branch-ului, desktop 1280×800 și mobil 390×844. PR-ul nu este integrat în staging.
+
+- P1-4 navigare mobilă: meniu cu Marketing AI, FAQ, Frizerii, Prețuri și Contact. După navigare, meniul se închide.
+- P1-5 banner cookies: consimțământul rămâne; pagina rezervă înălțimea bannerului, iar zona goală din jurul lui nu mai blochează clickurile. CTA-urile de jos devin accesibile după derulare.
+- P1-6 mesaj hartă: text pentru vizitator, fără `lat/lng` și fără `Admin → Salon`. Cardul cu o singură recenzie afișează „1 recenzie a salonului”.
+- P2-1 rezumat programare: serviciu, dată și oră înainte de confirmare; eticheta `Mențiuni`.
+- P2-3 pagini legale: URL-urile și codurile se rup pe mobil; titlurile de secțiune au stil propriu.
+
+Rămân deschise, pentru că depind de catalog, de Phase 6 sau de validare juridică: P0-1, P0-2, P0-3, P0-4, P1-1, P1-2, P1-3, P1-7. Vezi `COMMERCIAL_COPY_AFTER_PHASE6.md`. `lib/google/syncBookingEvent.ts` păstrează „Mentiuni” pentru că fișierul este deja modificat în PR 154.
+
 ## Ordinea recomandată de implementare
 
 1. Îngheață oferta de lansare: D-001 / D-004 / D-006, sau o decizie nouă dacă Phase 6 intră în același release. Nu amesteca 79/199 cu 69/39.
@@ -280,8 +293,8 @@ Acestea nu sunt opinii juridice. Trebuie confirmate de un jurist înainte de pub
 3. Actualizează termenii, confidențialitatea și cookies după textul juridic. Păstrează legacy separat.
 4. Decide poarta plăților client: rămân oprite în producție, sau se publică politica de anulare/avans/rambursare. Fără politică, fără activare.
 5. Scoate Business de pe pagina publică sau aprobă-l.
-6. Repară mobilul, bannerul de cookies și mesajul hărții.
-7. Reverifică staging pe aceleași URL-uri, desktop și mobil, apoi abia după aceea planifică release-ul spre producție.
+6. Repară mobilul, bannerul de cookies și mesajul hărții. Aceste reparații sunt pe PR 159 și au fost verificate pe preview, nu încă pe staging.
+7. După integrarea PR 159, reverifică staging pe aceleași URL-uri, desktop și mobil, apoi abia după aceea planifică release-ul spre producție.
 8. Evaluarea vizuală a marketplace-ului, cu saloane reale, după lansare.
 
 ## În afara acestui audit
