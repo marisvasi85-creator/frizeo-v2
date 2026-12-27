@@ -3,16 +3,15 @@ do $$
 declare t uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); s uuid:=gen_random_uuid();
 a uuid; req uuid:=gen_random_uuid(); result text;
 begin
- select t0.id,u.user_id,br.id,sv.id into strict t,a,b,s from public.tenant_users u
- join auth.users au on au.id=u.user_id join public.tenants t0 on t0.id=u.tenant_id
- join public.barbers br on br.tenant_id=t0.id join public.barber_services sv on sv.barber_id=br.id
- where u.role='owner' and au.email_confirmed_at is not null and t0.online_booking_enabled
- and length(regexp_replace(t0.phone,'[^0-9]','','g'))>=9 and br.active and sv.active and sv.deleted_at is null
- and exists(select from public.barber_weekly_schedule w where w.barber_id=br.id and w.is_working)
- and not exists(select from public.phase6_promotions m where m.tenant_id=t0.id)
- and not exists(select from public.frizeo3_demo_grants d where d.tenant_id=t0.id)
- and not exists(select from public.bookings bk where bk.tenant_id=t0.id and bk.created_via='public' and bk.status='completed')
- limit 1;
+ a:=gen_random_uuid();
+ insert into auth.users(id,email,email_confirmed_at,created_at,updated_at,raw_user_meta_data,raw_app_meta_data)
+ values (a,a||'@example.test',now(),now(),now(),'{}','{}');
+ insert into public.tenants(id,name,slug,phone,online_booking_enabled) values(t,'QA Welcome','qa-'||t,'0700000111',true);
+ insert into public.tenant_users(tenant_id,user_id,role) values(t,a,'owner');
+ insert into public.barbers(id,tenant_id,user_id,display_name,slug,active) values(b,t,a,'QA','qa-'||b,true);
+ insert into public.barber_services(id,tenant_id,barber_id,name,active) values(s,t,b,'QA',true);
+ insert into public.barber_weekly_schedule(tenant_id,barber_id,day_of_week,is_working,work_start,work_end)
+ values(t,b,1,true,'09:00','17:00');
  update public.phase6_policy set enabled=true,budget_bani=1000,cost_bani=10,beneficiaries=10 where id;
  result:=public.phase6_promotion(t,a,req,'welcome');
  if result<>'visit_required' then raise exception 'pre-visit %',result; end if;
@@ -23,7 +22,13 @@ begin
  if public.phase6_promotion(t,a,gen_random_uuid(),'welcome')<>'claimed' then raise exception 'double';end if;
  if exists(select from public.frizeo3_demo_grants where tenant_id=t) then raise exception 'early_demo';end if;
  if (select count(*) from public.frizeo3_credit_lots where tenant_id=t and expires_at=now()+interval '90 days')<>4 then raise exception 'wallet';end if;
+ if (select jsonb_object_agg(wallet::text,available) from public.frizeo3_credit_lots
+     where tenant_id=t and source='promo' and source_ref=req::text)
+     is distinct from '{"sms":10,"marketing_ai":10,"assistant":5,"email":50}'::jsonb then raise exception 'grant amounts'; end if;
+ if exists(select from public.frizeo3_credit_lots where tenant_id=t and wallet='whatsapp' and expires_at=now()+interval '90 days') then raise exception 'unexpected whatsapp'; end if;
  result:=public.phase6_promotion(t,a,gen_random_uuid(),'reports'); if result<>'ok' or
     not exists(select from public.frizeo3_demo_grants where tenant_id=t and expires_at=now()+interval '7 days') then raise exception 'demo'; end if;
+ if public.phase6_promotion(t,a,gen_random_uuid(),'reports')<>'duplicate' then raise exception 'demo replay'; end if;
 end $$;
+select 'pass' as phase6_welcome;
 rollback;

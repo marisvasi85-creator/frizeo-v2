@@ -37,3 +37,15 @@ export function monthlyWindow(line: Stripe.InvoiceLineItem, subscriptionId: stri
   }
   return { priceId, start, end };
 }
+
+// A paid proration is not proof of the recurring base for this period.
+export function coversProPeriod(invoice: Stripe.Invoice, subscription: string, customer: string,
+  base: string, start: number, end: number) {
+  return isPaidMonthlyInvoice(invoice) && invoice.currency === "ron" &&
+    objectId(invoice.customer) === customer &&
+    objectId(invoice.parent?.subscription_details?.subscription) === subscription &&
+    invoice.lines.data.some(line => {
+      const window = monthlyWindow(line, subscription);
+      return window?.priceId === base && window.start === start && window.end === end && line.quantity === 1;
+    });
+}

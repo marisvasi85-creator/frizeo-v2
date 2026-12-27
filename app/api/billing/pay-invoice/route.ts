@@ -1,3 +1,5 @@
+import { requireBillingSandbox } from "@/lib/billing/seatBilling";
+import { isStaging } from "@/lib/app/environment";
 import { NextResponse } from "next/server";
 import { getCurrentRole } from "@/lib/auth/getCurrentRole";
 import {
@@ -24,7 +26,7 @@ export async function POST() {
 
     const { data: subscription, error } = await supabaseAdmin
       .from("subscriptions")
-      .select("stripe_subscription_id, status")
+      .select("stripe_subscription_id, stripe_customer_id, status")
       .eq("tenant_id", tenant.tenant_id)
       .single();
 
@@ -35,10 +37,14 @@ export async function POST() {
       );
     }
 
+    if (isStaging()) await requireBillingSandbox();
     const stripeSub = await retrieveActiveStripeSubscription(
       subscription.stripe_subscription_id
     );
 
+    if (isStaging() && stripeSub && (stripeSub.livemode ||
+        stripeSub.customer !== subscription.stripe_customer_id || stripeSub.metadata.tenant_id !== tenant.tenant_id))
+      return NextResponse.json({error:"Abonament neverificat."},{status:403});
     if (!stripeSub || stripeSub.status !== "past_due") {
       return NextResponse.json(
         { error: "Nu există o plată restantă." },

@@ -3,7 +3,7 @@ import { getStripe } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getBarberLimitState } from "@/lib/limits/checkBarberLimit";
 import { subscriptionItems, commercial } from "./commercial";
-import { purchasedSeats, validPrice } from "./seatPolicy";
+import { matchesBillingCustomer, purchasedSeats, validPrice } from "./seatPolicy";
 import { phase1Enabled } from "./phase1";
 import { stripeTestConfigured } from "./consumables/config";
 import { resolveStripeCustomer } from "./stripeCheckout";
@@ -37,14 +37,24 @@ export async function seatCheckout(tenantId:string, name:string, email:string, p
   const items = subscriptionItems(team.activeCount,seats,base,extra);
   const lock = crypto.randomUUID();
   const now = Date.now();
-  const lease = await supabaseAdmin.from("subscriptions").update({checkout_lock:lock,
+  // Check before replacing an expired lease. A paid Checkout may still be awaiting its webhook.
+  if (local.data.checkout_lock && local.data.stripe_customer_id) {
+    const prior = await stripe.subscriptions.list({
+      customer: local.data.stripe_customer_id, status: "all", limit: 100,
+    });
+    if (prior.has_more || prior.data.some(s => !["canceled","incomplete_expired"].includes(s.status)))
+      throw Error("Abonamentul existent necesită reconciliere.");
+  }
+  const claim = supabaseAdmin.from("subscriptions").update({checkout_lock:lock,
     checkout_until:new Date(now+35*60000).toISOString()}).eq("tenant_id",tenantId)
-    .is("stripe_subscription_id",null).or("checkout_until.is.null,checkout_until.lt."+new Date(now).toISOString())
-    .select("tenant_id").maybeSingle();
+    .is("stripe_subscription_id",null).or("checkout_until.is.null,checkout_until.lt."+new Date(now).toISOString());
+  const lease = await (local.data.checkout_lock
+    ? claim.eq("checkout_lock",local.data.checkout_lock)
+    : claim.is("checkout_lock",null)).select("tenant_id").maybeSingle();
   if (!lease.data || lease.error) throw Error("Există deja o plată în curs sau accesul este indisponibil.");
   const { customerId } = await resolveStripeCustomer({customerId:local.data.stripe_customer_id,email,name,tenantId});
   const owner=await stripe.customers.retrieve(customerId);
-  if (owner.deleted || owner.livemode || owner.metadata.tenant_id!==tenantId) throw Error("customer_mismatch");
+  if (!matchesBillingCustomer(owner, tenantId)) throw Error("customer_mismatch");
   const existing = await stripe.subscriptions.list({customer:customerId,status:"all",limit:100});
   if (existing.has_more || existing.data.some(s=>!["canceled","incomplete_expired"].includes(s.status)))
     throw Error("Abonamentul existent necesită reconciliere.");
