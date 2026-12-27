@@ -47,3 +47,11 @@ La verificarea din 26 decembrie 2026, configurația 1157732910413065 afișa numa
 
 - https://developers.facebook.com/docs/whatsapp/solution-providers/app-review/sample-submission
 - https://www.postman.com/meta/whatsapp-business-platform/documentation/du6gzjv/embedded-signup
+
+## Retest după Meta Direct Support · 27 decembrie 2026
+
+În cazul 30919239154331185, conform răspunsului transmis de administrator, Meta a confirmat verificarea business, portofoliul și contul de test active, telefonul conectat și eliminarea restricției interne 131031. Meta consideră că 141006 ar putea avea aceeași cauză. Pentru hello_world către un destinatar verificat de pe numărul de test nu se cere card. Acest lucru nu stabilește condițiile comerciale ulterioare.
+
+În API Testing al aplicației Frizeo Messaging, pe WABA terminată în 9934 și Phone Number ID terminat în 5780, a fost trimis un singur hello_world en_US către destinatarul autorizat terminat în 2181. Evenimentele messages afișate de Meta au același WAMID mascat …BEMjlBQUEA, același expeditor și același destinatar. Orele afișate au fost 13:22:49 sent, 13:22:50 delivered și 13:23:06 read. Mesajul a fost verificat vizual în WhatsApp Web. Niciun debit din salon.
+
+Aceasta este o probă directă Meta. Nu certifică endpointul semnat Frizeo, Embedded Signup sau expedierea din Demo Barber. Verificarea inițială în Preview a identificat un token temporar expirat. Secretul de review a fost actualizat exclusiv pentru branch-ul pilot. După deployment rulează întâi verificarea fără trimitere. Nu reutiliza tokenul temporar ca soluție permanentă.
