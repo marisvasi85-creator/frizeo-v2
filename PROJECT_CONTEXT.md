@@ -38,7 +38,7 @@ The 12 Dec audit describes the pre-Phase-3 barber model. Staging later added mar
 | Environment | Git tip checked 27 Dec 2026 | Runtime |
 |---|---|---|
 | Production code | `origin/main` `89b134488dd420d6c805d80ba40ea48da88a9748` | Deploy SHA **unverified** |
-| Staging code | `origin/staging` `93ed9ada55ca6ebd0a76b796471985e77e3c3089` (PR 159, 27 Dec 2026) | Runtime SHA after this merge is **unverified** until the Vercel deploy is confirmed. |
+| Staging code | `origin/staging` `93ed9ada55ca6ebd0a76b796471985e77e3c3089` (PR 159, 27 Dec 2026) | Vercel reported the deploy complete. Staging served the remediated public pages in the 27 Dec smoke test. The served git SHA was not read from a Vercel deployment record beyond that status. |
 | Databases | Staging and Production use separate Supabase projects, per project decisions | Applied migrations, RLS, backups **unverified** this session |
 | Stripe | Staging Frizeo 3.0 work is Test Mode | Live products, webhooks, keys **unverified**; do not change Live |
 
@@ -67,7 +67,7 @@ Presence of code and migration files on `d57e716`. Applied-on-database and live 
 - PR 158 added `PUBLIC_RELEASE_READINESS.md`.
 - PR 159 merged the public UI fixes that do not depend on Phase 6.
 - Public copy updates that depend on Phase 6 are proposed in `COMMERCIAL_COPY_AFTER_PHASE6.md` and are not published.
-- Staging QA status and the test-access steps are in `STAGING_QA_AND_RELEASE_CHECKLIST.md`. Authenticated flows remain unverified until the owner provides staging test credentials.
+- Staging QA status and the test-access steps are in `STAGING_QA_AND_RELEASE_CHECKLIST.md`. The public remediations were smoke-tested on staging. Authenticated flows remain unverified until the owner provides staging test credentials.
 
 ## Read next
 

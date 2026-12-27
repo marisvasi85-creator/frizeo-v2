@@ -21,7 +21,7 @@ Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) were 
 
 ## Recently finished on staging git
 
-- PR 159 / `cursor/public-release-remediation-3b88`: public UI fixes independent of Phase 6 (`93ed9ad`, 27 Dec 2026). Staging runtime after this merge is recorded in the QA task once the Vercel deploy is confirmed.
+- PR 159 / `cursor/public-release-remediation-3b88`: public UI fixes independent of Phase 6 (`93ed9ad`, 27 Dec 2026). Vercel deploy completed and `https://staging.frizeo.ro` served the remediated public pages in the smoke test.
 - PR 158 / `cursor/public-release-readiness-3b88`: public release readiness audit (`4d7b081`, 27 Dec 2026). Docs only.
 - PR 157 / `cursor/staging-safe-sync-a6a6`: salon-review menu placement (`d57e716`, 27 Dec 2026).
 - PR 156 / `cursor/frizeo-3-workspace-collab-fd3a`: Cursor and Codex workspace docs (`85c1261`, 27 Dec 2026).
@@ -37,7 +37,7 @@ Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) were 
 
 ## Next steps
 
-1. Confirm the staging deploy for `93ed9ad` and run the public smoke test in `STAGING_QA_AND_RELEASE_CHECKLIST.md`.
+1. Public smoke on staging is done for the PR 159 fixes.
 2. The project owner configures staging test credentials outside git. Authenticated QA stays blocked until then.
 3. P0 copy, legal texts, and payment policy stay blocked on catalog approval and legal review. See `COMMERCIAL_COPY_AFTER_PHASE6.md`.
 4. Leave PRs 154 and 155 on their own branches. Phase 6 is not complete. Do not publish 69/39 or WhatsApp packs from the draft.

@@ -58,15 +58,17 @@ Fluxul reutilizabil, după ce secretele există: login pe `https://staging.frize
 
 Prioritățile folosesc scala auditului public: P0 blochează lansarea publică, P1 blochează un flux important, P2 este o verificare de regresie, P3 nu blochează.
 
-### Remedieri publice — validate pe preview, de reverificat pe staging după deploy
+### Remedieri publice — validate pe staging după deploy-ul `93ed9ad`
+
+Vercel a încheiat deploy-ul commitului `93ed9ada55ca6ebd0a76b796471985e77e3c3089` pe 27 decembrie 2026, 10:25, ora României. `https://staging.frizeo.ro/frizerii` servește textul nou al hărții. Smoke-ul din browser, pe 390 px și 1280 px, a confirmat meniul mobil, bannerul de cookies, rezumatul programării, textul hărții și ruperea URL-urilor din `/privacy`. Programarea nu a fost trimisă.
 
 | Funcție | Stare | Dependențe | Teste existente | Test manual | Acceptare | Blocaj lansare | Prioritate | Responsabil |
 |---|---|---|---|---|---|---|---|---|
-| Meniu mobil marketing | Implementat în PR 159 | Niciuna | `public-release-remediation` | Deschide Meniu pe 390 px, intră pe Frizerii, meniul se închide | Linkurile publice sunt accesibile și meniul nu rămâne peste pagină | Nu, după confirmarea pe staging | P1 | Cursor |
-| Banner cookies | Implementat; consimțământul rămâne | `localStorage` | același test | CTA-ul de jos este accesibil după derulare; Accept și Doar esențiale rămân | Nu acoperă butoanele după derulare și nu încarcă pixeli fără accept | Nu | P1 | Cursor |
-| Rezumat programare | Dată și oră în rezumat; eticheta Mențiuni | Slot public | același test | Alege serviciu, dată și oră pe profilul demo, fără confirmare | Rezumatul arată serviciul, data și ora | Nu | P2 | Cursor |
-| Hartă marketplace | Text pentru vizitator | Datele salonului demo | același test | `/frizerii` nu arată lat/lng sau Admin | O recenzie singulară este „1 recenzie a salonului” | Nu | P2 | Cursor |
-| Pagini legale pe mobil | URL-urile se rup, titlurile au stil | Niciuna | același test | `/privacy` pe 390 px | URL-ul OAuth este complet, pe mai multe rânduri | Nu | P2 | Cursor |
+| Meniu mobil marketing | Validat pe staging | Niciuna | `public-release-remediation` | Repetă numai dacă header-ul se schimbă | Linkurile publice sunt accesibile și meniul se închide după navigare | Nu | P1 | Cursor |
+| Banner cookies | Validat pe staging; consimțământul rămâne | `localStorage` | același test | Repetă numai dacă bannerul se schimbă | După derulare, CTA-ul rămâne accesibil; Accept și Doar esențiale rămân | Nu | P1 | Cursor |
+| Rezumat programare | Validat pe staging, fără trimiterea programării | Slot public | același test | Repetă numai dacă formularul public se schimbă | Rezumatul arată serviciul, data și ora; eticheta este Mențiuni | Nu | P2 | Cursor |
+| Hartă marketplace | Validat pe staging | Datele salonului demo | același test | Repetă numai dacă directorul se schimbă | Fără lat/lng; o recenzie singulară este „1 recenzie a salonului” | Nu | P2 | Cursor |
+| Pagini legale pe mobil | Validat pe staging pentru `/privacy` | Niciuna | același test | Repetă pe `/terms` dacă layout-ul legal se schimbă | URL-ul OAuth este complet, pe mai multe rânduri | Nu | P2 | Cursor |
 
 ### Produs autentificat — implementat pe staging, neverificat în browser în acest pas
 
@@ -100,7 +102,7 @@ Prioritățile folosesc scala auditului public: P0 blochează lansarea publică,
 
 ## Ordinea următoare
 
-1. Confirmă deploy-ul Vercel pentru `93ed9ad` și smoke testul public pe `https://staging.frizeo.ro`.
+1. Deploy-ul Vercel pentru `93ed9ad` și smoke-ul public pe `https://staging.frizeo.ro` sunt confirmate.
 2. Proprietarul configurează credențialele de test în afara git.
 3. Cursor rulează smoke-ul autentificat pe Salon A și verificarea de izolare cu Salon B.
 4. Codex continuă PR 154 fără a-l amesteca cu acest checklist.
