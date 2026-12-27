@@ -1,7 +1,7 @@
 # Frizeo — project context
 
 Short session file. Do not treat this as a full audit. Detail lives in the linked docs.
-Last git check: 27 Dec 2026, from `origin/staging` `4d7b081be2d9255b07c00dd3926b9cdeaef48d59`.
+Last git check: 27 Dec 2026, from `origin/staging` `93ed9ada55ca6ebd0a76b796471985e77e3c3089`.
 Items not re-checked on live deploys, databases, or dashboards are marked **unverified**.
 
 ## Purpose
@@ -38,7 +38,7 @@ The 12 Dec audit describes the pre-Phase-3 barber model. Staging later added mar
 | Environment | Git tip checked 27 Dec 2026 | Runtime |
 |---|---|---|
 | Production code | `origin/main` `89b134488dd420d6c805d80ba40ea48da88a9748` | Deploy SHA **unverified** |
-| Staging code | `origin/staging` `4d7b081be2d9255b07c00dd3926b9cdeaef48d59` (PR 158, 27 Dec 2026) | Runtime SHA after this merge is **unverified** in this remediation task. |
+| Staging code | `origin/staging` `93ed9ada55ca6ebd0a76b796471985e77e3c3089` (PR 159, 27 Dec 2026) | Vercel reported the deploy complete. Staging served the remediated public pages in the 27 Dec smoke test. The served git SHA was not read from a Vercel deployment record beyond that status. |
 | Databases | Staging and Production use separate Supabase projects, per project decisions | Applied migrations, RLS, backups **unverified** this session |
 | Stripe | Staging Frizeo 3.0 work is Test Mode | Live products, webhooks, keys **unverified**; do not change Live |
 
@@ -65,7 +65,9 @@ Presence of code and migration files on `d57e716`. Applied-on-database and live 
 - Staging git includes PR 156 workspace docs and PR 157 salon-review menu placement.
 - Public Frizeo 3.0 pages on staging still mix the new pricing catalog with legacy marketing and legal copy. See `PUBLIC_RELEASE_READINESS.md`.
 - PR 158 added `PUBLIC_RELEASE_READINESS.md`.
-- Public copy updates that depend on Phase 6 are proposed in `COMMERCIAL_COPY_AFTER_PHASE6.md` and are not published by the remediation branch.
+- PR 159 merged the public UI fixes that do not depend on Phase 6.
+- Public copy updates that depend on Phase 6 are proposed in `COMMERCIAL_COPY_AFTER_PHASE6.md` and are not published.
+- Staging QA status and the test-access steps are in `STAGING_QA_AND_RELEASE_CHECKLIST.md`. The public remediations were smoke-tested on staging. Authenticated flows remain unverified until the owner provides staging test credentials.
 
 ## Read next
 
@@ -78,6 +80,7 @@ Start with `CURRENT_TASKS.md`. Open a detailed doc only when the task needs it.
 - Status: `docs/marketplace/IMPLEMENTATION_STATUS.md`
 - Public launch audit: `PUBLIC_RELEASE_READINESS.md`
 - Commercial copy after Phase 6: `COMMERCIAL_COPY_AFTER_PHASE6.md`
+- Staging QA and release: `STAGING_QA_AND_RELEASE_CHECKLIST.md`
 - Existing product audit: `docs/marketplace/FRIZEO_CURRENT_STATE_AUDIT.md`
 - Pricing/credits audit: `docs/marketplace/FRIZEO_PRICING_AND_CREDITS_AUDIT.md`
 - Payments: `docs/marketplace/PAYMENTS_AND_DEPOSITS.md`, `docs/marketplace/STRIPE_CONNECT.md`
