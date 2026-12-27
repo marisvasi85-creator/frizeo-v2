@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import AdminPageHeader from "@/app/admin/components/AdminPageHeader";
+import { canViewSalonReviews } from "@/app/admin/components/adminNav";
 import { getAdminSession } from "@/lib/auth/getAdminSession";
-import { canManageSalonReviews } from "@/lib/reviews/moderation";
 import { DEFAULT_REVIEW_SETTINGS } from "@/lib/reviews/invitePolicy";
 import { listSalonReviewsForAdmin } from "@/lib/reviews/salonReviews";
 import {
@@ -20,7 +20,7 @@ export default async function SalonReviewsPage() {
     redirect("/login");
   }
 
-  if (!canManageSalonReviews(session.role)) {
+  if (!canViewSalonReviews(session.role)) {
     redirect("/admin/dashboard");
   }
 

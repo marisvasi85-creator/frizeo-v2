@@ -190,18 +190,59 @@ test("confirmarea primită înainte rămâne valabilă după încheierea program
 
 test("meniul Recenzii salon este pentru owner și manager, separat de testimonialele Frizeo", () => {
   const owner = buildAdminNavItems({ role: "owner", actsAsBarber: false });
-  const manager = buildAdminNavItems({ role: "manager", actsAsBarber: false });
-  const barber = buildAdminNavItems({ role: "barber", actsAsBarber: true });
+  const manager = buildAdminNavItems({
+    role: "manager",
+    actsAsBarber: false,
+    platformTestimonialsEnabled: true,
+  });
+  const barber = buildAdminNavItems({
+    role: "barber",
+    actsAsBarber: true,
+    platformTestimonialsEnabled: true,
+  });
+  const creator = buildAdminNavItems({
+    role: "owner",
+    actsAsBarber: true,
+    assistantEnabled: true,
+    platformAssistantEnabled: true,
+    platformTestimonialsEnabled: true,
+    frizeoEmailEnabled: true,
+    accountDeletionsEnabled: true,
+    accountingEnabled: true,
+    billingRefundsEnabled: true,
+    platformReviewReportsEnabled: true,
+    integrationLabEnabled: true,
+    marketplaceEnabled: true,
+  });
 
   assert.equal(owner.some((item) => item.href === "/admin/reviews"), true);
   assert.equal(manager.some((item) => item.href === "/admin/reviews"), true);
+  assert.equal(manager.some((item) => item.href === "/admin/testimonials"), false);
   assert.equal(barber.some((item) => item.href === "/admin/reviews"), false);
+  assert.equal(barber.some((item) => item.href === "/admin/testimonials"), false);
   assert.equal(
     owner.some((item) => item.href === "/admin/testimonials"),
     false,
   );
 
+  const salonReviews = creator.findIndex((item) => item.href === "/admin/reviews");
+  const testimonials = creator.findIndex(
+    (item) => item.href === "/admin/testimonials",
+  );
+  const reports = creator.findIndex((item) => item.href === "/admin/review-reports");
+  assert.equal(creator[salonReviews]?.label, "Recenzii salon");
+  assert.equal(creator[testimonials]?.label, "Recenzii");
+  assert.equal(creator[reports]?.label, "Raportări recenzii");
+  assert.equal(testimonials, salonReviews + 1);
+  assert.equal(reports, testimonials + 1);
+  assert.equal(
+    creator.some((item) => item.href === "/admin/settings/integrations"),
+    true,
+  );
+
   const page = readRepo("app/admin/reviews/page.tsx");
+  assert.match(page, /canViewSalonReviews\(session\.role\)/);
+  assert.match(page, /listSalonReviewsForAdmin\(\s*session\.tenantId/);
   assert.match(page, /session\.tenantId/);
   assert.doesNotMatch(page, /searchParams/);
   assert.doesNotMatch(page, /marketing-testimonials/);
@@ -310,17 +351,21 @@ test("doar owner și manager răspund sau raportează, iar ascunderea cere o rap
   assert.match(publicView, /owner_reply/);
 });
 
-test("meniul mobil de owner ține Recenzii salon în lista care se poate derula", () => {
+test("meniul mobil păstrează Recenzii salon lângă Recenzii și se poate derula", () => {
   const more = buildMobileMoreItems({
     role: "owner",
     actsAsBarber: true,
     assistantEnabled: true,
+    platformTestimonialsEnabled: true,
+    platformReviewReportsEnabled: true,
   });
   const labels = more.map((item) => item.label);
+  const salon = labels.indexOf("Recenzii salon");
 
-  assert.ok(labels.indexOf("Recenzii salon") >= 0);
-  assert.ok(labels.indexOf("Recenzii salon") < labels.indexOf("Acces clienți"));
-  assert.equal(labels.includes("Recenzii"), false);
+  assert.ok(salon >= 0);
+  assert.equal(labels[salon + 1], "Recenzii");
+  assert.equal(labels[salon + 2], "Raportări recenzii");
+  assert.equal(labels.includes("Recenzii"), true);
 
   const mobile = readRepo("app/admin/components/MobileNav.tsx");
   assert.match(mobile, /max-h-\[85vh\]/);

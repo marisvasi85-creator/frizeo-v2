@@ -1,3 +1,5 @@
+import { canManageSalonReviews } from "@/lib/reviews/moderation";
+
 /** Shared admin navigation — owner admin vs owner+barber vs invited barber. */
 
 export type AdminNavItem = {
@@ -14,7 +16,6 @@ type PremiumNavOptions = { premiumSuiteEnabled?: boolean; premiumCostsEnabled?: 
 export const OWNER_ADMIN_ITEMS: AdminNavItem[] = [
   { href: "/admin/dashboard", label: "Dashboard", icon: "🏠" },
   { href: "/admin/bookings", label: "Programări", icon: "📋" },
-  { href: "/admin/reviews", label: "Recenzii salon", icon: "⭐" },
   { href: "/admin/client-access", label: "Acces clienți", icon: "🔐" },
   { href: "/admin/reports", label: "Rapoarte", icon: "📊" },
   { href: "/admin/notifications", label: "Notificări", icon: "🔔" },
@@ -26,6 +27,7 @@ export const OWNER_ADMIN_ITEMS: AdminNavItem[] = [
   { href: "/admin/marketing-ai", label: "Marketing AI", icon: "✨" },
   { href: "/admin/assistant", label: "Assistant", icon: "🤖" },
   { href: "/admin/platform-assistant", label: "Growth AI", icon: "🛠️" },
+  { href: "/admin/reviews", label: "Recenzii salon", icon: "⭐" },
   { href: "/admin/testimonials", label: "Recenzii", icon: "⭐" },
   { href: "/admin/review-reports", label: "Raportări recenzii", icon: "🚩" },
   { href: "/api/email/sso", label: "Frizeo Email", icon: "📧" },
@@ -76,6 +78,11 @@ export const INVITED_BARBER_ITEMS: AdminNavItem[] = [
   { href: "/admin/assistant", label: "Assistant", icon: "🤖" },
   { href: "/admin/account", label: "Cont", icon: "🛡️" },
 ];
+
+/** Client reviews of this salon. Creators see them only as owner or manager. */
+export function canViewSalonReviews(role: string | null): boolean {
+  return canManageSalonReviews(role);
+}
 
 export function buildAdminNavItems(options: PremiumNavOptions & {
   role: string | null;
@@ -150,7 +157,7 @@ export function buildAdminNavItems(options: PremiumNavOptions & {
       return platformReviewReportsEnabled;
     }
     if (item.href === "/admin/reviews") {
-      return role === "owner" || role === "manager";
+      return canViewSalonReviews(role);
     }
     if (item.href === "/api/email/sso") return frizeoEmailEnabled;
     if (item.href === "/admin/account-deletions") return accountDeletionsEnabled;
