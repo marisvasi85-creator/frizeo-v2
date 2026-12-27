@@ -1,7 +1,7 @@
 # Frizeo — project context
 
 Short session file. Do not treat this as a full audit. Detail lives in the linked docs.
-Last git check: 27 Dec 2026, from `origin/staging` `a44767544f1bd812ed9a245ca2dbd0f3bb67cc52`.
+Last git check: 27 Dec 2026, from `origin/staging` `d57e7164ddd79729bb09729102b04b70781674d2`.
 Items not re-checked on live deploys, databases, or dashboards are marked **unverified**.
 
 ## Purpose
@@ -38,7 +38,7 @@ The 12 Dec audit describes the pre-Phase-3 barber model. Staging later added mar
 | Environment | Git tip checked 27 Dec 2026 | Runtime |
 |---|---|---|
 | Production code | `origin/main` `89b134488dd420d6c805d80ba40ea48da88a9748` | Deploy SHA **unverified** |
-| Staging code | `origin/staging` `a44767544f1bd812ed9a245ca2dbd0f3bb67cc52` (PR 153, 20 Dec 2026) | Whether staging.frizeo.ro serves this SHA is **unverified** |
+| Staging code | `origin/staging` `d57e7164ddd79729bb09729102b04b70781674d2` (PR 157, 27 Dec 2026) | Vercel reported success for this SHA. `staging.frizeo.ro` matched the homepage and pricing ETags of that deployment. |
 | Databases | Staging and Production use separate Supabase projects, per project decisions | Applied migrations, RLS, backups **unverified** this session |
 | Stripe | Staging Frizeo 3.0 work is Test Mode | Live products, webhooks, keys **unverified**; do not change Live |
 
@@ -48,7 +48,7 @@ Public URLs named in repo docs: `https://www.frizeo.ro`, `https://staging.frizeo
 
 ## Implemented modules on staging git
 
-Presence of code and migration files on `a447675`. Applied-on-database and live QA are **unverified** here unless a later task checks them.
+Presence of code and migration files on `d57e716`. Applied-on-database and live QA are **unverified** here unless a later task checks them. The 27 Dec public-page audit is in `PUBLIC_RELEASE_READINESS.md`.
 
 - Core booking, hold, notifications, billing, account deletion, Google Calendar, salon/barber reviews
 - Frizeo 2.0 integration foundation for Meta, TikTok, Google Business (protected project)
@@ -62,7 +62,9 @@ Presence of code and migration files on `a447675`. Applied-on-database and live 
 - Staging git includes Frizeo 3.0 through Phase 5.
 - Phase 6 is open as draft PRs 154 and 155. Do not edit those branches.
 - TikTok review PRs 140, 141, 142 remain open. Do not edit those branches.
-- This workspace-setup change does not alter application behavior.
+- Staging git includes PR 156 workspace docs and PR 157 salon-review menu placement.
+- Public Frizeo 3.0 pages on staging still mix the new pricing catalog with legacy marketing and legal copy. See `PUBLIC_RELEASE_READINESS.md`.
+- This audit branch does not alter application behavior.
 
 ## Read next
 
@@ -73,6 +75,7 @@ Start with `CURRENT_TASKS.md`. Open a detailed doc only when the task needs it.
 - Decisions: `docs/marketplace/DECISIONS_LOG.md`
 - Roadmap: `docs/marketplace/IMPLEMENTATION_ROADMAP.md`
 - Status: `docs/marketplace/IMPLEMENTATION_STATUS.md`
+- Public launch audit: `PUBLIC_RELEASE_READINESS.md`
 - Existing product audit: `docs/marketplace/FRIZEO_CURRENT_STATE_AUDIT.md`
 - Pricing/credits audit: `docs/marketplace/FRIZEO_PRICING_AND_CREDITS_AUDIT.md`
 - Payments: `docs/marketplace/PAYMENTS_AND_DEPOSITS.md`, `docs/marketplace/STRIPE_CONNECT.md`
