@@ -1,18 +1,41 @@
 # Frizeo — Ghid pentru agenți și contributori
 
-## Surse interne oficiale
+Acest fișier este sursa comună de reguli pentru Cursor și Codex. Nu copiați documentația lungă în reguli permanente.
 
-Pentru orice lucrare Frizeo 3.0, citiți înainte de implementare:
+## Start de sesiune
 
-1. `docs/marketplace/MASTER_PLAN.md` — direcția de produs și arhitectura;
-2. `docs/marketplace/DECISIONS_LOG.md` — ce este aprobat, propus sau deschis;
-3. `docs/marketplace/IMPLEMENTATION_STATUS.md` — starea demonstrată și blocajele;
-4. `docs/marketplace/IMPLEMENTATION_ROADMAP.md` — ordinea de implementare și gates;
-5. `docs/marketplace/FRIZEO_CURRENT_STATE_AUDIT.md` — arhitectura și produsul existent;
-6. `docs/marketplace/FRIZEO_PRICING_AND_CREDITS_AUDIT.md` — billing, costuri și credits;
-7. documentele Payments & Deposits numai pentru modulul Stripe Connect ulterior.
+1. Citiți `PROJECT_CONTEXT.md` și `CURRENT_TASKS.md`.
+2. Confirmați branch-ul, `git status` și PR-ul task-ului.
+3. Deschideți numai documentul detaliat de care task-ul are nevoie.
 
-`DECISIONS_LOG.md` are prioritate pentru statutul comercial. O propunere sau recomandare nu este cerință aprobată.
+Surse detaliate, când task-ul le cere:
+
+- `docs/marketplace/MASTER_PLAN.md` — direcția de produs și arhitectura;
+- `docs/marketplace/DECISIONS_LOG.md` — ce este aprobat, propus sau deschis;
+- `docs/marketplace/IMPLEMENTATION_STATUS.md` — starea demonstrată și blocajele;
+- `docs/marketplace/IMPLEMENTATION_ROADMAP.md` — ordinea de implementare și gates;
+- `docs/marketplace/FRIZEO_CURRENT_STATE_AUDIT.md` — arhitectura și produsul existent;
+- `docs/marketplace/FRIZEO_PRICING_AND_CREDITS_AUDIT.md` — billing, costuri și credits;
+- documentele Payments & Deposits numai pentru modulul Stripe Connect.
+
+`DECISIONS_LOG.md` are prioritate pentru statutul comercial. O propunere sau recomandare nu este cerință aprobată. Nu încărcați toate documentele la fiecare conversație.
+
+## Tokeni și context
+
+- Citiți numai fișierele relevante task-ului curent.
+- Reutilizați implementările, migrările și documentele existente.
+- Rulați teste țintite; nu săriți verificările cerute de risc sau de task.
+- Nu porniți subagenți paraleli fără un motiv concret.
+- Rapoartele rămân scurte: ce s-a schimbat, ce s-a verificat, ce a rămas neverificat.
+
+## Cursor și Codex
+
+- GitHub este sursa de adevăr.
+- Fiecare task independent folosește un branch distinct. Nu editați branch-ul deschis al altui agent.
+- La final, actualizați `CURRENT_TASKS.md`.
+- Actualizați `docs/marketplace/DECISIONS_LOG.md` numai pentru o decizie nouă.
+- Fără merge automat. Prezentați PR-ul și așteptați.
+- Nu modificați Production, Production Supabase sau Stripe Live fără aprobare explicită.
 
 ## Reguli Frizeo 3.0
 
@@ -104,4 +127,5 @@ Documentație oficială:
 - rulați numai verificările proporționale riscului și scope-ului;
 - verificați că nicio valoare secretă nu apare în diff;
 - documentați ce este demonstrat, ce este presupus și ce necesită dashboard/runtime;
-- raportați explicit dacă production, Stripe Live sau baza de date au rămas neschimbate.
+- raportați explicit dacă production, Stripe Live sau baza de date au rămas neschimbate;
+- actualizați `CURRENT_TASKS.md` cu branch, PR, blocaje și următorul pas.

@@ -1,0 +1,58 @@
+# Cursor context ignore. Keep source, migrations, tests, and docs visible.
+# .gitignore already covers many of these paths for git; this file keeps them
+# out of Cursor indexing and chat context.
+
+# dependencies
+node_modules/
+.pnp
+.pnp.*
+.yarn/cache
+.yarn/unplugged
+.yarn/install-state.gz
+
+# Next.js / build
+.next/
+out/
+build/
+dist/
+.turbo/
+.swc/
+
+# test artifacts
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+
+# caches and generated types
+.cache/
+.eslintcache
+*.tsbuildinfo
+next-env.d.ts
+
+# logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# local env and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+credentials.json
+service-account*.json
+
+# hosting / tooling leftovers
+.vercel/
+.sentryclirc
+
+# OS
+.DS_Store
+Thumbs.db
