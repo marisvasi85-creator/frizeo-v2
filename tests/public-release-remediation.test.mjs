@@ -31,11 +31,14 @@ test("cookie banner reserves space and keeps the consent actions", () => {
 
 test("marketing header exposes the public links on small screens", () => {
   const layout = read("app/(marketing)/layout.tsx");
-  assert.match(layout, /aria-label="Navigare marketing"/);
-  assert.match(layout, /href="\/pricing"/);
+  const menu = read("app/(marketing)/MarketingMobileNav.tsx");
+  assert.match(layout, /MarketingMobileNav/);
+  assert.match(menu, /aria-label="Navigare marketing"/);
+  assert.match(menu, /href: "\/pricing"/);
+  assert.match(menu, /detailsRef.current.open = false/);
+  assert.match(menu, /Meniu/);
   assert.match(layout, /href="\/frizerii"/);
   assert.match(layout, /href="\/faq"/);
-  assert.match(layout, /Meniu/);
 });
 
 test("marketplace empty map copy stays visitor-facing", () => {
@@ -44,7 +47,8 @@ test("marketplace empty map copy stays visitor-facing", () => {
   const directory = read("app/(marketing)/frizerii/MarketplaceDirectory.tsx");
   assert.doesNotMatch(map, /lat\/lng/);
   assert.doesNotMatch(city, /lat\/lng|Admin → Salon/);
-  assert.match(directory, /recenzie" : "recenzii"/);
+  assert.match(directory, /recenzie a salonului/);
+  assert.match(directory, /recenzii ale salonului/);
 });
 
 test("legal pages wrap long URLs and style section headings", () => {
