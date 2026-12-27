@@ -11,6 +11,6 @@ const list = readFileSync(
 );
 
 test("past booking cards stack review actions under the booking on phones", () => {
-  assert.match(list, /flex flex-col items-stretch gap-3 sm:flex-row/);
+  assert.match(list, /muted \? "flex-col sm:flex-row/);
   assert.match(list, /w-full sm:w-auto sm:max-w-\[220px\]/);
 });

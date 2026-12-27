@@ -40,8 +40,8 @@ function BookingCard({
     <AdminCard
       padding="sm"
       hoverable={!muted}
-      className={`flex flex-col items-stretch gap-3 sm:flex-row ${
-        muted ? "opacity-70 border-frz-line/80" : ""
+      className={`flex items-stretch gap-3 ${
+        muted ? "flex-col sm:flex-row opacity-70 border-frz-line/80" : ""
       }`}
     >
       <button
