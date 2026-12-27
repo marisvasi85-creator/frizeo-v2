@@ -9,7 +9,7 @@ Do not edit another agent's open branch.
 
 | Task | Branch | PR | Agent | Blocker / next |
 |---|---|---|---|---|
-| Public release readiness audit | `cursor/public-release-readiness-3b88` | this audit PR, base `staging` | Cursor | Docs only. Do not merge without user approval. Frizeo 3.0 is not ready for public launch. See `PUBLIC_RELEASE_READINESS.md`. |
+| Public release readiness audit | `cursor/public-release-readiness-3b88` | 158, base `staging` | Cursor | Docs only. Do not merge without user approval. Browser pass on staging is recorded in `PUBLIC_RELEASE_READINESS.md`. Authenticated flows were not tested: no staging test login was available. |
 | Phase 6 commercial | `codex/phase6-commercial` `82a2e10` | draft 154, base `staging` | Codex | Re-read 27 Dec 2026: still draft, mergeable clean, not merged. PR body reports Checkout blocked on Preview. Proposed Pro 69 + extra seat 39 is not the approved public catalog. |
 | WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` | draft 155, base `codex/phase6-commercial` | Codex | Depends on 154. Not re-opened in full this session. WhatsApp is not commercially available. |
 | TikTok brand mark | `cursor/tiktok-brand-mark-7518` | 140, base `staging` | Cursor | Not re-checked this session. Leave the branch alone. |

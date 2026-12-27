@@ -12,6 +12,36 @@ WhatsApp **nu** este considerat disponibil comercial. Ghidul care pune linkul de
 
 Evaluarea vizuală aprofundată a marketplace-ului rămâne după lansare, când există date reale. Staging are un singur salon demo.
 
+## Cum a fost verificat
+
+### În browser, pe staging
+
+Verificare vizuală în browserul agentului, pe `https://staging.frizeo.ro`, la 1280×800 și 390×844. Nu s-a deschis producția. Nu s-a trimis nicio programare, nu s-a creat cont și nu s-a autentificat nimeni.
+
+Pagini deschise: `/`, `/pricing`, `/programari-online-frizerie`, `/marketing-ai`, `/faq`, `/frizerii`, pagina salonului demo, profilul frizerului, fluxul de programare până la câmpurile de confirmare, `/terms`, `/privacy`, `/cookies`, `/contact`, `/login`, `/signup`. Linkurile din header și footer au fost apăsate pe desktop.
+
+Capturi: `/opt/cursor/artifacts/verify/` și `/opt/cursor/artifacts/gaps/`. Înregistrare: walkthrough-ul de verificare staging.
+
+### Doar din cod sau din HTML, fără interacțiune de browser
+
+- JSON-LD, meta description, `robots.txt`, sitemap și ETag-urile de deploy.
+- Comparația cu `www.frizeo.ro`, făcută prin citirea HTML-ului public, fără sesiune de browser pe producție.
+- PR 154, citit read-only.
+- Flag-urile `phase1Enabled()`, `LEGAL_PRICING`, `getPricingOffer()`, `refundPolicyVersion` și textul de acceptare a plății de test.
+- Faptul că `LegalPageLayout` folosește clase `prose`, iar proiectul nu declară pluginul de typography. Efectul vizual al titlurilor a fost văzut și în browser.
+
+### Fluxuri autentificate
+
+Browserul poate deschide `/login` și `/signup`. Formularul de login are email, parolă și buton activ. Nu exista sesiune: în contextul nou, stocarea locală avea doar consimțământul de cookies.
+
+Nu s-au putut testa adminul, setările salonului, checkout-ul Stripe sau programările din cont. Lipsesc:
+
+- un email și o parolă de test pentru un salon de pe staging;
+- `.env.local` în acest workspace;
+- `NEXT_PUBLIC_SUPABASE_URL` și cheile Supabase în mediul agentului.
+
+Nu s-a creat un cont nou, pentru că asta ar scrie în baza de staging și poate cere confirmare pe email.
+
 ## Verdict
 
 Frizeo 3.0 **nu este pregătit pentru lansare publică**.
@@ -58,7 +88,7 @@ Direcția comercială folosită în audit:
 
 #### P0-2. Documentele legale nu descriu oferta care ar fi lansată
 
-**Constatare.** Pe staging, `/terms` nu mai listează planurile vechi și trimite la `/pricing`, dar secțiunea SMS spune încă: „Fără credite. Fără reîncărcări.” și „Pe planurile Pro, Pro+ și în perioada Trial, SMS-ul este destinat reminder-elor.” Asta contrazice `/pricing` și D-006. Pe producție, `/terms` încă publică Free cu 1 frizer, 80 de programări, SMS inclus pe Pro/Pro+ și trial 30 de zile. `LEGAL_COMPANY.lastUpdated` este 15 noiembrie 2026.
+**Constatare.** Pe staging, `/terms` nu mai listează planurile vechi și trimite la `/pricing`, dar textul SMS rămâne cel vechi. În browser s-au citit: „notificări SMS (unde sunt incluse în plan)”, „Fără credite. Fără reîncărcări.”, „Pe planurile Pro, Pro+ și în perioada Trial, SMS-ul este destinat reminder-elor.” și, la Fair Use, „Notificările SMS incluse în abonament…”. Asta contrazice `/pricing` și D-006. Pe producție, `/terms` încă publică Free cu 1 frizer, 80 de programări, SMS inclus pe Pro/Pro+ și trial 30 de zile. `LEGAL_COMPANY.lastUpdated` este 15 noiembrie 2026.
 
 **Dovezi.** `https://staging.frizeo.ro/terms`, `https://www.frizeo.ro/terms`, `app/terms/page.tsx`.
 
@@ -130,7 +160,7 @@ Direcția comercială folosită în audit:
 
 #### P1-5. Bannerul de cookies acoperă CTA-uri
 
-**Constatare.** Bannerul fix acoperă CTA-urile de plan de pe `/pricing` desktop și o parte din cardul Free pe mobil. Pe homepage desktop, CTA-ul „Începe gratuit 30 zile” rămâne vizibil, dar bannerul acoperă textul de sub el. Linkurile legale din banner sunt prezente.
+**Constatare.** Bannerul fix acoperă CTA-urile de plan de pe `/pricing` desktop și o parte din cardul Free pe mobil. Pe homepage desktop, CTA-ul „Începe gratuit 30 zile” rămâne vizibil, dar bannerul acoperă textul de sub el. Pe homepage mobil, bannerul acoperă „Vezi demo”. Pe `/signup`, acoperă „Continuă” și „Autentificare”. Pe `/contact`, acoperă cardul „Abonamente & Custom” și, pe mobil, taie linkul `info@frizeo.ro`. Linkurile legale din banner sunt prezente.
 
 **Fișiere.** `app/components/CookieBanner.tsx`.
 
@@ -148,6 +178,16 @@ Direcția comercială folosită în audit:
 
 **Acceptare.** Un vizitator nu vede „lat/lng” sau „Admin → Salon”.
 
+#### P1-7. Pagina de contact descrie alt prag pentru Custom
+
+**Constatare.** În browser, `/contact` spune: „Upgrade Pro / Pro+ sau plan personalizat (4+ frizeri).” `/pricing` pe staging arată Business până la 5 frizeri și Custom „Peste 5 frizeri”. FAQ-ul de preț omite Business.
+
+**Fișiere.** `app/(marketing)/contact/page.tsx`, `lib/billing/pricingOffer.ts`.
+
+**Soluție.** Folosește același prag de locuri pe contact, pricing și FAQ, după catalogul aprobat.
+
+**Acceptare.** Contact, pricing și FAQ numesc aceleași planuri și aceleași limite de frizeri.
+
 ### P2 — de făcut înainte sau imediat după lansare, fără a schimba oferta
 
 #### P2-1. Formularul de programare nu rezumă data și ora înainte de confirmare
@@ -164,11 +204,13 @@ Pe demo, după alegerea orei, formularul arată serviciul, durata și prețul, a
 
 **Acceptare.** De pe pagina salonului, drumul până la formular este evident pe mobil și desktop.
 
-#### P2-3. Confidențialitate: URL-uri OAuth lungi pe mobil
+#### P2-3. Confidențialitate: URL-uri OAuth tăiate pe mobil
 
-Raport vizual: URL-urile de scope pot depăși lățimea de 390 px. De confirmat pe dispozitiv real.
+Pe 390 px, pagina nu derulează orizontal, iar `overflow-x: clip` taie URL-urile. În browser s-au văzut tăiate `https://www.googleapis.com/auth/calendar`, `https://www.googleapis.com/auth/userinfo.email` și `https://www.googleapis.com/auth/business.manage`.
 
 **Fișiere.** `app/privacy/page.tsx`.
+
+**Acceptare.** La 390 px, fiecare scope OAuth se poate citi integral, prin wrap sau derulare.
 
 #### P2-4. Conținut demo pe staging
 
@@ -185,10 +227,12 @@ Custom trece singur pe al doilea rând. Acceptabil dacă Business rămâne, dar 
 - Linkul Fair Use de pe `/pricing` duce la `/terms`, iar secțiunea Fair Use vorbește despre SMS. După schimbarea regulii SMS, textul trebuie rescris.
 - Calendarul de programare a rămas câteva secunde în stare de încărcare după alegerea serviciului, pe staging.
 - Canonical și JSON-LD folosesc `www.frizeo.ro` și pe staging; acceptabil cât timp staging este `noindex`.
+- Pe `/terms`, titlurile de secțiune sunt doar puțin mai accentuate decât paragrafele. Layout-ul cere clase `prose`, iar proiectul nu declară pluginul de typography.
+- FAQ-ul de preț de pe staging omite planul Business, deși `/pricing` îl arată.
 
 ## Ce este în regulă
 
-- Staging răspunde 200 pe `/`, `/pricing`, `/programari-online-frizerie`, `/frizerii`, `/frizerii/harta`, pagina salonului demo, profilul frizerului, `/terms`, `/privacy`, `/cookies`, `/signup`.
+- În browser, staging a încărcat `/`, `/pricing`, `/programari-online-frizerie`, `/marketing-ai`, `/faq`, `/frizerii`, `/contact`, pagina salonului demo, profilul frizerului, `/terms`, `/privacy`, `/cookies`, `/login` și `/signup`. Linkurile din header și footer au dus la paginile așteptate.
 - CTA-urile principale de marketing duc la `/signup` sau `/pricing`. CTA-urile Business/Custom de pe `/pricing` duc la `/contact`.
 - Footer-ul legal există pe paginile verificate: confidențialitate, termeni, cookies.
 - `/frizerii` pe staging este marketplace-ul Phase 3: căutare după nume, localitate, serviciu, rating; un rezultat demo; linkuri către salon și frizer.
@@ -232,7 +276,7 @@ Acestea nu sunt opinii juridice. Trebuie confirmate de un jurist înainte de pub
 ## Ordinea recomandată de implementare
 
 1. Îngheață oferta de lansare: D-001 / D-004 / D-006, sau o decizie nouă dacă Phase 6 intră în același release. Nu amesteca 79/199 cu 69/39.
-2. Oprește contradicțiile P0 de copy: homepage, pagină frizeri, Marketing AI, FAQ, JSON-LD, meta.
+2. Oprește contradicțiile P0 de copy: homepage, pagină frizeri, Marketing AI, FAQ, JSON-LD, meta, contact.
 3. Actualizează termenii, confidențialitatea și cookies după textul juridic. Păstrează legacy separat.
 4. Decide poarta plăților client: rămân oprite în producție, sau se publică politica de anulare/avans/rambursare. Fără politică, fără activare.
 5. Scoate Business de pe pagina publică sau aprobă-l.
