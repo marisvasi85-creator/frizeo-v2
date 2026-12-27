@@ -1,6 +1,6 @@
 # Current tasks
 
-Updated 27 Dec 2026 after the PR 158 merge and the start of public-release remediation. Do not invent status. Unverified items stay marked.
+Updated 27 Dec 2026 after the PR 158 merge and the public-release remediation preview check. Do not invent status. Unverified items stay marked.
 
 Base for new work: `staging` `4d7b081be2d9255b07c00dd3926b9cdeaef48d59`.
 Do not edit another agent's open branch.
@@ -9,7 +9,7 @@ Do not edit another agent's open branch.
 
 | Task | Branch | PR | Agent | Blocker / next |
 |---|---|---|---|---|
-| Public release remediation | `cursor/public-release-remediation-3b88` | remediation PR, base `staging` | Cursor | Independent UI fixes plus commercial copy proposals. Do not merge without user approval. Do not edit PR 154 files. |
+| Public release remediation | `cursor/public-release-remediation-3b88` | 159, base `staging` | Cursor | Independent UI fixes verified on the Vercel preview. Commercial copy stays as proposals in `COMMERCIAL_COPY_AFTER_PHASE6.md`. Do not merge without user approval. Do not edit PR 154 files. |
 | Phase 6 commercial | `codex/phase6-commercial` `82a2e10` | draft 154, base `staging` | Codex | Still draft. Read-only for this task. Proposed Pro 69 + extra seat 39 is not the approved public catalog. |
 | WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` | draft 155, base `codex/phase6-commercial` | Codex | Depends on 154. WhatsApp is not commercially available. |
 | TikTok brand mark | `cursor/tiktok-brand-mark-7518` | 140, base `staging` | Cursor | Leave the branch alone. |
@@ -36,7 +36,7 @@ Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) were 
 
 ## Next steps
 
-1. Review the remediation PR. Do not merge it automatically.
+1. Review PR 159. Do not merge it automatically. Staging still serves the pre-remediation pages until that PR is merged.
 2. P0 copy, legal texts, and payment policy stay blocked on catalog approval and legal review. See `COMMERCIAL_COPY_AFTER_PHASE6.md`.
 3. Leave PRs 154 and 155 on their own branches. Do not publish 69/39 or WhatsApp packs from the draft.
 4. Other open review PRs stay untouched until a separate approved task.

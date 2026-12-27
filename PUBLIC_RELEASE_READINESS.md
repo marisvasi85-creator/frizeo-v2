@@ -276,15 +276,15 @@ Acestea nu sunt opinii juridice. Trebuie confirmate de un jurist înainte de pub
 
 ## Starea remedierilor independente de Phase 6
 
-Aceste puncte sunt tratate pe branch-ul de remediere. Verificarea de browser se face pe preview-ul acelui branch.
+Aceste puncte sunt tratate pe PR 159, branch `cursor/public-release-remediation-3b88`. Verificarea de browser s-a făcut pe preview-ul Vercel al branch-ului, desktop 1280×800 și mobil 390×844. PR-ul nu este integrat în staging.
 
-- P1-4 navigare mobilă: meniu cu Marketing AI, FAQ, Frizerii, Prețuri și Contact.
-- P1-5 banner cookies: consimțământul rămâne; pagina rezervă înălțimea bannerului, iar zona goală din jurul lui nu mai blochează clickurile.
-- P1-6 mesaj hartă: text pentru vizitator, fără `lat/lng` și fără `Admin → Salon`.
+- P1-4 navigare mobilă: meniu cu Marketing AI, FAQ, Frizerii, Prețuri și Contact. După navigare, meniul se închide.
+- P1-5 banner cookies: consimțământul rămâne; pagina rezervă înălțimea bannerului, iar zona goală din jurul lui nu mai blochează clickurile. CTA-urile de jos devin accesibile după derulare.
+- P1-6 mesaj hartă: text pentru vizitator, fără `lat/lng` și fără `Admin → Salon`. Cardul cu o singură recenzie afișează „1 recenzie a salonului”.
 - P2-1 rezumat programare: serviciu, dată și oră înainte de confirmare; eticheta `Mențiuni`.
 - P2-3 pagini legale: URL-urile și codurile se rup pe mobil; titlurile de secțiune au stil propriu.
 
-Rămân deschise, pentru că depind de catalog, de Phase 6 sau de validare juridică: P0-1, P0-2, P0-3, P0-4, P1-1, P1-2, P1-3, P1-7. Vezi `COMMERCIAL_COPY_AFTER_PHASE6.md`.
+Rămân deschise, pentru că depind de catalog, de Phase 6 sau de validare juridică: P0-1, P0-2, P0-3, P0-4, P1-1, P1-2, P1-3, P1-7. Vezi `COMMERCIAL_COPY_AFTER_PHASE6.md`. `lib/google/syncBookingEvent.ts` păstrează „Mentiuni” pentru că fișierul este deja modificat în PR 154.
 
 ## Ordinea recomandată de implementare
 
@@ -293,8 +293,8 @@ Rămân deschise, pentru că depind de catalog, de Phase 6 sau de validare jurid
 3. Actualizează termenii, confidențialitatea și cookies după textul juridic. Păstrează legacy separat.
 4. Decide poarta plăților client: rămân oprite în producție, sau se publică politica de anulare/avans/rambursare. Fără politică, fără activare.
 5. Scoate Business de pe pagina publică sau aprobă-l.
-6. Repară mobilul, bannerul de cookies și mesajul hărții.
-7. Reverifică staging pe aceleași URL-uri, desktop și mobil, apoi abia după aceea planifică release-ul spre producție.
+6. Repară mobilul, bannerul de cookies și mesajul hărții. Aceste reparații sunt pe PR 159 și au fost verificate pe preview, nu încă pe staging.
+7. După integrarea PR 159, reverifică staging pe aceleași URL-uri, desktop și mobil, apoi abia după aceea planifică release-ul spre producție.
 8. Evaluarea vizuală a marketplace-ului, cu saloane reale, după lansare.
 
 ## În afara acestui audit
