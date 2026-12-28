@@ -1,7 +1,7 @@
 # Frizeo — project context
 
 Short session file. Do not treat this as a full audit. Detail lives in the linked docs.
-Last git check: 27 Dec 2026, from `origin/staging` `93ed9ada55ca6ebd0a76b796471985e77e3c3089`.
+Last git check: 27 Dec 2026, from `origin/staging` `b1ab797d460715ffb9d32c40c933177ec7ad3439`.
 Items not re-checked on live deploys, databases, or dashboards are marked **unverified**.
 
 ## Purpose
@@ -38,11 +38,11 @@ The 12 Dec audit describes the pre-Phase-3 barber model. Staging later added mar
 | Environment | Git tip checked 27 Dec 2026 | Runtime |
 |---|---|---|
 | Production code | `origin/main` `89b134488dd420d6c805d80ba40ea48da88a9748` | Deploy SHA **unverified** |
-| Staging code | `origin/staging` `93ed9ada55ca6ebd0a76b796471985e77e3c3089` (PR 159, 27 Dec 2026) | Vercel reported the deploy complete. Staging served the remediated public pages in the 27 Dec smoke test. The served git SHA was not read from a Vercel deployment record beyond that status. |
-| Databases | Staging and Production use separate Supabase projects, per project decisions | Applied migrations, RLS, backups **unverified** this session |
+| Staging code | `origin/staging` `b1ab797d460715ffb9d32c40c933177ec7ad3439` (PR 160, 27 Dec 2026) | Authenticated QA ran on `https://staging.frizeo.ro` against Supabase Staging `fanxxytfuhnakfdzwssd`. |
+| Databases | Staging `fanxxytfuhnakfdzwssd` was used for QA. Production was not accessed. | RLS isolation was checked with normal owner sessions. Applied migrations and backups were not re-audited. |
 | Stripe | Staging Frizeo 3.0 work is Test Mode | Live products, webhooks, keys **unverified**; do not change Live |
 
-`main` and `staging` have diverged (16 commits on main not in staging, 80 on staging not in main, at this check). Do not merge them wholesale.
+`main` and `staging` have diverged. The commit counts from the earlier 27 Dec check were not recounted after PR 160. Do not merge them wholesale.
 
 Public URLs named in repo docs: `https://www.frizeo.ro`, `https://staging.frizeo.ro`. Setup names: `.env.example`, `docs/SETUP_COMPLET.md`, `docs/BETA.md`.
 
@@ -67,7 +67,7 @@ Presence of code and migration files on `d57e716`. Applied-on-database and live 
 - PR 158 added `PUBLIC_RELEASE_READINESS.md`.
 - PR 159 merged the public UI fixes that do not depend on Phase 6.
 - Public copy updates that depend on Phase 6 are proposed in `COMMERCIAL_COPY_AFTER_PHASE6.md` and are not published.
-- Staging QA status and the test-access steps are in `STAGING_QA_AND_RELEASE_CHECKLIST.md`. The public remediations were smoke-tested on staging. Authenticated flows remain unverified until the owner provides staging test credentials.
+- Staging QA status is in `STAGING_QA_AND_RELEASE_CHECKLIST.md`. Authenticated results are in `STAGING_AUTHENTICATED_QA_REPORT.md`. Core booking, barber access, and salon isolation passed on staging. Password reset and email delivery remain unverified.
 
 ## Read next
 
@@ -81,6 +81,7 @@ Start with `CURRENT_TASKS.md`. Open a detailed doc only when the task needs it.
 - Public launch audit: `PUBLIC_RELEASE_READINESS.md`
 - Commercial copy after Phase 6: `COMMERCIAL_COPY_AFTER_PHASE6.md`
 - Staging QA and release: `STAGING_QA_AND_RELEASE_CHECKLIST.md`
+- Authenticated staging QA: `STAGING_AUTHENTICATED_QA_REPORT.md`
 - Existing product audit: `docs/marketplace/FRIZEO_CURRENT_STATE_AUDIT.md`
 - Pricing/credits audit: `docs/marketplace/FRIZEO_PRICING_AND_CREDITS_AUDIT.md`
 - Payments: `docs/marketplace/PAYMENTS_AND_DEPOSITS.md`, `docs/marketplace/STRIPE_CONNECT.md`
