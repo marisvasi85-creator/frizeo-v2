@@ -1,7 +1,7 @@
 # Frizeo 3.0 — Staging QA and release checklist
 
 **Data:** 27 decembrie 2026  
-**Bază:** `staging` `b1ab797d460715ffb9d32c40c933177ec7ad3439` (PR 160)  
+**Bază:** `staging` `fd321f024640d59ff52db1d0d14ada0ac3bbb137` (PR 161)  
 **Scop:** separă ce este validat pe staging de ce mai cere catalog, email controlat sau validare juridică. Rezultatele autentificate sunt în `STAGING_AUTHENTICATED_QA_REPORT.md`.
 
 Phase 6 Commercial nu este finalizat. Draftul PR 154 rămâne deschis și nu a fost modificat. WhatsApp rămâne o integrare independentă și nu blochează lansarea celorlalte funcții.
@@ -14,8 +14,8 @@ QA-ul autentificat din 27 decembrie 2026 a creat saloanele `qa-owner-a-salon` ș
 
 ### Ce rămâne neverificat
 
-- Recuperarea parolei: Supabase Auth a respins domeniul rezervat al adreselor QA, iar inboxul nu este controlat.
-- Livrarea emailurilor de programare și de recenzie.
+- Recuperarea parolei și livrarea în inbox: este nevoie de o adresă Zoho controlată. Adresele `example.invalid` nu se mai folosesc pentru teste de livrare.
+- Pe staging, trimiterile reale cer `FRIZEO_STAGING_QA_EMAILS` sau `FRIZEO_STAGING_QA_PHONES`. Fără listă, furnizorul nu este apelat.
 - Checkout Stripe și plățile client.
 
 ### Cum se reia accesul
@@ -74,7 +74,7 @@ Vercel a încheiat deploy-ul commitului `93ed9ada55ca6ebd0a76b796471985e77e3c308
 
 | Funcție | Stare | Dependențe | Teste existente | Test manual | Acceptare | Blocaj lansare | Prioritate | Responsabil |
 |---|---|---|---|---|---|---|---|---|
-| Login și reset parolă | Login și logout PASS. Reset BLOCKED | Supabase Auth Staging, inbox controlat | `rate-limit` | Reluat numai cu un inbox QA acceptat de Auth | Sesiunea intră în `/admin`; resetul rămâne pe staging | Da, până la un reset încheiat | P0 | Proprietarul proiectului |
+| Login și reset parolă | Login și logout PASS. Reset BLOCKED | Inbox Zoho controlat și lista QA de staging | `rate-limit`, `staging-notification-guard` | Reluat numai după ce adresa controlată este pe lista QA | Sesiunea intră în `/admin`; resetul ajunge în inboxul controlat | Da, până la un reset încheiat | P0 | Proprietarul proiectului |
 | Onboarding salon | PASS pe staging | Cont owner nou | `signup-dpa-isolation` | Repetă numai dacă signup-ul se schimbă | Salonul primește tenant propriu pe Free | Nu, pentru fluxul deja parcurs | P1 | Cursor |
 | Dashboard owner | PASS pe staging | Rol owner | — | Repetă dacă dashboardul se schimbă | Vede programările și echipa proprii | Nu | P0 | Cursor |
 | Dashboard frizer | PASS pe staging | Invitație acceptată | `barber-booking-access` | Repetă dacă rolurile se schimbă | Nu vede paginile de owner; rutele directe redirecționează | Nu | P0 | Cursor |

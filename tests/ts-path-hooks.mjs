@@ -13,6 +13,13 @@ function fileExists(url) {
 }
 
 export async function resolve(specifier, context, nextResolve) {
+  if (specifier === "server-only") {
+    return {
+      url: pathToFileURL(path.join(ROOT, "node_modules/server-only/empty.js")).href,
+      shortCircuit: true,
+    };
+  }
+
   if (specifier.startsWith("@/")) {
     const base = pathToFileURL(path.join(ROOT, specifier.slice(2))).href;
     const withTs = base.endsWith(".ts") ? base : `${base}.ts`;

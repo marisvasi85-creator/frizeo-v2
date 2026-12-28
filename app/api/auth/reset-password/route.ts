@@ -4,6 +4,10 @@ import { isValidEmail, normalizeEmail } from "@/lib/auth/credentials";
 import { resetPasswordFailure } from "@/lib/auth/passwordReset";
 import { getAppUrl } from "@/lib/app/getAppUrl";
 import { enforceRateLimit } from "@/lib/security/rateLimit";
+import {
+  redactRecipient,
+  stagingEmailAllowed,
+} from "@/lib/notifications/stagingRecipientGuard";
 
 export async function POST(req: Request) {
   const { email } = await req.json();
@@ -17,6 +21,18 @@ export async function POST(req: Request) {
 
   if (!isValidEmail(email || "")) {
     return NextResponse.json({ error: "Email invalid." }, { status: 400 });
+  }
+
+  if (!stagingEmailAllowed(normalizeEmail(email))) {
+    console.error("[staging-notification-blocked]", {
+      channel: "auth_email",
+      reason: "recipient_not_approved",
+      recipient: redactRecipient(email),
+    });
+    return NextResponse.json(
+      { error: "Nu am putut trimite emailul de resetare." },
+      { status: 403 },
+    );
   }
 
   const supabase = await createSupabaseServerClient();

@@ -1,15 +1,15 @@
 # Current tasks
 
-Updated 27 Dec 2026 after authenticated staging QA. Do not invent status. Unverified items stay marked.
+Updated 28 Dec 2026 after the PR 161 merge and the staging notification guard. Do not invent status. Unverified items stay marked.
 
-Base for new work: `staging` `b1ab797d460715ffb9d32c40c933177ec7ad3439` (PR 160).
+Base for new work: `staging` `fd321f024640d59ff52db1d0d14ada0ac3bbb137` (PR 161).
 Do not edit another agent's open branch.
 
 ## Active
 
 | Task | Branch | PR | Agent | Blocker / next |
 |---|---|---|---|---|
-| Authenticated staging QA | `cursor/staging-authenticated-qa` | open PR, base `staging` | Cursor | Browser QA done. Two mobile booking fixes are on the branch. Do not merge without user approval. Report: `STAGING_AUTHENTICATED_QA_REPORT.md`. |
+| Staging notification safety | `cursor/staging-notification-safety-3b88` | open PR, base `staging` | Cursor | Guard is on the branch. Inbox delivery stays blocked until a controlled Zoho QA address exists. Do not merge without user approval. |
 | Phase 6 commercial | `codex/phase6-commercial` `82a2e10` | draft 154, base `staging` | Codex | Still draft. Read-only for this task. Proposed Pro 69 + extra seat 39 is not the approved public catalog. |
 | WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` | draft 155, base `codex/phase6-commercial` | Codex | Depends on 154. WhatsApp is not commercially available. |
 | TikTok brand mark | `cursor/tiktok-brand-mark-7518` | 140, base `staging` | Cursor | Leave the branch alone. |
@@ -21,6 +21,7 @@ Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) were 
 
 ## Recently finished on staging git
 
+- PR 161 / `cursor/staging-authenticated-qa`: authenticated staging QA and mobile booking fixes (`fd321f0`, 28 Dec 2026). Merged after the required checks passed. Vercel served that commit on `https://staging.frizeo.ro`.
 - PR 160 / `cursor/staging-qa-readiness`: staging QA checklist and test-access notes (`b1ab797`, 27 Dec 2026). Docs only. Merged after the required checks passed.
 - PR 159 / `cursor/public-release-remediation-3b88`: public UI fixes independent of Phase 6 (`93ed9ad`, 27 Dec 2026). Vercel deploy completed and `https://staging.frizeo.ro` served the remediated public pages in the smoke test.
 - PR 158 / `cursor/public-release-readiness-3b88`: public release readiness audit (`4d7b081`, 27 Dec 2026). Docs only.
@@ -38,15 +39,15 @@ Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) were 
 
 ## Next steps
 
-1. Authenticated staging QA is recorded in `STAGING_AUTHENTICATED_QA_REPORT.md`. Password reset and email delivery are still unverified.
-2. The authenticated QA PR stays open until the owner reviews it. Do not merge it in this step.
+1. Staging notification safety is on `cursor/staging-notification-safety-3b88`. Password reset and inbox delivery stay unverified until a controlled Zoho QA address is available.
+2. The notification-safety PR stays open until the owner reviews it. Do not merge it in this step.
 3. P0 copy, legal texts, and payment policy stay blocked on catalog approval and legal review. See `COMMERCIAL_COPY_AFTER_PHASE6.md`.
 4. Leave PRs 154 and 155 on their own branches. Phase 6 is not complete. Do not publish 69/39 or WhatsApp packs from the draft.
 5. Other open review PRs stay untouched until a separate approved task.
 
 ## Out of scope until approved
 
-- Merge to `main` or of the authenticated QA PR
+- Merge to `main` or of the notification-safety PR
 - Production deploy, Production Supabase, Production env, Stripe Live
 - Applying remote migrations
 - Publishing unvalidated legal text or unapproved Phase 6 prices

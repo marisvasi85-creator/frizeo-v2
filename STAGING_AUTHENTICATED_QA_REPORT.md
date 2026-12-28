@@ -102,3 +102,15 @@ Nu s-a făcut redesign și nu s-a adăugat funcționalitate nouă.
 ## Stabilitate
 
 Pe staging, un salon nou poate fi creat, un frizer poate fi invitat, o programare publică poate fi făcută, mutată și anulată, iar al doilea salon nu vede datele primului. Defectele mobile confirmate pe programări sunt remediate pe preview-ul acestui branch. Recuperarea parolei și livrarea emailurilor rămân neverificate.
+
+## 28 decembrie 2026 — protecția notificărilor
+
+PR 161 a fost integrat în `staging` (`fd321f0`). Vercel a publicat commitul pe `https://staging.frizeo.ro`.
+
+Pe staging, emailul, SMS-ul, emailul de marketing și resetarea parolei sunt blocate înainte de furnizor dacă destinatarul nu este în `FRIZEO_STAGING_QA_EMAILS`, `FRIZEO_3_STAGING_REVIEW_EMAILS` sau `FRIZEO_STAGING_QA_PHONES`. Fără listă, trimiterea este blocată. Logul marchează blocarea și nu o raportează ca livrare. Un job blocat din outbox sau din invitațiile de recenzie nu se reîncearcă. Production nu folosește această listă.
+
+Coada `booking_notification_outbox` nu avea joburi pending. `salon_review_invites` avea un rând deja marcat `sent`. Nu s-a retrimis nimic.
+
+`platform-assistant-gemini-retry` trece după ce testele rezolvă `server-only` ca modul de server. `company-contact` și notificarea Meta OAuth rămân eșuate pe staging. Remedierile lor sunt deja pe PR 154, în `lib/assistant/knowledge/articles.ts` și `tests/frizeo-v2-meta-oauth.test.mjs`, și au fost lăsate pentru coordonare.
+
+Livrarea în inbox rămâne BLOCKED: conturile QA existente folosesc un domeniu rezervat, iar nu există încă o adresă Zoho controlată pentru acest test.
