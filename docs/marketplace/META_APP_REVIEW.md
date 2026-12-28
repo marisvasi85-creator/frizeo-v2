@@ -59,3 +59,9 @@ Aceasta este o probă directă Meta. Nu certifică endpointul semnat Frizeo, Emb
 Frizeo a identificat numărul de test și template-ul aprobat. health_status a păstrat 141006 la WABA și diagnosticele de apeluri SIP 138024/138025. Aceste coduri nu au împiedicat recepția demonstrată direct în Meta. Numai pentru perechea de test verificată și hello_world, pilotul poate prezenta avertismentul de facturare și cere o încercare explicită, păstrând verificările serverului și limita de o încercare în 24 de ore. Orice blocaj suplimentar, inclusiv 131031, oprește încercarea. Nu modifica SIP sau metoda de plată.
 
 Meta afișează messages v27.0 abonat la callbackul Preview și avertismentul Unpublished. În fereastra verificată nu s-a găsit POST în logurile Preview pentru acest callback sau asociere a WAMID în registrul salonului. Nu atribui evenimentele din API Testing endpointului Frizeo. Următoarea fereastră a pilotului la verificare este 27 decembrie 2026, 16:18:56 Europe/Bucharest. Verificarea disponibilității nu rezervă trimiterea.
+
+## 28 decembrie 2026 · Acces și verificări înainte de filmare
+
+Pe aliasul Preview al branch-ului pilot, cererile HTTP fără cookie au returnat 200 pentru /login, /privacy, /terms și /data-deletion. Ruta /admin/notifications a redirecționat cu 307 la /login pe același domeniu. Nu a fost necesară o sesiune Vercel. Această verificare nu validează credențialele unui evaluator. Furnizează numai accesul unui owner QA izolat prin formularul securizat Meta.
+
+Înainte de test, soldul Demo Barber era de 20 de credite și intervalul de 24 h expirase. Verificarea din interfață a detectat tokenul temporar expirat. Acesta a fost reînnoit doar în Preview-ul branch-ului WhatsApp. La orice rotație, repetă verificarea fără trimitere pe deploymentul nou înainte de filmare.
