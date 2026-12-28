@@ -62,3 +62,17 @@ test("billing diagnostic is advisory only for Meta's verified free sample pair",
  assert.deepEqual(calls,[{messaging_product:"whatsapp",to:s.recipient.slice(1),type:"template",
   template:{name:"hello_world",language:{code:"en_US"}}}]);
 });
+
+test("a message ID alone never proves delivery and an unfamiliar status stays private",async()=>{
+ for(const [message_status,expected] of [["held_for_quality_assessment","held"],["private_status","identified"],["accepted","accepted"]]){
+  let detail="",posts=0;
+  const result=await reviewMessage(s,true,async(path,token,body)=>{
+   if(body){posts++;return {messages:[{id:"wamid.0123456789ABCDEFGHIJ",message_status}]}}
+   if(path.includes("health_status"))return {health_status:{can_send_message:"AVAILABLE"}};
+   return {data:[{id:s.sender,display_phone_number:"15551587689",name:"hello_world",language:"en_US",status:"APPROVED"}]};
+  },async()=>true,d=>{detail=d});
+  assert.equal(posts,1);
+  assert.equal(result,expected);
+  assert.equal(detail,"WAMID …ABCDEFGHIJ");
+ }
+});

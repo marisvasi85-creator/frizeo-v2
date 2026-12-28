@@ -19,3 +19,10 @@ Permission description — Frizeo uses whatsapp_business_management to list phon
 - 45–70 s. Arată în WhatsApp Web numai mesajul nou și ora. „The verified recipient received the message.” Folosește subtitlul doar după recepție. Corelează în privat WAMID din aplicație cu webhookul messages. Nu simula solduri sau stări.
 
 Permission description — Frizeo uses whatsapp_business_messaging to send an approved WhatsApp template through Cloud API to a verified test recipient. The demonstration uses Meta’s test number and does not enroll a salon, charge credits or send marketing campaigns.
+
+## Materiale de lucru din 28 decembrie 2026
+
+Ambele MP4 sunt montaje din capturi reale ale interfețelor cu subtitrări în engleză, fără captură continuă. Nu încărca aceste versiuni drept screencast final fără verificare. Panoul App Review solicită demonstrarea fluxului complet pentru fiecare permisiune, descrierea utilizării, apelurile API necesare și acordul privind utilizarea permisă.
+
+- Messaging, 42 s. Verificare, trimitere unică, ID mascat și recepție în WhatsApp Web la 08:05. Detaliile corelării și limitele webhookului se află în META_APP_REVIEW.md. Nu retrimite pentru a reproduce captura fără o autorizare nouă.
+- Management, 52 s. Contul de test, Utility, corpul mesajului și exemplele, previzualizarea și verificarea reală din Frizeo pentru hello_world. În editor s-a folosit English. Era disponibil doar Submit for review, fără salvare separată. Formularul este nesalvat. Nu îl depune fără aprobare. Nu pretinde că Frizeo a creat sau sincronizat acest template. Pentru demonstrația finală arată verificarea activelor în Frizeo și confirmă accesul evaluatorului cu un cont izolat.

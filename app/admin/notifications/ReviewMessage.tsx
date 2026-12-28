@@ -1,7 +1,7 @@
 "use client";
 import {useState} from "react";
 const labels:Record<string,string>={
- cooldown:"Test sender and template verified. No message sent.",
+ cooldown:"Test sender and template verified. The test limit is active.",
  sample_warning:"Test sender and template verified. Meta reports billing warning 141006. Only the free hello_world sample can be attempted. No message sent yet.",
  blocked:"Meta reports a sending restriction. No message sent.",
  unverified:"Meta has not confirmed sending availability. No message sent.",
@@ -12,6 +12,8 @@ const labels:Record<string,string>={
  sender:"The configured sender did not match Meta’s test number.",
  disabled:"Preview configuration unavailable.",
  expired:"Refresh the temporary Meta token.",
+ held:"Cloud API assigned a message ID and held the request for quality assessment. Check Meta and WhatsApp. Do not resend.",
+ identified:"Cloud API returned a message ID. Delivery is unconfirmed here. Check Meta and WhatsApp. Do not resend.",
  unknown:"Result unconfirmed. Check WhatsApp before retrying."
 };
 export default function ReviewMessage({suffix}:{suffix:string}){
@@ -37,9 +39,9 @@ export default function ReviewMessage({suffix}:{suffix:string}){
   <p>Template: hello_world · English (US)</p>
   <p className="text-sm">Separate from salon onboarding. No salon credits used.</p>
   <button type="button" className="rounded-lg bg-emerald-800 px-4 py-2 text-white disabled:opacity-60"
-    disabled={busy||["accepted","limited","unknown"].includes(state)} onClick={run}>
-   {busy?(send?"Sending…":"Checking…"):state==="accepted"?"Request accepted":send?"Send WhatsApp test message":"Check test sender and template"}
+    disabled={busy||["accepted","limited","unknown","held","identified"].includes(state)} onClick={run}>
+   {busy?(send?"Sending…":"Checking…"):state==="accepted"?"Request accepted":["held","identified"].includes(state)?"Message ID received":send?"Send WhatsApp test message":"Check test sender and template"}
   </button>
-  <p role="status">{labels[state]} {detail}</p>
+  <p role="status">{busy?"":labels[state]} {detail}</p>
  </section>
 }

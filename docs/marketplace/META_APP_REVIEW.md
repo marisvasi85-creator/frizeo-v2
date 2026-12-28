@@ -65,3 +65,14 @@ Meta afișează messages v27.0 abonat la callbackul Preview și avertismentul Un
 Pe aliasul Preview al branch-ului pilot, cererile HTTP fără cookie au returnat 200 pentru /login, /privacy, /terms și /data-deletion. Ruta /admin/notifications a redirecționat cu 307 la /login pe același domeniu. Nu a fost necesară o sesiune Vercel. Această verificare nu validează credențialele unui evaluator. Furnizează numai accesul unui owner QA izolat prin formularul securizat Meta.
 
 Înainte de test, soldul Demo Barber era de 20 de credite și intervalul de 24 h expirase. Verificarea din interfață a detectat tokenul temporar expirat. Acesta a fost reînnoit doar în Preview-ul branch-ului WhatsApp. La orice rotație, repetă verificarea fără trimitere pe deploymentul nou înainte de filmare.
+
+## 28 decembrie 2026 · Trimitere unică din Demo Barber
+
+Preview 570033d, deployment FciDuXAkPnrRXKzU7euPJYtKXfn9. Ore Europe/Bucharest.
+
+- 08:03:22 — verificarea din Frizeo a identificat expeditorul de test și hello_world en_US aprobat. Avertismentul 141006 a rămas vizibil. Excepția se limitează la exemplul gratuit și activele de test verificate.
+- 08:04:41 — POST /api/whatsapp în Preview, HTTP 200 al rutei Frizeo, rezultat unknown cu WAMID …RFNDU2QjgA. Cloud API a furnizat un ID. Codul inițial a întâlnit un message_status diferit de accepted. Valoarea brută nu a fost păstrată. Nu deduce că a fost held_for_quality_assessment. Pilotul actualizat diferențiază acest caz cunoscut de alte stări cu ID și dezactivează retrimiterea. Schimbarea a fost testată local, fără un nou mesaj.
+- 08:05:41 — Meta API Testing a afișat sent și delivered. La 08:06:05 a afișat read. Toate trei au același sufix WAMID, WABA, Phone Number ID și destinatar verificat …2181. În WhatsApp Web s-a văzut al doilea Hello World la 08:05, distinct de proba directă de ieri.
+- 08:07:18 — Supabase Staging a raportat request_count 1 în wa-review, 20 credite disponibile înainte și după, zero înregistrări wa_pilot_messages cu acest sufix. Verificarea după reîncărcare a blocat butonul până pe 29 decembrie la 08:04:47. Nu s-a încercat o a doua trimitere.
+
+Nu s-a găsit POST pe /api/webhooks/whatsapp în logurile filtrate pe aliasul Preview în fereastra testului. Meta avertizează că o aplicație Unpublished primește numai evenimente de test din dashboard. Nu putem atribui cu certitudine absența callbackului acestei limitări. Verifică separat cu un eveniment de test din dashboard, corelând ora cu POST și verificarea semnăturii. Un astfel de eveniment nu validează livrarea reală. Fluxul review-send nu creează o programare sau un mesaj în registrul salonului. Absența unui rând nu dovedește lipsa unei cereri HTTP. Nu activa debitarea, nu publica aplicația și nu relaxa validarea semnăturii.

@@ -54,6 +54,9 @@ export async function reviewMessage(s:Settings,send:boolean,graph:Graph,claim:()
  const message=response.messages?.[0];
  if(message?.id&&/^wamid\.[a-zA-Z0-9_+=/-]{20,}$/.test(message.id)){
   report("WAMID …"+message.id.slice(-10));
+  if(message.message_status && message.message_status!=="accepted"){
+   return message.message_status==="held_for_quality_assessment"?"held":"identified";
+  }
  }
  return message?.id?.startsWith("wamid.")&&(!message.message_status||message.message_status==="accepted")?"accepted":"unknown";
 }
