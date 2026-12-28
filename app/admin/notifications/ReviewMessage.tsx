@@ -1,8 +1,8 @@
 "use client";
 import {useState} from "react";
 const labels:Record<string,string>={
- cooldown:"Test sender and template verified. The test limit is active.",
- sample_warning:"Test sender and template verified. Meta reports billing warning 141006. Only the free hello_world sample can be attempted. No message sent yet.",
+ cooldown:"Meta API verified the test number and confirmed hello_world (en_US) is approved. The test limit is active.",
+ sample_warning:"Meta API verified the test number and confirmed hello_world (en_US) is approved. Meta reports billing warning 141006. Only the free hello_world sample can be attempted. No message sent yet.",
  blocked:"Meta reports a sending restriction. No message sent.",
  unverified:"Meta has not confirmed sending availability. No message sent.",
  ready:"Meta verified the test sender and approved template. No message sent yet.",
