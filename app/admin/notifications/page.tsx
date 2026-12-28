@@ -1,3 +1,4 @@
+import {systemPilot,systemRef} from "@/lib/whatsapp/direct";
 import ReviewMessage from "./ReviewMessage";
 import {configured} from "@/lib/whatsapp/review";
 import WhatsApp from "./WhatsApp";
@@ -23,6 +24,7 @@ export default async function NotificationsPage() {
   const tenantId = session.barber.tenant_id;
 
   const demo = pilot() && tenantId===demoTenant && (await supabaseAdmin.from("tenants").select("id").eq("id",tenantId).eq("slug","demo-barber-salon").maybeSingle()).data;
+  const direct=demo ? systemPilot(origin,tenantId,process.env) : null;
   const connected = demo && (await supabaseAdmin.from("wa_pilot_connections").select("phone_id,enabled,token_box").eq("tenant_id",tenantId).maybeSingle()).data;
   const balance=demo?(await supabaseAdmin.from("frizeo3_credit_lots").select("available").eq("tenant_id",tenantId).eq("wallet","whatsapp").eq("source_ref","qa:demo:wa:v1").is("voided_at",null).maybeSingle()):null;
   const history=demo?(await supabaseAdmin.from("wa_pilot_messages").select("id,created_at,state").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(10)).data:null;
@@ -46,13 +48,13 @@ export default async function NotificationsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Notificări</h1>
-      {demo && configured({origin,token:process.env.WHATSAPP_REVIEW_TOKEN,sender:process.env.WHATSAPP_TEST_PHONE_ID,
+      {demo && configured({origin,token:direct?.token??process.env.WHATSAPP_REVIEW_TOKEN,sender:process.env.WHATSAPP_TEST_PHONE_ID,
         waba:process.env.WHATSAPP_TEST_WABA_ID,recipient:process.env.WHATSAPP_TEST_ALLOWLIST}) &&
         <ReviewMessage suffix={process.env.WHATSAPP_TEST_ALLOWLIST!.slice(-4)} />}
-      {demo && <WhatsApp config={config} version={version} connected={!!connected} ready={ready} />}
+      {demo && <WhatsApp direct={!!direct} systemBound={!!connected && connected.token_box===systemRef} config={config} version={version} connected={!!connected} ready={ready} />}
 
       {demo && <p>Credite WhatsApp QA disponibile · {balance?.error?"indisponibil":balance?.data?.available??0}
-        {connected && <> · Embedded Signup · Phone Number ID {connected.phone_id} · {!connected.token_box?"Acces revocat. Deconectează local și reconectează.":connected.enabled && process.env.WHATSAPP_SEND_ENABLED==="true"?"Activ":"Oprit"}</>}</p>}
+        {connected && <> · {connected.token_box===systemRef?"Meta Direct QA":"Embedded Signup"} · Phone Number ID {connected.phone_id} · {!connected.token_box?"Acces revocat. Deconectează local și reconectează.":connected.enabled && process.env.WHATSAPP_SEND_ENABLED==="true"?"Activ":"Oprit"}</>}</p>}
       {history && history.length>0 && <section><h2>Ultimele notificări WhatsApp</h2>{history.map(row=><p key={row.id}>{row.created_at} · {row.state}</p>)}</section>}
       <p className="text-sm text-frz-ink/60">
         {phase1

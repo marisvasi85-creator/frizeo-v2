@@ -1,9 +1,10 @@
+import {systemPilot,systemRef} from "@/lib/whatsapp/direct";
 import {reviewMessage} from "@/lib/whatsapp/review";
 import {acceptsPilotRequest} from "@/lib/whatsapp/pilotOrigin";
 import {prepareSender} from "@/lib/notifications/transactional/cloud";
 import {requireTenantAccess,isAuthError} from "@/lib/auth/requireTenantAccess";
 import {supabaseAdmin as db} from "@/lib/supabase/admin";
-import {appId,origin,demoTenant,graph,seal,unseal} from "@/lib/whatsapp/meta";
+import {appId,origin,demoTenant,graph,seal,connectionToken} from "@/lib/whatsapp/meta";
 import {kinds,template} from "@/lib/whatsapp/core";
 
 export async function POST(req:Request){
@@ -19,7 +20,7 @@ export async function POST(req:Request){
   if(action==="review-send"||action==="review-check"){
    try{
     let detail="";
-    const result=await reviewMessage({origin,token:process.env.WHATSAPP_REVIEW_TOKEN,
+    const result=await reviewMessage({origin,token:systemPilot(origin,tenant,process.env)?.token??process.env.WHATSAPP_REVIEW_TOKEN,
       sender:process.env.WHATSAPP_TEST_PHONE_ID,waba:process.env.WHATSAPP_TEST_WABA_ID,
       recipient:process.env.WHATSAPP_TEST_ALLOWLIST},action==="review-send",graph,async()=>{
        const {data,error}=await db.rpc("consume_api_rate_limit",{p_bucket:"wa-review",p_identifier_hash:tenant,p_limit:1,p_window_seconds:86400});
@@ -46,6 +47,20 @@ export async function POST(req:Request){
   }
   const {data:current,error}=await db.from("wa_pilot_connections").select("*").eq("tenant_id",tenant).maybeSingle();
   if(error) return deny(503);
+  if(action==="bind-system-test"){
+   const qa=systemPilot(origin,tenant,process.env);
+   if(!qa||current)return deny(409);
+   const numbers=await graph(qa.waba+"/phone_numbers?fields=id,display_phone_number",qa.token);
+   if(!numbers.data?.some((n:{id:string;display_phone_number:string})=>
+     n.id===qa.phone_id&&n.display_phone_number.replace(/\D/g,"")==="15551587689"))return deny();
+   const subscriptions=await graph(qa.waba+"/subscribed_apps",qa.token);
+   if(!subscriptions.data?.some((a:{whatsapp_business_api_data?:{id:string}})=>
+     a.whatsapp_business_api_data?.id===appId))return deny(409);
+   const result=await db.from("wa_pilot_connections").insert({
+     tenant_id:tenant,waba:qa.waba,phone_id:qa.phone_id,token_box:systemRef,enabled:false
+   });
+   return result.error?deny(409):Response.json({ok:true});
+  }
   if(action==="start"&&!current){
    const value=crypto.randomUUID();
    const saved=await db.from("wa_pilot_signup").upsert({tenant_id:tenant,owner_id:auth.user.id,nonce:value,expires:new Date(Date.now()+180000).toISOString()});
@@ -90,7 +105,7 @@ export async function POST(req:Request){
     return result.error?deny(503):Response.json({ok:true});
   }
   if(action!=="sync")return deny();
-  const token=unseal(current.token_box,tenant+":"+current.phone_id);
+  const token=connectionToken(tenant,current);
   const items=await graph(current.waba+"/message_templates?fields=name,status,language,category&limit=100",token);
   return Response.json({ok:true,templates:kinds.map(k=>{
     const name=template(k);

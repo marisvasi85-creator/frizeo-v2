@@ -5,7 +5,7 @@ import {useRouter} from "next/navigation";
 type SDK={init:(x:object)=>void;login:(cb:(x:{authResponse?:{code?:string}})=>void,opts:object)=>void};
 type MetaWindow=Window & {FB?:SDK;fbAsyncInit?:()=>void};
 let initialized:SDK|undefined;
-export default function WhatsApp({config,version,connected,ready}:{config:string;version:string;connected:boolean;ready:boolean}){
+export default function WhatsApp({config,version,connected,ready,direct,systemBound}:{direct:boolean;systemBound:boolean;config:string;version:string;connected:boolean;ready:boolean}){
  const router=useRouter();
  const [loadScript,setLoadScript]=useState(false);
  const [sdkReady,setSdkReady]=useState(false);
@@ -84,8 +84,9 @@ export default function WhatsApp({config,version,connected,ready}:{config:string
   void request("connect",{code,nonce,...asset});
  },[pending,code,asset,nonce,request]);
  return <section className="space-y-3 rounded-xl border p-4">
- <h2 className="font-semibold">WhatsApp Business · {connected?"Cont asociat":"Neconectat"}</h2>
- <p>Confirmări, remindere, anulări și reprogramări de pe numărul salonului. Un credit la livrare. Confirmare automată pentru Frizeo QA fără email, cu SMS oprit și acord explicit. Celelalte teste se trimit manual.</p>
+ <h2 className="font-semibold">WhatsApp Business · {systemBound?"Expeditor de test Meta":connected?"Cont asociat":"Neconectat"}</h2>
+ {direct&&!connected&&<button type="button" onClick={()=>request("bind-system-test")}>Asociază expeditorul de test Meta (trimitere oprită)</button>}
+ {systemBound?<p>Număr de test Meta. Niciun număr de salon conectat prin Embedded Signup.</p>:<p>Confirmări, remindere, anulări și reprogramări de pe numărul salonului. Un credit la livrare. Confirmare automată pentru Frizeo QA fără email, cu SMS oprit și acord explicit. Celelalte teste se trimit manual.</p>}
  <p>Ai nevoie de un număr Business eligibil. Meta stabilește dacă poți păstra aplicația prin Coexistence.</p>
  {connected?<><form className="space-y-2" onSubmit={e=>{e.preventDefault();void request("process",Object.fromEntries(new FormData(e.currentTarget)))}}>
  <input required name="id" placeholder="ID programare de test" />

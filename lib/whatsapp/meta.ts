@@ -3,7 +3,14 @@ import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
 import {pilotOrigin} from "./pilotOrigin";
 import {template,type Provider} from "./core";
 export const appId="2739556096489113";
-export const demoTenant="5d9862a1-fd85-46f2-9c7e-635e813e067c";
+import {demoTenant,systemPilot,systemRef} from "./direct";
+export {demoTenant};
+export function connectionToken(tenant:string,c:{token_box:string;phone_id:string;waba:string}){
+  if(c.token_box!==systemRef)return unseal(c.token_box,tenant+":"+c.phone_id);
+  const qa=systemPilot(origin,tenant,process.env);
+  if(!qa || qa.phone_id!==c.phone_id || qa.waba!==c.waba)throw Error("sender_denied");
+  return qa.token;
+}
 export const origin=pilotOrigin(process.env);
 export function pilot(){
   return origin!==null;

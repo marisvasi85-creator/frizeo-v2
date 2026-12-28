@@ -278,3 +278,9 @@ Decizie aprobată pentru staging. Fiecare salon folosește un număr propriu pri
 Baza comercială 82a2e10 rămâne independentă. Vercel a raportat succes pentru cele două heads inițiale. Zero subscriptions asociate cu Stripe în staging. API sandbox separat de E2E, vezi STRIPE_SETUP_GUIDE. Nu promova până la Checkout prin aplicație, replay semnat, cote, modificări de locuri, reînnoire, abandon, revenire Free și Connect.
 
 Staging confirmă 20261225083829, 20261225092540 și 20261225172956. Migrarea whatsapp_qa_guards a fost aplicată în staging la versiunea 20261226063537. Fișierul a fost aliniat la versiunea înregistrată fără schimbarea SQL. Testul SQL a trecut cu rollback înainte de grant. Un lot de 20, zero conexiuni și mesaje. Baza curată rămâne de testat. Confirmarea automată este limitată la fluxul public fără plată, fără email și cu SMS dezactivat pentru QA. Nu declara validate live conectarea, notificările, webhookul, contul de review sau Coexistence. Vezi WHATSAPP_TEST_PLAN.
+
+### 28.12.2026 — Phase 6A Meta Direct, PR #155
+
+Frizeo Messaging apare Published. Proprietarul confirmă ambele aprobări WhatsApp. Pe Preview 3441857, Meta messages v27.0 este Subscribed. Testul sintetic a ajuns la /api/webhooks/whatsapp la 21:53:10 ora României, POST 200 în Vercel. Cele patru șabloane Utility ro sunt în evaluare. Utilizatorul Frizeo Messaging QA (Employee) are trei active de test. Emiterea tokenului este condiționată de verificarea contului Meta. Nicio migrare de număr, nicio autorizare pentru costuri reale.
+
+30 teste WhatsApp trecute. Testul SQL wa_qa pe Supabase Staging a verificat rezervarea, decontarea unică, evenimente repetate și inversate, refuz pentru identificatori incorecți, STOP și protecția tabelelor. După rollback, 20 credite disponibile și zero mesaje. Mai trebuie verificată livrarea reală și corelarea WAMID cu ledgerul. Pilot închis comercial.

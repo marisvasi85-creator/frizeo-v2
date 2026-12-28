@@ -5,7 +5,8 @@ import {supabaseAdmin as db} from "@/lib/supabase/admin";
 import {normalizeRomanianPhone} from "@/lib/phone/normalizeRomanianPhone";
 import {getCurrentPlan} from "@/lib/billing/getCurrentPlan";
 import {resolveEntitlements,decideEntitlement} from "@/lib/billing/entitlements";
-import {graph,cloud,pilot,demoTenant,unseal} from "./meta";
+import {graph,cloud,pilot,demoTenant,connectionToken} from "./meta";
+import {canSendUtility,matchesUtility} from "./direct";
 import {dispatch,template,type Kind} from "./core";
 export function recipient(value:string){
  const digits=normalizeRomanianPhone(value);
@@ -27,9 +28,11 @@ export async function processTestBooking(tenant:string,id:string,kind:Kind){
  const {phone,hash}=recipient(b.client_phone);
  const {data:a}=await db.from("wa_pilot_consent").select("granted,recipient_hash,phone_id").eq("tenant_id",tenant).eq("booking_id",id).order("id",{ascending:false}).limit(1).maybeSingle();
  if(!a?.granted||a.recipient_hash!==hash||a.phone_id!==c.phone_id)return false;
- const token=unseal(c.token_box,tenant+":"+c.phone_id);
- const list=await graph(c.waba+"/message_templates?fields=name,status,language,category&name="+template(kind),token);
- if(!list.data?.some((x:Record<string,string>)=>x.name===template(kind)&&x.status==="APPROVED"&&x.language==="ro"&&x.category==="UTILITY"))return false;
+ const token=connectionToken(tenant,c);
+ const list=await graph(c.waba+"/message_templates?fields=name,status,language,category,components&name="+template(kind),token);
+ if(!list.data?.some((x:Parameters<typeof matchesUtility>[1])=>matchesUtility(kind,x)))return false;
+ const health=await graph(c.phone_id+"?fields=health_status",token);
+ if(!canSendUtility(health.health_status))return false;
  const event=kind==="cancelled"?"cancellation":kind==="rescheduled"?"reschedule":kind;
  const notice:Notice={tenant,barber:b.barber_id,booking:id,event,revision:slot,recipientRef:hash,language:"ro"};
  const load=async():Promise<Policy>=>{

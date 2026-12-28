@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {demoTenant, systemPilot, canSendUtility, matchesUtility} from "../lib/whatsapp/direct.ts";
+import {reviewHost} from "../lib/whatsapp/pilotOrigin.ts";
+import {kinds,template} from "../lib/whatsapp/core.ts";
+
+test("system credential requires the exact preview, Demo Barber and both test assets",()=>{
+ const env={WHATSAPP_TEST_PHONE_ID:"1561747960345780",WHATSAPP_TEST_WABA_ID:"4589693697949934",WHATSAPP_SYSTEM_USER_TOKEN:"fake"};
+ const origin="https://"+reviewHost;
+ assert.equal(systemPilot(origin,demoTenant,env).token,"fake");
+ for(const key of Object.keys(env))assert.equal(systemPilot(origin,demoTenant,{...env,[key]:" "}),null);
+ assert.equal(systemPilot(origin,"another",env),null);
+ for(const other of [null,"https://staging.frizeo.ro","https://frizeo.ro",origin+".invalid"])
+   assert.equal(systemPilot(other,demoTenant,env),null);
+});
+test("no billing exception for transactional messages",()=>{
+ const ok={can_send_message:"AVAILABLE"};
+ assert.ok(canSendUtility({...ok,entities:[ok]}));
+ for(const state of [null,{},ok,{...ok,entities:[]},{...ok,entities:[{...ok,errors:[{error_code:141006}]}]},
+   {...ok,entities:[{can_send_message:"BLOCKED"}]},{can_send_message:"BLOCKED",entities:[ok]}])
+   assert.equal(canSendUtility(state),false);
+});
+for(const kind of kinds)test("Romanian Utility contract: "+kind,()=>{
+ const item={name:template(kind),language:"ro",category:"UTILITY",status:"APPROVED",components:[{type:"BODY",text:"Data {{1}}, ora {{2}}."}]};
+ assert.ok(matchesUtility(kind,item));
+ for(const changes of [{name:"hello_world"},{language:"en_US"},{category:"MARKETING"},{status:"PENDING"},
+  {components:[{type:"BODY",text:"{{2}} {{1}}"}]},{components:undefined}])
+   assert.equal(matchesUtility(kind,{...item,...changes}),false);
+});

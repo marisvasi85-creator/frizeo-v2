@@ -1,3 +1,4 @@
+import {systemRef} from "@/lib/whatsapp/direct";
 import { readMetaSignedRequest } from "@/lib/integrations/meta/signedRequest";
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { demoTenant, origin, unseal, graph } from "@/lib/whatsapp/meta";
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   const current = await db.from("wa_pilot_connections").select("token_box,connected_at")
     .eq("tenant_id",demoTenant).eq("waba",waba).eq("phone_id",phone).maybeSingle();
   if (current.error) return reply(503);
-  if (!current.data || !current.data.token_box) return reply(200);
+  if (!current.data || !current.data.token_box || current.data.token_box===systemRef) return reply(200);
   try {
     const token = unseal(current.data.token_box,demoTenant+":"+phone);
     const list = await graph(waba+"/phone_numbers?fields=id&limit=100",token);

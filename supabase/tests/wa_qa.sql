@@ -19,6 +19,15 @@ begin
  if public.frizeo3_credit_reserve(t,'whatsapp','wa:test:confirmation:slot',1)<>'reserved' then raise exception 'reserve'; end if;
  insert into public.wa_pilot_messages(tenant_id,phone_id,operation_key,wamid) values(t,'qa','wa:test:confirmation:slot','qa-id');
  if public.wa_pilot_status('wrong','qa','qa-id','read') then raise exception 'wrong_sender'; end if;
+ if public.wa_pilot_status('qa','wrong','qa-id','read') then raise exception 'wrong_phone'; end if;
+ if public.wa_pilot_status('qa','qa','unknown','delivered') then raise exception 'wrong_wamid'; end if;
+ perform public.wa_pilot_status('qa','qa','qa-id','sent');
+ if public.frizeo3_credit_reserve(t,'whatsapp','wa:test:confirmation:slot',1) is distinct from 'duplicate:reserved'
+ then raise exception 'sent_not_reserved'; end if;
+ perform public.wa_pilot_status('qa','qa','qa-id','delivered');
+ perform public.wa_pilot_status('qa','qa','qa-id','sent');
+ if public.frizeo3_credit_reserve(t,'whatsapp','wa:test:confirmation:slot',1) is distinct from 'duplicate:settled'
+ then raise exception 'delivery_not_settled'; end if;
  perform public.wa_pilot_status('qa','qa','qa-id','delivered');
  perform public.wa_pilot_status('qa','qa','qa-id','read');
  perform public.wa_pilot_status('qa','qa','qa-id','failed');

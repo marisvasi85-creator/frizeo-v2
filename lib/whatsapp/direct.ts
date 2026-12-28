@@ -1,0 +1,24 @@
+import {reviewHost} from "./pilotOrigin";
+import {template,type Kind} from "./core";
+
+// This marker is not a bearer token. Real salon connections keep their sealed credentials.
+export const systemRef = "env:wa-demo-v1";
+export const demoTenant = "5d9862a1-fd85-46f2-9c7e-635e813e067c";
+export function systemPilot(origin:string|null,tenant:string,env:Record<string,string|undefined>){
+  if(origin!=="https://"+reviewHost || tenant!==demoTenant ||
+    env.WHATSAPP_TEST_PHONE_ID!=="1561747960345780" || env.WHATSAPP_TEST_WABA_ID!=="4589693697949934" ||
+    !env.WHATSAPP_SYSTEM_USER_TOKEN?.trim()) return null;
+  return {phone_id:env.WHATSAPP_TEST_PHONE_ID,waba:env.WHATSAPP_TEST_WABA_ID,token:env.WHATSAPP_SYSTEM_USER_TOKEN.trim()};
+}
+
+export function canSendUtility(health:{can_send_message?:string;entities?:{can_send_message?:string;errors?:unknown[]}[]}|undefined){
+  return health?.can_send_message==="AVAILABLE" && Array.isArray(health.entities) &&
+    health.entities.length>0 && health.entities.every(e=>e.can_send_message==="AVAILABLE" && !e.errors?.length);
+}
+
+export function matchesUtility(kind:Kind,item:{name:string;status:string;category:string;language:string;components?:{type:string;text?:string}[]}){
+  const body=item.components?.find(c=>c.type==="BODY")?.text;
+  return item.name===template(kind) && item.status==="APPROVED" && item.category==="UTILITY" &&
+    item.language==="ro" && !!body && body.match(/{{[^{}]+}}/g)?.join(",")==="{{1}},{{2}}" &&
+    item.components?.every(c=>c.type==="BODY" || c.type==="FOOTER")===true;
+}
