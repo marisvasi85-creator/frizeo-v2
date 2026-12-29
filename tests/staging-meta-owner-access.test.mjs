@@ -150,7 +150,7 @@ test("password reset distinguishes the rate limit and does not reveal whether th
   assert.match(login, /if \(resetting \|\| resetLocked\) return/);
   assert.match(login, /RESET_PASSWORD_SENT_MESSAGE/);
   assert.equal(RESET_PASSWORD_SENT_MESSAGE.includes("Dacă există un cont"), true);
-  assert.match(route, /getAppUrl\(\)/);
+  assert.match(route, /getAppUrlForRequest\(req\.url\)/);
   assert.match(route, /\/auth\/callback\?next=\/reset-password/);
   assert.match(callback, /next\.startsWith\("\/"\)/);
   assert.match(callback, /exchangeCodeForSession/);
