@@ -284,3 +284,7 @@ Staging confirmă 20261225083829, 20261225092540 și 20261225172956. Migrarea wh
 Frizeo Messaging apare Published. Proprietarul confirmă ambele aprobări WhatsApp. Pe Preview 3441857, Meta messages v27.0 este Subscribed. Testul sintetic a ajuns la /api/webhooks/whatsapp la 21:53:10 ora României, POST 200 în Vercel. Cele patru șabloane Utility ro sunt în evaluare. Utilizatorul Frizeo Messaging QA (Employee) are trei active de test. Emiterea tokenului este condiționată de verificarea contului Meta. Nicio migrare de număr, nicio autorizare pentru costuri reale.
 
 30 teste WhatsApp trecute. Testul SQL wa_qa pe Supabase Staging a verificat rezervarea, decontarea unică, evenimente repetate și inversate, refuz pentru identificatori incorecți, STOP și protecția tabelelor. După rollback, 20 credite disponibile și zero mesaje. Mai trebuie verificată livrarea reală și corelarea WAMID cu ledgerul. Pilot închis comercial.
+
+### 29.12.2026 — Meta Direct, Preview #155
+
+Token System User fără expirare programată emis după verificare, cu cele două permisiuni WhatsApp. Secret izolat pe branch-ul PR #155. Redeploy 7MZH2TwmHeooxbRdJDvVPmaoz1Dp la 3b163fb Ready. Verificarea Frizeo a expeditorului și hello_world a reușit (08:26:20 ora României). Meta raportează 141006. Prima asociere a răspuns 409, cu zero conexiuni în staging. Evenimentul sintetic messages pe 3b163fb a returnat HTTP 200 la 28.12, 22:07:23. Separat, încărcarea artefactelor Sentry din build raportează 401.

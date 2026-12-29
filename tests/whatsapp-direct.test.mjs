@@ -27,3 +27,31 @@ for(const kind of kinds)test("Romanian Utility contract: "+kind,()=>{
   {components:[{type:"BODY",text:"{{2}} {{1}}"}]},{components:undefined}])
    assert.equal(matchesUtility(kind,{...item,...changes}),false);
 });
+
+import {ensureTestSubscription} from "../lib/whatsapp/direct.ts";
+const qa={phone_id:"1561747960345780",waba:"4589693697949934",token:"fixture"};
+const id="2739556096489113";
+const bound={data:[{whatsapp_business_api_data:{id}}]};
+test("WABA subscription is idempotent and requires positive readback",async()=>{
+ const calls=[];
+ const replies=[{data:[]},{success:true},bound,bound];
+ const api=async(path,token,body)=>{
+  assert.equal(path,qa.waba+"/subscribed_apps");
+  assert.equal(token,qa.token);
+  calls.push(body);
+  return replies.shift();
+ };
+ assert.equal(await ensureTestSubscription(qa,id,api),true);
+ assert.equal(await ensureTestSubscription(qa,id,api),true);
+ assert.deepEqual(calls,[undefined,{},undefined,undefined]);
+});
+test("no subscription on foreign assets or incomplete Graph results",async()=>{
+ for(const key of ["phone_id","waba"])
+  assert.equal(await ensureTestSubscription({...qa,[key]:"other"},id,assert.fail),false);
+ assert.equal(await ensureTestSubscription(qa,"other",assert.fail),false);
+ for(const result of [{},{data:[{}]},{data:[],paging:{next:"more"}}])
+  assert.equal(await ensureTestSubscription(qa,id,async(p,t,body)=>{assert.equal(body,undefined);return result}),false);
+});
+test("a successful POST alone never binds the test sender",async()=>{
+ assert.equal(await ensureTestSubscription(qa,id,async(p,t,body)=>body?{success:true}:{data:[]}),false);
+});

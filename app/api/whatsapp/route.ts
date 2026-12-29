@@ -1,4 +1,4 @@
-import {systemPilot,systemRef} from "@/lib/whatsapp/direct";
+import {systemPilot,systemRef,ensureTestSubscription} from "@/lib/whatsapp/direct";
 import {reviewMessage} from "@/lib/whatsapp/review";
 import {acceptsPilotRequest} from "@/lib/whatsapp/pilotOrigin";
 import {prepareSender} from "@/lib/notifications/transactional/cloud";
@@ -53,13 +53,13 @@ export async function POST(req:Request){
    const numbers=await graph(qa.waba+"/phone_numbers?fields=id,display_phone_number",qa.token);
    if(!numbers.data?.some((n:{id:string;display_phone_number:string})=>
      n.id===qa.phone_id&&n.display_phone_number.replace(/\D/g,"")==="15551587689"))return deny();
-   const subscriptions=await graph(qa.waba+"/subscribed_apps",qa.token);
-   if(!subscriptions.data?.some((a:{whatsapp_business_api_data?:{id:string}})=>
-     a.whatsapp_business_api_data?.id===appId))return deny(409);
+   try{
+    if(!await ensureTestSubscription(qa,appId,graph))return deny(424);
+   }catch{return deny(502)}
    const result=await db.from("wa_pilot_connections").insert({
      tenant_id:tenant,waba:qa.waba,phone_id:qa.phone_id,token_box:systemRef,enabled:false
    });
-   return result.error?deny(409):Response.json({ok:true});
+   return result.error?deny(result.error.code==="23505"?409:503):Response.json({ok:true});
   }
   if(action==="start"&&!current){
    const value=crypto.randomUUID();

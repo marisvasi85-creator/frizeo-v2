@@ -22,3 +22,24 @@ export function matchesUtility(kind:Kind,item:{name:string;status:string;categor
     item.language==="ro" && !!body && body.match(/{{[^{}]+}}/g)?.join(",")==="{{1}},{{2}}" &&
     item.components?.every(c=>c.type==="BODY" || c.type==="FOOTER")===true;
 }
+
+// App-level "messages" and the WABA subscription are distinct. Never override a callback.
+export async function ensureTestSubscription(
+  qa:NonNullable<ReturnType<typeof systemPilot>>, appId:string,
+  request:(path:string,token:string,body?:object)=>Promise<unknown>
+){
+  if(qa.waba!=="4589693697949934" || qa.phone_id!=="1561747960345780" ||
+     appId!=="2739556096489113") return false;
+  const path=qa.waba+"/subscribed_apps";
+  const check=async()=>{
+    const result=await request(path,qa.token) as {data?:{whatsapp_business_api_data?:{id?:string}}[];paging?:{next?:string}};
+    if(!Array.isArray(result?.data))return null;
+    if(result.data.some(a=>a?.whatsapp_business_api_data?.id===appId))return true;
+    if(result.paging?.next || result.data.some(a=>!a?.whatsapp_business_api_data?.id))return null;
+    return false;
+  };
+  const existing=await check();
+  if(existing!==false)return existing===true;
+  const added=await request(path,qa.token,{}) as {success?:boolean};
+  return added?.success===true && await check()===true;
+}
