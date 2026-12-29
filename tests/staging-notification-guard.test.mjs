@@ -72,6 +72,41 @@ test("staging blocks every recipient when the QA allowlist is missing", () => {
   );
 });
 
+test("preview and staging stay restricted when pointed at production Supabase", () => {
+  withEnv(
+    {
+      VERCEL_ENV: "preview",
+      VERCEL_GIT_COMMIT_REF: "cursor/staging-notification-safety-3b88",
+      NEXT_PUBLIC_APP_URL: "https://frizeo-vercel-git-cursor-staging.vercel.app",
+      NEXT_PUBLIC_SUPABASE_URL: "https://shsompeyazrvswnjmlmw.supabase.co",
+      FRIZEO_STAGING_QA_EMAILS: "qa.owner@example.com",
+      FRIZEO_3_STAGING_REVIEW_EMAILS: undefined,
+      FRIZEO_STAGING_QA_PHONES: undefined,
+    },
+    () => {
+      assert.equal(stagingDeliveryRestricted(), true);
+      assert.equal(stagingEmailAllowed("qa.owner@example.com"), true);
+      assert.equal(stagingEmailAllowed("client@example.com"), false);
+    },
+  );
+
+  withEnv(
+    {
+      VERCEL_ENV: "production",
+      VERCEL_GIT_COMMIT_REF: "staging",
+      NEXT_PUBLIC_APP_URL: "https://staging.frizeo.ro",
+      NEXT_PUBLIC_SUPABASE_URL: "https://shsompeyazrvswnjmlmw.supabase.co",
+      FRIZEO_STAGING_QA_EMAILS: undefined,
+      FRIZEO_3_STAGING_REVIEW_EMAILS: undefined,
+      FRIZEO_STAGING_QA_PHONES: undefined,
+    },
+    () => {
+      assert.equal(stagingDeliveryRestricted(), true);
+      assert.equal(stagingEmailAllowed("client@example.com"), false);
+    },
+  );
+});
+
 test("staging sends only to approved QA emails and phones", () => {
   withEnv(
     {

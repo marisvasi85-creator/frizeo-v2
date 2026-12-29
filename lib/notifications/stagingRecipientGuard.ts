@@ -1,7 +1,5 @@
 import { isProduction } from "@/lib/app/environment";
 
-const STAGING_SUPABASE_ORIGIN = "https://fanxxytfuhnakfdzwssd.supabase.co";
-
 export class StagingNotificationBlockedError extends Error {
   readonly code = "staging_recipient_blocked";
 
@@ -17,21 +15,12 @@ export function isStagingNotificationBlocked(
   return error instanceof StagingNotificationBlockedError;
 }
 
-function supabaseOrigin(): string {
-  try {
-    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").origin;
-  } catch {
-    return "";
-  }
-}
-
-/** Staging and preview deliveries stay closed unless the recipient is approved. */
+/**
+ * Staging and preview deliveries stay closed unless the recipient is approved.
+ * The Supabase project URL cannot lift this restriction.
+ */
 export function stagingDeliveryRestricted(): boolean {
-  if (isProduction()) return false;
-  const origin = supabaseOrigin();
-  if (origin === STAGING_SUPABASE_ORIGIN) return true;
-  if (origin === "https://shsompeyazrvswnjmlmw.supabase.co") return false;
-  return true;
+  return !isProduction();
 }
 
 function splitList(value: string | undefined): string[] {
