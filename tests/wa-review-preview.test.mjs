@@ -96,10 +96,11 @@ test("sender, tenant and wallet authorization cannot be interchanged",()=>{
 });
 test("prevent double notifications when traditional channels are configured",()=>{
   for(const [kind,prefix] of Object.entries({confirmation:"booking",reminder:"reminder",cancelled:"cancel",rescheduled:"reschedule"})){
-    assert.ok(channelBusy(kind,false,null));
-    assert.ok(channelBusy(kind,false,{[prefix+"_sms_enabled"]:true}));
-    assert.ok(channelBusy(kind,true,{[prefix+"_email_enabled"]:true}));
-    assert.ok(!channelBusy(kind,false,{[prefix+"_sms_enabled"]:false}));
+    assert.ok(channelBusy(kind,false,null,false));
+    assert.ok(channelBusy(kind,false,{[prefix+"_sms_enabled"]:true},true));
+    assert.ok(!channelBusy(kind,false,{[prefix+"_sms_enabled"]:true},false));
+    assert.ok(channelBusy(kind,true,{[prefix+"_email_enabled"]:true},false));
+    assert.ok(!channelBusy(kind,false,{[prefix+"_sms_enabled"]:false},true));
   }
 });
 

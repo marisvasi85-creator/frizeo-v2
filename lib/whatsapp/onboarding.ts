@@ -33,9 +33,9 @@ export function grantedScopes(data:{permission:string;status:string}[]){
   return Array.isArray(data)&&["whatsapp_business_management","whatsapp_business_messaging"]
     .every(p=>data.some(row=>row.permission===p&&row.status==="granted"));
 }
-export function channelBusy(kind:Kind,hasEmail:boolean,settings:Record<string,unknown>|null){
+export function channelBusy(kind:Kind,hasEmail:boolean,settings:Record<string,unknown>|null,smsEntitled:boolean){
   if(!settings)return true;
   const prefix={confirmation:"booking",reminder:"reminder",cancelled:"cancel",rescheduled:"reschedule"}[kind];
-  return settings[prefix+"_sms_enabled"]===true ||
+  return (smsEntitled && settings[prefix+"_sms_enabled"]===true) ||
     (hasEmail && settings[prefix+"_email_enabled"]!==false);
 }

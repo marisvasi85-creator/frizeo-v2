@@ -6,6 +6,7 @@ import "server-only";
 import {createHmac} from "node:crypto";
 import {supabaseAdmin as db} from "@/lib/supabase/admin";
 import {normalizeRomanianPhone} from "@/lib/phone/normalizeRomanianPhone";
+import {phase1Enabled} from "@/lib/billing/phase1";
 import {getCurrentPlan} from "@/lib/billing/getCurrentPlan";
 import {resolveEntitlements,decideEntitlement} from "@/lib/billing/entitlements";
 import {graph,cloud,origin,connectionToken} from "./meta";
@@ -19,7 +20,11 @@ export function recipient(value:string){
 }
 export async function processTestBooking(tenant:string,id:string,kind:Kind){
  const enabled=pilotTenant(origin,tenant,process.env)&&process.env.WHATSAPP_SEND_ENABLED==="true";
- if(!enabled||!decideEntitlement(resolveEntitlements(await getCurrentPlan(tenant),true),"whatsapp_transactional",{whatsappPilot:enabled}).allowed)return false;
+ if(!enabled)return false;
+ const plan=await getCurrentPlan(tenant);
+ const smsEntitled=decideEntitlement(resolveEntitlements(plan,phase1Enabled()),
+   kind==="reminder"?"sms_reminder":"sms_extended").allowed;
+ if(!decideEntitlement(resolveEntitlements(plan,true),"whatsapp_transactional",{whatsappPilot:enabled}).allowed)return false;
  const {data:c}=await db.from("wa_pilot_connections").select("*").eq("tenant_id",tenant).eq("enabled",true).maybeSingle();
  const mode=c&&billingMode(tenant,c,process.env);
  if(!mode)return false;
@@ -27,7 +32,7 @@ export async function processTestBooking(tenant:string,id:string,kind:Kind){
  const {data:b}=await booking();
  if(!b||b.client_name!=="Frizeo QA"||b.status!==(kind==="cancelled"?"cancelled":"confirmed"))return false;
  const slot=b.date+"T"+b.start_time.slice(0,5);
- if(channelBusy(kind,!!b.client_email,await getNotificationSettings(tenant)))return false;
+ if(channelBusy(kind,!!b.client_email,await getNotificationSettings(tenant),smsEntitled))return false;
  if(kind==="cancelled"){
    const children=await db.from("bookings").select("id").eq("tenant_id",tenant).eq("rescheduled_from",id).limit(1);
    if(children.data?.length!==0)return false;
