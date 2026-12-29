@@ -1,3 +1,5 @@
+import { requireBillingSandbox } from "./seatBilling";
+import { isStaging } from "@/lib/app/environment";
 import { getStripe } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { syncStripeSubscription } from "./syncStripeSubscription";
@@ -12,9 +14,11 @@ export async function syncAfterCheckoutSession(
   tenantId: string
 ): Promise<{ ok: boolean; reason?: string }> {
   try {
+    if (isStaging()) await requireBillingSandbox();
     const session = await getStripe().checkout.sessions.retrieve(sessionId);
 
     if (
+      (isStaging() && (session.livemode || session.status !== "complete" || session.payment_status !== "paid")) ||
       session.mode !== "subscription" ||
       typeof session.subscription !== "string"
     ) {
@@ -57,6 +61,10 @@ export async function syncAfterCheckoutSession(
     );
 
     const subTenantId = subscription.metadata?.tenant_id?.trim() || null;
+    if (isStaging() && (!customerId || localSub?.stripe_customer_id !== customerId ||
+        subscription.customer !== customerId || subTenantId !== tenantId || subscription.livemode)) {
+      return { ok: false, reason: "subscription_mismatch" };
+    }
     if (subTenantId && subTenantId !== tenantId) {
       console.warn("syncAfterCheckoutSession: subscription tenant mismatch", {
         sessionId,

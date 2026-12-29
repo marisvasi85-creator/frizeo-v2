@@ -93,6 +93,9 @@ export async function POST(req: Request) {
             session.subscription
           );
 
+          if (isStaging() && (session.customer !== subscription.customer ||
+              session.metadata?.tenant_id !== subscription.metadata.tenant_id))
+            throw Error("checkout_binding_mismatch");
           await syncStripeSubscription(
             subscription,
             session.metadata?.tenant_id

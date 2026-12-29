@@ -1,6 +1,6 @@
 import {commercial} from "../commercial";
-import {seatPrices} from "../seatBilling";
-import {purchasedSeats} from "../seatPolicy";
+import {requireBillingSandbox, seatPrices} from "../seatBilling";
+import {purchasedSeats, recoverCheckout} from "../seatPolicy";
 import {syncStripeSubscription} from "../syncStripeSubscription";
 import "server-only";
 
@@ -18,6 +18,7 @@ const billingUrl = `${STAGING_ORIGIN}/admin/billing/consumables`;
 
 export async function makeTopupSession(input: { tenantId: string; email: string; sku: string; requestId: string }) {
   if (!consumablesEnabled() || !stripeTestConfigured()) throw new Error("test_checkout_unavailable");
+  await requireBillingSandbox();
   const pack = topupPacks().find((item) => item.sku === input.sku);
   if (!pack) throw new Error("unknown_credit_pack");
   const stripe = getStripe();
@@ -201,11 +202,12 @@ export async function grantPaidInvoiceCredits(
 export async function reconcileTestCredits(tenantId: string) {
   if (!consumablesEnabled() || !stripeTestConfigured()) throw new Error("credit_reconciliation_disabled");
   const stripe = getStripe();
+  await requireBillingSandbox();
   const [orders, subscriptionRow] = await Promise.all([
     supabaseAdmin.from("frizeo3_credit_topups").select("id,stripe_session_id")
       .eq("tenant_id", tenantId).in("state", ["pending", "paid"])
       .not("stripe_session_id", "is", null).order("created_at", { ascending: false }).limit(10),
-    supabaseAdmin.from("subscriptions").select("stripe_subscription_id, entitlement_catalog")
+    supabaseAdmin.from("subscriptions").select("stripe_subscription_id, entitlement_catalog, stripe_customer_id, checkout_lock")
       .eq("tenant_id", tenantId).maybeSingle(),
   ]);
   if (orders.error || subscriptionRow.error) throw orders.error ?? subscriptionRow.error;
@@ -215,16 +217,27 @@ export async function reconcileTestCredits(tenantId: string) {
     await fulfillCheckout(session);
   }
   const localSubscription = subscriptionRow.data;
-  if (!localSubscription?.stripe_subscription_id) return;
-  const subscription = await stripe.subscriptions.retrieve(localSubscription.stripe_subscription_id);
-  if (subscription.livemode) return;
+  if (!localSubscription?.stripe_customer_id) return;
+  const customer = localSubscription.stripe_customer_id;
+  let id = localSubscription.stripe_subscription_id;
+  if (!id && localSubscription.checkout_lock) {
+    const page = await stripe.subscriptions.list({ customer, status: "all", limit: 100 });
+    id = recoverCheckout(page, tenantId, customer, localSubscription.checkout_lock)?.id;
+  }
+  if (!id) return;
+  const subscription = await stripe.subscriptions.retrieve(id);
+  if (subscription.livemode || subscription.customer !== customer ||
+      (subscription.metadata.tenant_id && subscription.metadata.tenant_id !== tenantId))
+    throw Error("subscription_conflict");
   if (subscription.metadata.commercial===commercial.version) {
     if (subscription.metadata.tenant_id!==tenantId) throw Error("tenant_mismatch");
     await syncStripeSubscription(subscription,tenantId);
   }
   if (subscription.status !== "active" || (subscription.metadata.commercial!==commercial.version && localSubscription.entitlement_catalog!==CURRENT_CATALOG)) return;
-  const invoices = await stripe.invoices.list({ subscription: subscription.id, status: "paid", limit: 5 });
-  for (const invoice of invoices.data) {
+  const invoices = stripe.invoices.list({ subscription: subscription.id, status: "paid", limit: 25 });
+  // Prorations may fill several pages before the actual renewal.
+  for await (const invoice of invoices) {
+    if (invoice.created < subscription.items.data[0].current_period_start - 86400) break;
     await grantPaidInvoiceCredits(`reconcile:${invoice.id}`, invoice, subscription);
   }
 }

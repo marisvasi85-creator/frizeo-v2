@@ -1,3 +1,5 @@
+import { getStripe } from "@/lib/stripe";
+import { coversProPeriod } from "./consumables/stripePolicy";
 import { seatPrices } from "./seatBilling";
 import { purchasedSeats } from "./seatPolicy";
 import { commercial } from "./commercial";
@@ -91,8 +93,11 @@ export async function syncStripeSubscription(
     return;
   }
 
+  const phase1 = phase1Enabled();
+  const dynamic = phase1 && stripeSub.metadata.commercial === commercial.version;
+  if (phase1 && fallbackTenantId && fallbackTenantId !== tenantId) throw Error("tenant_mismatch");
   const priceId = stripeSub.items.data[0]?.price.id;
-  let slug: PlanSlug | null = priceId
+  let slug: PlanSlug | null = dynamic ? PLAN_SLUGS.PRO : priceId
     ? getPlanSlugFromStripePriceId(priceId)
     : null;
 
@@ -107,7 +112,7 @@ export async function syncStripeSubscription(
   const planIdFromSlug = slug ? await getPlanIdBySlug(slug) : null;
   let planId = planIdFromSlug;
 
-  if (!planId && stripeSub.metadata?.plan_id) {
+  if (!dynamic && !planId && stripeSub.metadata?.plan_id) {
     const { data: plan } = await supabaseAdmin
       .from("plans")
       .select("id")
@@ -125,7 +130,6 @@ export async function syncStripeSubscription(
   }
 
   const mappedStatus = mapStripeStatus(stripeSub.status);
-  const phase1 = phase1Enabled();
   if (phase1 && stripeSub.livemode) {
     throw new Error("Evenimentele Stripe Live nu sunt acceptate pe staging.");
   }
@@ -138,19 +142,36 @@ export async function syncStripeSubscription(
     return;
   }
 
-  const dynamic = phase1 && stripeSub.metadata.commercial === commercial.version;
   let seats: number | null = null;
+  let periodItem = stripeSub.items.data[0];
   if (dynamic) {
     const {base,extra}=seatPrices();
-    if (stripeSub.items.has_more || stripeSub.metadata.plan_slug!=="pro") throw Error("invalid_catalog");
+    if (!planId || !stripeSub.metadata.checkout_lock || stripeSub.metadata.tenant_id !== tenantId ||
+        stripeSub.items.has_more || stripeSub.metadata.plan_slug!=="pro") throw Error("invalid_catalog");
     seats=purchasedSeats(stripeSub.items.data,base,extra).seats;
+    periodItem = stripeSub.items.data.find(item => item.price.id === base)!;
     const local=await supabaseAdmin.from("subscriptions").select("*").eq("tenant_id",tenantId).single();
     if (local.error || local.data.stripe_customer_id!==stripeSub.customer ||
       (local.data.stripe_subscription_id ? local.data.stripe_subscription_id!==stripeSub.id :
        !local.data.checkout_lock || local.data.checkout_lock!==stripeSub.metadata.checkout_lock)) throw Error("subscription_conflict");
 
+    if (mappedStatus === "trialing") throw Error("unexpected_commercial_trial");
+    if (mappedStatus === "active") {
+      const { current_period_start: start, current_period_end: end } = periodItem;
+      const invoices = getStripe().invoices.list({
+        subscription: stripeSub.id, status: "paid", created: { gte: start - 86400 }, limit: 25,
+      });
+      let paid = false;
+      for await (const invoice of invoices) {
+        if (coversProPeriod(invoice, stripeSub.id, local.data.stripe_customer_id, base, start, end)) {
+          paid = true;
+          break;
+        }
+      }
+      if (!paid) throw Error("paid_period_unverified");
+    }
   }
-  const item = stripeSub.items.data[0];
+  const item = periodItem;
   const periodStart = item?.current_period_start;
   const periodEnd = item?.current_period_end;
 
@@ -184,6 +205,12 @@ export async function syncStripeSubscription(
 
   const write = supabaseAdmin.from("subscriptions").update(update).eq("tenant_id",tenantId);
   if (dynamic) write.eq("checkout_lock",stripeSub.metadata.checkout_lock).eq("stripe_customer_id",String(stripeSub.customer));
+  // Legacy deliveries must not replace a newer checkout or an unrelated subscription.
+  if (phase1 && !dynamic) {
+    if (typeof stripeSub.customer !== "string") throw Error("customer_mismatch");
+    write.eq("stripe_customer_id",stripeSub.customer).eq("stripe_subscription_id",stripeSub.id)
+      .is("checkout_lock",null).is("commercial_seats",null);
+  }
   const {error}=await write.select("tenant_id").single();
 
   if (error) {
