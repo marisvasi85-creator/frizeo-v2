@@ -78,11 +78,12 @@ export default function DirectoryMap({ salons }: { salons: MapSalon[] }) {
           salon.location_longitude as number,
         ];
         bounds.push(latlng);
-        L.marker(latlng)
-          .addTo(map)
-          .bindPopup(
-            `<strong>${salon.name}</strong><br/><a href="/booking/salon/${salon.slug}">Programare</a>`
-          );
+        const popup = document.createElement("div");
+        const link = document.createElement("a");
+        link.href = `/booking/salon/${encodeURIComponent(salon.slug)}`;
+        link.textContent = salon.name;
+        popup.append(link);
+        L.marker(latlng).addTo(map).bindPopup(popup);
       }
 
       if (bounds.length > 1) {
@@ -103,8 +104,8 @@ export default function DirectoryMap({ salons }: { salons: MapSalon[] }) {
   if (withCoords.length === 0) {
     return (
       <p className="text-sm text-gray-500">
-        Niciun salon din listă nu are coordonate pe hartă încă. Completează
-        lat/lng în locația salonului.
+        Harta nu este disponibilă pentru saloanele din această listă. Deschide
+        pagina salonului pentru adresă și programare.
       </p>
     );
   }

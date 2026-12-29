@@ -268,8 +268,8 @@ export default function EditBookingModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-frz-ink/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-frz-card border border-frz-line p-6 rounded-xl w-full max-w-md space-y-4 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-frz-ink/40 flex items-center justify-center z-[70] p-4 pb-24 md:pb-4">
+      <div className="bg-frz-card border border-frz-line p-4 sm:p-6 rounded-xl w-full max-w-md min-w-0 space-y-4 max-h-[min(90vh,calc(100dvh-7rem))] md:max-h-[90vh] overflow-y-auto overflow-x-hidden">
         <div>
           <h2 className="text-lg font-semibold">Editează programarea</h2>
           <p className="text-sm text-emerald-400 mt-1">
@@ -309,14 +309,14 @@ export default function EditBookingModal({
         />
 
         <textarea
-          placeholder="Mentiuni (opțional)"
+          placeholder="Mențiuni (opțional)"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={3}
           className="w-full bg-frz-fog border border-frz-line rounded-lg px-4 py-3 text-frz-ink placeholder:text-frz-muted resize-y min-h-[80px]"
         />
 
-        <div className="rounded-xl border border-frz-line bg-frz-fog p-3 edit-booking-calendar">
+        <div className="rounded-xl border border-frz-line bg-frz-fog p-2 sm:p-3 edit-booking-calendar min-w-0 overflow-x-hidden">
           <p className="text-xs text-frz-ink/50 mb-2 text-center">
             Zilele evidențiate au program activ
           </p>
@@ -446,6 +446,25 @@ export default function EditBookingModal({
           margin: 0 auto;
           width: 100%;
           max-width: 100%;
+        }
+        .edit-booking-calendar .rdp-month_grid,
+        .edit-booking-calendar .rdp-table {
+          width: 100%;
+          table-layout: fixed;
+        }
+        .edit-booking-calendar .rdp-day,
+        .edit-booking-calendar .rdp-weekday,
+        .edit-booking-calendar .rdp-day_button {
+          width: auto;
+          max-width: 100%;
+        }
+        @media (max-width: 420px) {
+          .edit-booking-calendar .rdp-root {
+            --rdp-day-width: 100%;
+            --rdp-day-height: 2.25rem;
+            --rdp-day_button-width: 100%;
+            --rdp-day_button-height: 2.1rem;
+          }
         }
         .edit-booking-calendar .rdp-day_disabled {
           opacity: 0.25;

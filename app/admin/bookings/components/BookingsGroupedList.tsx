@@ -41,7 +41,7 @@ function BookingCard({
       padding="sm"
       hoverable={!muted}
       className={`flex items-stretch gap-3 ${
-        muted ? "opacity-70 border-frz-line/80" : ""
+        muted ? "flex-col sm:flex-row opacity-70 border-frz-line/80" : ""
       }`}
     >
       <button
@@ -88,7 +88,7 @@ function BookingCard({
 
       {muted &&
       (booking.status === "confirmed" || booking.status === "completed") ? (
-        <div className="shrink-0 self-center max-w-[220px]">
+        <div className="w-full sm:w-auto sm:max-w-[220px] sm:shrink-0 sm:self-center">
           <ReviewInviteButton bookingId={booking.id} />
         </div>
       ) : null}
