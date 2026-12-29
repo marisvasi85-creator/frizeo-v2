@@ -128,14 +128,14 @@ test("signed receipts resolve tenant by the exact WABA and phone pair before set
 test("Demo coexistence only replaces a paused test binding on the pilot alias for the authorized number",async()=>{
   const {demoUpgrade,matchesDemoNumber}=await import("../lib/whatsapp/onboarding.ts");
   const c={enabled:false,phone_id:"1561747960345780",waba:"4589693697949934",token_box:systemRef};
-  const e={WHATSAPP_TEST_PHONE_ID:c.phone_id,WHATSAPP_TEST_WABA_ID:c.waba,WHATSAPP_TEST_ALLOWLIST:"+407000002181"};
+  const e={WHATSAPP_TEST_PHONE_ID:c.phone_id,WHATSAPP_TEST_WABA_ID:c.waba,WHATSAPP_TEST_ALLOWLIST:"+40700002181"};
   assert.ok(demoUpgrade(alias,demo,c,e));
   assert.ok(!demoUpgrade(alias,demo,{...c,enabled:true},e));
   assert.ok(!demoUpgrade(alias,demo,{...c,token_box:"other"},e));
   assert.ok(!demoUpgrade(alias,demo,c,{...e,WHATSAPP_SEND_ENABLED:"true"}));
   assert.ok(!demoUpgrade("https://staging.frizeo.ro",demo,c,e));
-  const rows=[{id:"12",display_phone_number:"+40 700 000 2181"}];
+  const rows=[{id:"12",display_phone_number:"+40 700 002 181"}];
   assert.ok(matchesDemoNumber(rows,"12",e.WHATSAPP_TEST_ALLOWLIST));
   assert.ok(!matchesDemoNumber(rows,"13",e.WHATSAPP_TEST_ALLOWLIST));
-  assert.ok(!matchesDemoNumber(rows,"12","+407000012181"));
+  assert.ok(!matchesDemoNumber(rows,"12","+40700012181"));
 });

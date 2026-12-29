@@ -45,7 +45,7 @@ export function channelBusy(kind:Kind,hasEmail:boolean,settings:Record<string,un
 export function demoUpgrade(origin:string|null,tenant:string,c:(Connection & {enabled:boolean})|null,env:Env){
   return origin==="https://"+reviewHost && tenant===demoTenant && !!c && c.enabled===false &&
     billingMode(tenant,c,env)==="qa" && env.WHATSAPP_SEND_ENABLED!=="true" &&
-    /^\+407\d{5}2181$/.test(env.WHATSAPP_TEST_ALLOWLIST??"");
+    /^\+407\d{4}2181$/.test(env.WHATSAPP_TEST_ALLOWLIST??"");
 }
 export function matchesDemoNumber(rows:{id:string;display_phone_number?:string}[],id:string,expected?:string){
   const value=rows.find(n=>n.id===id)?.display_phone_number;
