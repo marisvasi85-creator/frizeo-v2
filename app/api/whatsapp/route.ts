@@ -4,7 +4,7 @@ import {acceptsPilotRequest} from "@/lib/whatsapp/pilotOrigin";
 import {prepareSender} from "@/lib/notifications/transactional/cloud";
 import {requireTenantAccess,isAuthError} from "@/lib/auth/requireTenantAccess";
 import {supabaseAdmin as db} from "@/lib/supabase/admin";
-import {appId,origin,demoTenant,graph,seal,connectionToken} from "@/lib/whatsapp/meta";
+import {MetaRequestError,appId,origin,demoTenant,graph,seal,connectionToken} from "@/lib/whatsapp/meta";
 import {kinds,template} from "@/lib/whatsapp/core";
 
 export async function POST(req:Request){
@@ -47,6 +47,11 @@ export async function POST(req:Request){
   }
   const {data:current,error}=await db.from("wa_pilot_connections").select("*").eq("tenant_id",tenant).maybeSingle();
   if(error) return deny(503);
+  if(action==="sync"&&!current){
+   const qa=systemPilot(origin,tenant,process.env);
+   if(!qa)return deny();
+   return await readTemplates(qa.waba,qa.token);
+  }
   if(action==="bind-system-test"){
    const qa=systemPilot(origin,tenant,process.env);
    if(!qa||current)return deny(409);
@@ -55,7 +60,13 @@ export async function POST(req:Request){
      n.id===qa.phone_id&&n.display_phone_number.replace(/\D/g,"")==="15551587689"))return deny();
    try{
     if(!await ensureTestSubscription(qa,appId,graph))return deny(424);
-   }catch{return deny(502)}
+   }catch(error){
+    if(error instanceof MetaRequestError){
+     const {http,code,subcode}=error;
+     return Response.json({ok:false,subscriptionError:{http,code,subcode}},{status:502});
+    }
+    return deny(502);
+   }
    const result=await db.from("wa_pilot_connections").insert({
      tenant_id:tenant,waba:qa.waba,phone_id:qa.phone_id,token_box:systemRef,enabled:false
    });
@@ -106,11 +117,15 @@ export async function POST(req:Request){
   }
   if(action!=="sync")return deny();
   const token=connectionToken(tenant,current);
-  const items=await graph(current.waba+"/message_templates?fields=name,status,language,category&limit=100",token);
+  return await readTemplates(current.waba,token);
+ }catch{return deny(502)}
+}
+
+async function readTemplates(waba:string,token:string){
+  const items=await graph(waba+"/message_templates?fields=name,status,language,category&limit=100",token);
   return Response.json({ok:true,templates:kinds.map(k=>{
     const name=template(k);
     const item=items.data.find((x:{name:string;language:string})=>x.name===name&&x.language==="ro");
     return {name,status:item?.status??"Negăsit în prima pagină",category:item?.category};
   })});
- }catch{return deny(502)}
 }

@@ -51,9 +51,16 @@ export default function WhatsApp({config,version,connected,ready,direct,systemBo
  const request=useCallback(async (action:string,extra={})=>{
   try{
    const res=await fetch("/api/whatsapp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...extra})});
-   if(!res.ok) throw Error();
    const data=await res.json();
-   setNote(data.templates?.map((t:{name:string;status:string;category?:string})=>[t.name,t.status,t.category].join(" ")).join("\n")??"Cerere acceptată. Livrarea se verifică separat.");
+   if(!res.ok){
+    if(action==="bind-system-test"&&data.subscriptionError){
+     const {http,code,subcode}=data.subscriptionError;
+     setNote("Abonarea la webhook a eșuat. Meta HTTP "+http+" · cod "+(code??"indisponibil")+(subcode?" / "+subcode:""));
+     return;
+    }
+    throw Error();
+   }
+   setNote(data.templates?.map((t:{name:string;status:string;category?:string})=>[t.name,t.status,t.category].join(" ")).join("\n")??(action==="bind-system-test"?"Expeditor de test asociat. Trimitere oprită.":"Cerere acceptată. Livrarea se verifică separat."));
    router.refresh();
   }catch{setNote("Operațiunea a eșuat. Verifică activele, accesul Meta și configurația de staging.")}
  },[router]);
@@ -85,7 +92,7 @@ export default function WhatsApp({config,version,connected,ready,direct,systemBo
  },[pending,code,asset,nonce,request]);
  return <section className="space-y-3 rounded-xl border p-4">
  <h2 className="font-semibold">WhatsApp Business · {systemBound?"Expeditor de test Meta":connected?"Cont asociat":"Neconectat"}</h2>
- {direct&&!connected&&<button type="button" onClick={()=>request("bind-system-test")}>Asociază expeditorul de test Meta (trimitere oprită)</button>}
+ {direct&&!connected&&<><button type="button" onClick={()=>request("sync")}>Verifică șabloanele de test</button> <button type="button" onClick={()=>request("bind-system-test")}>Asociază expeditorul de test Meta (trimitere oprită)</button></>}
  {systemBound?<p>Număr de test Meta. Niciun număr de salon conectat prin Embedded Signup.</p>:<p>Confirmări, remindere, anulări și reprogramări de pe numărul salonului. Un credit la livrare. Confirmare automată pentru Frizeo QA fără email, cu SMS oprit și acord explicit. Celelalte teste se trimit manual.</p>}
  <p>Ai nevoie de un număr Business eligibil. Meta stabilește dacă poți păstra aplicația prin Coexistence.</p>
  {connected?<><form className="space-y-2" onSubmit={e=>{e.preventDefault();void request("process",Object.fromEntries(new FormData(e.currentTarget)))}}>

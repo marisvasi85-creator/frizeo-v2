@@ -31,6 +31,18 @@ export function unseal(value:string,context:string){
   c.setAAD(Buffer.from(context));c.setAuthTag(b.subarray(12,28));
   return Buffer.concat([c.update(b.subarray(28)),c.final()]).toString();
 }
+export class MetaRequestError extends Error {
+  readonly http:number;
+  readonly code:number|null;
+  readonly subcode:number|null;
+  constructor(http:number,code:number|null,subcode:number|null){
+    super(code===190?"meta_invalid_token":"meta_request_failed");
+    this.http=http;
+    this.code=code;
+    this.subcode=subcode;
+  }
+}
+
 export async function graph(path:string,token?:string,body?:object){
   const version=process.env.WHATSAPP_GRAPH_VERSION;
   if(!pilot()||!/^v\d+\.\d+$/.test(version??"")) throw Error("disabled");
@@ -40,7 +52,8 @@ export async function graph(path:string,token?:string,body?:object){
     body:body?JSON.stringify(body):undefined});
   if(!res.ok){
     const failure=await res.json().catch(()=>null);
-    throw Error(failure?.error?.code===190?"meta_invalid_token":"meta_request_failed");
+    const {code,error_subcode}=failure?.error??{};
+    throw new MetaRequestError(res.status,Number.isSafeInteger(code)?code:null,Number.isSafeInteger(error_subcode)?error_subcode:null);
   }
   return res.json();
 }
