@@ -1,5 +1,31 @@
 # Frizeo 3.0 — Public Release Readiness
 
+## Actualizare 29 decembrie 2026
+
+Auditul de mai jos rămâne valabil pentru constatările din 27 decembrie. Această secțiune adaugă numai ce s-a schimbat sau s-a verificat după aceea. Nu autorizează merge în `main`, migrări de producție sau activarea unui serviciu comercial.
+
+Stare verificată:
+
+- `origin/main` `89b1344`. `www.frizeo.ro` este deploymentul `dpl_HkX3YbQTB8srQtnjQpZEhrZKRZz8`.
+- `origin/staging` `fd321f0`, după PR 161. `staging.frizeo.ro` este `dpl_2xJJp941cUx3uxgcax6JUVQYsqDy`.
+- Preview-ul Vercel folosește Supabase Staging `fanxxytfuhnakfdzwssd`. Producția folosește `shsompeyazrvswnjmlmw`.
+- PR 159 este pe staging. Remedierile de mobil, hartă și rezumat de programare au fost portate pe `main` prin PR 164. PR 164 rămâne deschis. Meniul, harta goală, popup-ul hărții și rezumatul au fost văzute pe preview, desktop și mobil. Layout-ul din `/admin/bookings` nu a putut fi verificat în browser: lipsesc parolele QA, iar `/admin/bookings` redirecționează la login.
+- Producția publică vinde încă trialul de 30 de zile, Free cu 80 de programări și SMS inclus. `/data-deletion` și `/dpa` răspund 404 pe producție. Staging are `/dpa`. Propunerile juridice sunt în `docs/LEGAL_CHANGES_FOR_APPROVAL.md`, pe branch-ul `cursor/legal-copy-proposals-3b88`, și nu sunt publicate.
+
+### Loturi de lansare
+
+Fiecare lot se promovează separat. Nu se face merge integral `staging` → `main`.
+
+1. Remedieri sigure pentru versiunea actuală: PR 164, după verificarea rămasă și aprobarea de merge. Separat, paginile publice de ștergere și informarea despre roluri, numai după aprobare și validare juridică.
+2. Fundația Frizeo 3.0 și migrările compatibile: numai după un plan de migrare pe producție, backup și rollback. Migrările de staging de la `20261005071701` încolo nu sunt pe producție.
+3. Abonamente, entitlements și credite: după înghețarea catalogului. D-004 rămâne catalogul aprobat. Prețurile 69/39 din PR 154 nu se publică.
+4. Marketplace și Premium Suite: după lotul de entitlements și după alinierea copy-ului.
+5. Stripe Connect, WhatsApp și celelalte integrări: numai după validare. WhatsApp nu este disponibil comercial. Plățile client rămân oprite în producție până există politică publică aprobată.
+
+### Rollback pentru versiunea actuală
+
+Deploymentul curent de producție este `dpl_HkX3YbQTB8srQtnjQpZEhrZKRZz8`. Candidații de rollback deja păstrați sunt `dpl_7o18RRXVXNobtuRaKbPPVSDFTEyM` și `dpl_6UksbErbJ66SKLN27bXn9ycX8cwB`. Un rollback de aplicație nu anulează o migrare. Migrările de producție nu se aplică în acest pas. Backup-ul și restore-ul Supabase Production nu au fost reexecutate aici.
+
 **Data auditului:** 27 decembrie 2026  
 **Bază git a auditului:** `staging` `d57e7164ddd79729bb09729102b04b70781674d2` (după merge PR 156 și PR 157)  
 **Remediere:** branch `cursor/public-release-remediation-3b88`, după merge PR 158. Propunerile comerciale sunt în `COMMERCIAL_COPY_AFTER_PHASE6.md`.  
