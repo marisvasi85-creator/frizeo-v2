@@ -337,17 +337,19 @@ export default function AddBookingClient({
             className="w-full bg-frz-fog border border-frz-line rounded-lg px-4 py-3 text-frz-ink placeholder:text-frz-ink/40 resize-y min-h-[80px]"
           />
 
-          <AdminButton
-            onClick={createBooking}
-            disabled={saving || saved}
-            loading={saving}
-            loadingLabel="Se creează..."
-            saved={saved}
-            savedLabel="Creat ✔"
-            fullWidth
-          >
-            Creează programare
-          </AdminButton>
+          <div className="pr-16 md:pr-0">
+            <AdminButton
+              onClick={createBooking}
+              disabled={saving || saved}
+              loading={saving}
+              loadingLabel="Se creează..."
+              saved={saved}
+              savedLabel="Creat ✔"
+              fullWidth
+            >
+              Creează programare
+            </AdminButton>
+          </div>
         </AdminCard>
       )}
     </div>

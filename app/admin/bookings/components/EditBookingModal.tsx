@@ -268,7 +268,7 @@ export default function EditBookingModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-frz-ink/40 flex items-center justify-center z-[70] p-4 pb-24 md:pb-4">
+    <div className="fixed inset-0 bg-frz-ink/40 flex items-center justify-center z-[100] p-4 pb-24 md:pb-4">
       <div className="bg-frz-card border border-frz-line p-4 sm:p-6 rounded-xl w-full max-w-md min-w-0 space-y-4 max-h-[min(90vh,calc(100dvh-7rem))] md:max-h-[90vh] overflow-y-auto overflow-x-hidden">
         <div>
           <h2 className="text-lg font-semibold">Editează programarea</h2>

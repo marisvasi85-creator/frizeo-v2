@@ -44,9 +44,14 @@ test("past booking cards stack review actions under the booking on phones", () =
   assert.match(list, /w-full sm:w-auto sm:max-w-\[220px\]/);
 });
 
+test("new booking submit stays clear of the mobile assistant button", () => {
+  const add = read("app/admin/bookings/new/AddBookingClient.tsx");
+  assert.match(add, /pr-16 md:pr-0/);
+});
+
 test("booking edit dialog stays above the mobile tab bar and fits the calendar", () => {
   const modal = read("app/admin/bookings/components/EditBookingModal.tsx");
-  assert.match(modal, /z-\[70\]/);
+  assert.match(modal, /z-\[100\]/);
   assert.match(modal, /pb-24/);
   assert.match(modal, /overflow-x-hidden/);
   assert.match(modal, /table-layout: fixed/);
