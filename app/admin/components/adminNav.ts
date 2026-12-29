@@ -1,3 +1,5 @@
+import { canManageSalonReviews } from "@/lib/reviews/moderation";
+
 /** Shared admin navigation — owner admin vs owner+barber vs invited barber. */
 
 export type AdminNavItem = {
@@ -20,11 +22,15 @@ export const OWNER_ADMIN_ITEMS: AdminNavItem[] = [
   { href: "/admin/marketing-ai", label: "Marketing AI", icon: "✨" },
   { href: "/admin/assistant", label: "Assistant", icon: "🤖" },
   { href: "/admin/platform-assistant", label: "Growth AI", icon: "🛠️" },
+  { href: "/admin/reviews", label: "Recenzii salon", icon: "⭐" },
   { href: "/admin/testimonials", label: "Recenzii", icon: "⭐" },
+  { href: "/admin/review-reports", label: "Raportări recenzii", icon: "🚩" },
   { href: "/api/email/sso", label: "Frizeo Email", icon: "📧" },
   { href: "/admin/billing", label: "Abonament", icon: "💎" },
+  { href: "/admin/accounting", label: "Contabilitate", icon: "📒" },
   { href: "/admin/account", label: "Cont", icon: "🛡️" },
   { href: "/admin/account-deletions", label: "Ștergeri cont", icon: "🗑️" },
+  { href: "/admin/billing-refunds", label: "Refund Stripe", icon: "↩️" },
 ];
 
 /** Personal barber tools — only when the user takes bookings. */
@@ -57,6 +63,8 @@ export const BARBER_WORKSTATION_ITEMS: AdminNavItem[] = [
 export const INVITED_BARBER_ITEMS: AdminNavItem[] = [
   { href: "/admin/dashboard", label: "Dashboard", icon: "🏠" },
   { href: "/admin/bookings", label: "Programări", icon: "📋" },
+  { href: "/admin/reviews", label: "Recenzii salon", icon: "⭐" },
+  { href: "/admin/my-reviews", label: "Evaluările mele", icon: "⭐" },
   { href: "/admin/client-access", label: "Acces clienți", icon: "🔐" },
   { href: "/admin/reports", label: "Rapoarte", icon: "📊" },
   ...BARBER_WORKSTATION_ITEMS,
@@ -65,14 +73,22 @@ export const INVITED_BARBER_ITEMS: AdminNavItem[] = [
   { href: "/admin/account", label: "Cont", icon: "🛡️" },
 ];
 
+/** Client reviews of this salon. Creators see them only as owner or manager. */
+export function canViewSalonReviews(role: string | null): boolean {
+  return canManageSalonReviews(role);
+}
+
 export function buildAdminNavItems(options: {
   role: string | null;
   actsAsBarber: boolean;
   assistantEnabled?: boolean;
   platformAssistantEnabled?: boolean;
   platformTestimonialsEnabled?: boolean;
+  platformReviewReportsEnabled?: boolean;
   frizeoEmailEnabled?: boolean;
   accountDeletionsEnabled?: boolean;
+  accountingEnabled?: boolean;
+  billingRefundsEnabled?: boolean;
 }): AdminNavItem[] {
   const {
     role,
@@ -80,8 +96,11 @@ export function buildAdminNavItems(options: {
     assistantEnabled = false,
     platformAssistantEnabled = false,
     platformTestimonialsEnabled = false,
+    platformReviewReportsEnabled = false,
     frizeoEmailEnabled = false,
     accountDeletionsEnabled = false,
+    accountingEnabled = false,
+    billingRefundsEnabled = false,
   } = options;
 
   let items: AdminNavItem[];
@@ -95,6 +114,7 @@ export function buildAdminNavItems(options: {
   }
 
   return items.filter((item) => {
+    if (item.href === "/admin/my-reviews") return actsAsBarber;
     if (item.href === "/admin/assistant") return assistantEnabled;
     if (item.href === "/admin/platform-assistant") {
       return platformAssistantEnabled;
@@ -102,8 +122,16 @@ export function buildAdminNavItems(options: {
     if (item.href === "/admin/testimonials") {
       return platformTestimonialsEnabled;
     }
+    if (item.href === "/admin/review-reports") {
+      return platformReviewReportsEnabled;
+    }
+    if (item.href === "/admin/reviews") {
+      return canViewSalonReviews(role);
+    }
     if (item.href === "/api/email/sso") return frizeoEmailEnabled;
     if (item.href === "/admin/account-deletions") return accountDeletionsEnabled;
+    if (item.href === "/admin/accounting") return accountingEnabled;
+    if (item.href === "/admin/billing-refunds") return billingRefundsEnabled;
     if (item.requiresBarber && !actsAsBarber) return false;
     return true;
   });
@@ -159,8 +187,11 @@ export function buildMobileMoreItems(options: {
   assistantEnabled?: boolean;
   platformAssistantEnabled?: boolean;
   platformTestimonialsEnabled?: boolean;
+  platformReviewReportsEnabled?: boolean;
   frizeoEmailEnabled?: boolean;
   accountDeletionsEnabled?: boolean;
+  accountingEnabled?: boolean;
+  billingRefundsEnabled?: boolean;
 }): AdminNavItem[] {
   const mainHrefs = new Set(
     buildMobileMainItems(options).map((i) => i.href),

@@ -8,6 +8,7 @@ import {
   countBookings,
 } from "@/lib/bookings/groupBookingsForList";
 import { getServiceDisplayName } from "@/lib/bookings/getServiceDisplayName";
+import ReviewInviteButton from "./ReviewInviteButton";
 
 type Props = {
   upcoming: BookingGroup[];
@@ -40,7 +41,7 @@ function BookingCard({
       padding="sm"
       hoverable={!muted}
       className={`flex items-stretch gap-3 ${
-        muted ? "opacity-70 border-frz-line/80" : ""
+        muted ? "flex-col sm:flex-row opacity-70 border-frz-line/80" : ""
       }`}
     >
       <button
@@ -84,6 +85,13 @@ function BookingCard({
           </div>
         </div>
       </button>
+
+      {muted &&
+      (booking.status === "confirmed" || booking.status === "completed") ? (
+        <div className="w-full sm:w-auto sm:max-w-[220px] sm:shrink-0 sm:self-center">
+          <ReviewInviteButton bookingId={booking.id} />
+        </div>
+      ) : null}
 
       {!muted && (
         <AdminButton

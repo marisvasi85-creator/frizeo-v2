@@ -1,7 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/email";
 import { clientConfirmationTemplate } from "@/lib/email/templates/client-confirmation";
+import { ensureReviewToken } from "@/lib/reviews/reviewAccess";
+import { reviewUrlForToken } from "@/lib/reviews/reviewLinks";
 import { barberNewBookingTemplate } from "@/lib/email/templates/barber-new-booking";
 import { checkBookingLimit } from "@/lib/billing/checkBookingLimit";
 import { syncBookingToGoogleCalendar } from "@/lib/google/syncBookingEvent";
@@ -19,7 +21,14 @@ import { ensureBookingClientTokens } from "@/lib/bookings/ensureBookingClientTok
 import { buildClientCalendarLinks } from "@/lib/calendar/buildClientCalendarLinks";
 import { fetchResolvedBarberLocation } from "@/lib/location/fetchResolvedBarberLocation";
 import { confirmPendingHold } from "@/lib/bookings/confirmPendingHold";
+import {
+  confirmPendingHoldWithOutbox,
+  isMissingBookingNotificationOutboxSchema,
+} from "@/lib/bookings/confirmPendingHoldWithOutbox";
+import { isBookingNotificationOutboxEnabled } from "@/lib/bookings/notificationOutboxConfig";
+import { processBookingNotificationBatch } from "@/lib/bookings/notificationOutboxWorker";
 import { normalizeClientNotes } from "@/lib/bookings/normalizeClientNotes";
+import { reservePendingHold } from "@/lib/bookings/reservePendingHold";
 import {
   requireManagedBarber,
 } from "@/lib/barber-access/authorization";
@@ -29,6 +38,7 @@ import {
   isMissingBarberAccessSchema,
   publicAccessMessage,
 } from "@/lib/barber-access/server";
+import { enforceRateLimit } from "@/lib/security/rateLimit";
 
 export async function POST(req: Request) {
   try {
@@ -37,6 +47,10 @@ export async function POST(req: Request) {
 
     const {
       bookingId,
+      barber_id,
+      barber_service_id,
+      date,
+      start_time,
       client_name,
       client_phone,
       client_email,
@@ -44,23 +58,90 @@ export async function POST(req: Request) {
       booking_context,
     } = body;
 
-    if (!bookingId || !client_name || !client_phone) {
+    if (!client_name || !client_phone) {
       return NextResponse.json(
         { error: "Date incomplete" },
         { status: 400 }
       );
     }
 
+    const isOneShot = Boolean(
+      !bookingId && barber_id && barber_service_id && date && start_time,
+    );
+
+    if (!bookingId && !isOneShot) {
+      return NextResponse.json(
+        { error: "Date incomplete" },
+        { status: 400 }
+      );
+    }
+
+    let booking: any = null;
+    let isDashboardBooking = false;
+    let dashboardActorId: string | null = null;
+    let bypassMinNotice = false;
+    let slotAlreadyReserved = false;
+    let settings: Awaited<ReturnType<typeof getNotificationSettings>> | null =
+      null;
+    let smsAllowed = false;
+
+    if (isOneShot) {
+      const limited = await enforceRateLimit(req, {
+        bucket: "booking-hold",
+        limit: 30,
+        windowSeconds: 600,
+      });
+      if (limited) return limited;
+
+      const dashboardContext = booking_context === "dashboard"
+        ? await requireManagedBarber(barber_id)
+        : null;
+
+      if (dashboardContext instanceof NextResponse) return dashboardContext;
+
+      if (dashboardContext) {
+        bypassMinNotice = true;
+        isDashboardBooking = true;
+        dashboardActorId = dashboardContext.auth.user.id;
+      }
+
+      const reserved = await reservePendingHold({
+        barberId: barber_id,
+        barberServiceId: barber_service_id,
+        date,
+        startTime: start_time,
+        clientPhone: client_phone,
+        isDashboardBooking,
+        bypassMinNotice,
+        bypassGoogleBusy: isDashboardBooking,
+      });
+
+      if (!reserved.ok) {
+        return NextResponse.json(
+          reserved.accessStatus
+            ? { error: reserved.error, accessStatus: reserved.accessStatus }
+            : { error: reserved.error },
+          { status: reserved.status },
+        );
+      }
+
+      booking = reserved.hold;
+      slotAlreadyReserved = true;
+    }
+
     // =========================
     // 🔥 LUĂM BOOKING ÎNAINTE
     // =========================
-    const { data: booking, error: fetchError } = await supabase
+    if (!slotAlreadyReserved) {
+    const { data: fetchedBooking, error: fetchError } = await supabase
       .from("bookings")
       .select("*")
       .eq("id", bookingId)
       .eq("status", "pending")
       .gt("expires_at", new Date().toISOString())
       .single();
+
+    booking = fetchedBooking;
 
     if (fetchError || !booking) {
       return NextResponse.json(
@@ -80,9 +161,6 @@ export async function POST(req: Request) {
       );
     }
 
-    let bypassMinNotice = false;
-    let isDashboardBooking = false;
-    let dashboardActorId: string | null = null;
     const dashboardContext = booking_context === "dashboard"
       ? await requireManagedBarber(booking.barber_id)
       : null;
@@ -128,16 +206,13 @@ export async function POST(req: Request) {
 // 🔥 PLAN LIMIT
 // =========================
 
-const limit = await checkBookingLimit(
-  booking.tenant_id
-);
-
-const settings =
-  await getNotificationSettings(
-    booking.tenant_id
-  );
-
-const smsAllowed = await extendedSmsAllowedForTenant(booking.tenant_id);
+const [limit, fetchedSettings, fetchedSmsAllowed] = await Promise.all([
+  checkBookingLimit(booking.tenant_id),
+  getNotificationSettings(booking.tenant_id),
+  extendedSmsAllowedForTenant(booking.tenant_id),
+]);
+settings = fetchedSettings;
+smsAllowed = fetchedSmsAllowed;
 
 if (!limit.allowed) {
   return NextResponse.json(
@@ -204,8 +279,20 @@ if (!limit.allowed) {
         );
       }
     }
+    }
 
+    if (!booking) {
+      return NextResponse.json(
+        { error: "Slot indisponibil sau expirat" },
+        { status: 400 }
+      );
+    }
+
+    const confirmId = String(bookingId || booking.id);
     const notes = normalizeClientNotes(client_notes);
+    const useNotificationOutbox =
+      !isDashboardBooking && isBookingNotificationOutboxEnabled();
+    let notificationOutboxActive = useNotificationOutbox;
 
     // =========================
     // 🔥 CONFIRMĂ DOAR DUPĂ VALIDARE (atomic: un singur winner trimite notificări)
@@ -216,7 +303,7 @@ if (!limit.allowed) {
 
     if (isDashboardBooking) {
       const manualResult = await supabase.rpc("confirm_manual_booking_access", {
-        p_booking_id: bookingId,
+        p_booking_id: confirmId,
         p_client_name: client_name,
         p_client_phone: client_phone,
         p_client_email: client_email || null,
@@ -233,7 +320,7 @@ if (!limit.allowed) {
       // shared database, dashboard bookings keep their legacy open behavior.
       if (error && isMissingBarberAccessSchema(error)) {
         const fallback = await confirmPendingHold(supabase, {
-          bookingId,
+          bookingId: confirmId,
           client_name,
           client_phone,
           client_email,
@@ -253,7 +340,7 @@ if (!limit.allowed) {
         const { data: existing } = await supabase
           .from("bookings")
           .select("*")
-          .eq("id", bookingId)
+          .eq("id", confirmId)
           .eq("status", "confirmed")
           .maybeSingle();
         if (existing) {
@@ -263,13 +350,38 @@ if (!limit.allowed) {
         }
       }
     } else {
-      const publicResult = await confirmPendingHold(supabase, {
-        bookingId,
-        client_name,
-        client_phone,
-        client_email,
-        client_notes: notes,
-      });
+      let publicResult = useNotificationOutbox
+        ? await confirmPendingHoldWithOutbox<typeof booking>({
+            bookingId: confirmId,
+            clientName: client_name,
+            clientPhone: client_phone,
+            clientEmail: client_email,
+            clientNotes: notes,
+          })
+        : await confirmPendingHold(supabase, {
+            bookingId: confirmId,
+            client_name,
+            client_phone,
+            client_email,
+            client_notes: notes,
+          });
+
+      // Additive deployment safety: code can reach staging before the SQL
+      // migration. Keep booking functional through the legacy path.
+      if (
+        !publicResult.ok &&
+        useNotificationOutbox &&
+        isMissingBookingNotificationOutboxSchema(publicResult.error)
+      ) {
+        notificationOutboxActive = false;
+        publicResult = await confirmPendingHold(supabase, {
+          bookingId: confirmId,
+          client_name,
+          client_phone,
+          client_email,
+          client_notes: notes,
+        });
+      }
 
       if (publicResult.ok) {
         data = publicResult.booking as typeof booking;
@@ -304,7 +416,13 @@ if (!limit.allowed) {
       );
     }
 
-    const replayTokens = await ensureBookingClientTokens(data.id);
+    const replayTokens =
+      data.cancel_token && data.reschedule_token
+        ? {
+            cancel_token: String(data.cancel_token),
+            reschedule_token: String(data.reschedule_token),
+          }
+        : await ensureBookingClientTokens(data.id);
 
     // A concurrent retry already confirmed this hold — return success
     // without sending a second email, SMS, or Google Calendar event.
@@ -316,9 +434,40 @@ if (!limit.allowed) {
       });
     }
 
+    if (notificationOutboxActive) {
+      // The durable rows already exist in the same DB transaction as the
+      // confirmation. `after` provides low-latency delivery; the cron worker
+      // remains the retry/failure-recovery path.
+      after(async () => {
+        try {
+          await processBookingNotificationBatch({
+            bookingId: data.id,
+            limit: 4,
+          });
+        } catch (error) {
+          console.error("BOOKING NOTIFICATION AFTER ERROR:", error);
+        }
+      });
+
+      return NextResponse.json({
+        success: true,
+        bookingId: data.id,
+        cancelToken: replayTokens?.cancel_token ?? data.cancel_token ?? null,
+      });
+    }
+
     // =========================
     // 🔥 SERVICE
     // =========================
+    if (!settings) {
+      const [fetchedSettings, fetchedSmsAllowed] = await Promise.all([
+        getNotificationSettings(String(data.tenant_id)),
+        extendedSmsAllowedForTenant(String(data.tenant_id)),
+      ]);
+      settings = fetchedSettings;
+      smsAllowed = fetchedSmsAllowed;
+    }
+
     const { data: service } = await supabase
       .from("barber_services")
       .select("display_name, name")
@@ -412,6 +561,7 @@ try {
   settings?.booking_email_enabled
 ) {
       try {
+        const reviewToken = await ensureReviewToken(data.id);
         await sendEmail({
           to: client_email,
           subject: "Programare confirmată",
@@ -427,6 +577,7 @@ try {
             notes,
             googleCalendarUrl: calendarLinks?.googleUrl,
             icsUrl: calendarLinks?.icsUrl,
+            feedbackUrl: reviewToken ? reviewUrlForToken(reviewToken) : null,
           }),
           icsContent: calendarLinks?.icsContent,
         });

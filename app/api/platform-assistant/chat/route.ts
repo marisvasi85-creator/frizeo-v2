@@ -4,11 +4,19 @@ import {
   isPlatformAssistantEnabled,
   isPlatformAssistantLlmConfigured,
 } from "@/lib/platform-assistant/config";
-import { runPlatformAssistantChat } from "@/lib/platform-assistant/runChat";
+import {
+  redactPlatformAssistantSecrets,
+  runPlatformAssistantChat,
+  toPlatformAssistantClientErrorMessage,
+} from "@/lib/platform-assistant/runChat";
 import type { PlatformChatMessage } from "@/lib/platform-assistant/types";
 
 const MAX_MESSAGES = 20;
 const MAX_CONTENT_LENGTH = 2000;
+
+// Growth questions run a model turn, then a snapshot over every salon, then
+// a second model turn. The platform default (10–15s) cuts that off.
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   if (!isPlatformAssistantEnabled()) {
@@ -79,9 +87,12 @@ export async function POST(req: Request) {
       toolsUsed: result.toolsUsed,
     });
   } catch (error: unknown) {
-    console.error("platform-assistant/chat:", error);
-    const message =
-      error instanceof Error ? error.message : "Eroare la Platform Assistant";
+    const message = toPlatformAssistantClientErrorMessage(error);
+    const stack =
+      error instanceof Error && error.stack
+        ? redactPlatformAssistantSecrets(error.stack)
+        : "";
+    console.error("platform-assistant/chat:", message, stack);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

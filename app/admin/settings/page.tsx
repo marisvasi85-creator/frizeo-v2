@@ -2,6 +2,10 @@ import { requireActsAsBarber } from "../lib/requireActsAsBarber";
 import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
+import ReviewSettingsForm from "../reviews/ReviewSettingsForm";
+import { canManageSalonReviews } from "@/lib/reviews/moderation";
+import { DEFAULT_REVIEW_SETTINGS } from "@/lib/reviews/invitePolicy";
+import { getReviewSettings } from "@/lib/reviews/reviewSettings";
 import BookingRulesForm from "./components/BookingRulesForm";
 import ScheduleSettingsClient from "./components/ScheduleSettingsClient";
 import SetupChecklistStepMarker from "../components/SetupChecklistStepMarker";
@@ -33,9 +37,20 @@ export default async function SettingsPage() {
     barber.schedule_mode as string | null | undefined,
   );
 
+  const reviewSettings = session.tenantId
+    ? await getReviewSettings(session.tenantId)
+    : null;
+
   return (
     <div className="space-y-8">
       <SetupChecklistStepMarker barberId={barber.id} step="schedule" />
+
+      {session.tenantId && canManageSalonReviews(session.role) ? (
+        <ReviewSettingsForm
+          settings={reviewSettings ?? DEFAULT_REVIEW_SETTINGS}
+          unavailable={reviewSettings == null}
+        />
+      ) : null}
 
       <BookingRulesForm minBookingNoticeHours={minBookingNoticeHours} />
 

@@ -42,3 +42,11 @@ yarn-error.log*
 next-env.d.ts
 .env.local
 .env
+
+# meta ad recording / large regenerable assets
+archive/meta-ad/raw/
+archive/meta-ad/**/raw/
+archive/meta-ad/*.mp4
+archive/meta-ad/assets/music.wav
+archive/meta-ad/assets/music-bed.wav
+archive/meta-ad/trust/music.wav

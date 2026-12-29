@@ -20,6 +20,21 @@ export default function BookingConfirmed({
     googleCalendarUrl: null,
     icsUrl: null,
   });
+  const [preference, setPreference] = useState("");
+
+  async function prefer(action: "later" | "opt_out") {
+    if (!cancelToken) return;
+    const res = await fetch("/api/reviews/preference", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: cancelToken, action }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setPreference(data.message || "Am salvat preferința.");
+      setMeta((current) => ({ ...current, reviewUrl: null }));
+    }
+  }
 
   useEffect(() => {
     if (!cancelToken) return;
@@ -56,7 +71,9 @@ export default function BookingConfirmed({
         ✔ Programare confirmată
       </h1>
 
-      <p className="mt-2 text-frz-muted">Am trimis un email de confirmare.</p>
+      <p className="mt-2 text-frz-muted">
+        Vei primi un email de confirmare în câteva momente.
+      </p>
 
       <p className="text-sm text-frz-muted">Verifică inbox / spam.</p>
 
@@ -83,14 +100,35 @@ export default function BookingConfirmed({
         </div>
       )}
 
-      {meta.reviewUrl && (
-        <a
-          href={meta.reviewUrl}
-          className="mt-6 inline-block border border-frz-line text-frz-ink px-5 py-3 rounded-xl text-sm font-medium"
-        >
-          Lasă o recenzie
-        </a>
-      )}
+      {preference ? (
+        <p className="mt-6 text-sm text-frz-ink">{preference}</p>
+      ) : meta.reviewUrl ? (
+        <div className="mt-6 flex flex-col items-center gap-3">
+          <a
+            href={meta.reviewUrl}
+            className="inline-block border border-frz-line text-frz-ink px-5 py-3 rounded-xl text-sm font-medium"
+          >
+            După vizită: lasă o recenzie
+          </a>
+          <p className="max-w-sm text-xs text-frz-muted">
+            Linkul este pregătit, însă evaluarea poate fi trimisă doar după încheierea programării.
+          </p>
+          <button
+            type="button"
+            onClick={() => prefer("later")}
+            className="text-sm text-frz-muted underline"
+          >
+            Poate mai târziu
+          </button>
+          <button
+            type="button"
+            onClick={() => prefer("opt_out")}
+            className="text-sm text-frz-muted underline"
+          >
+            Nu mai doresc să primesc solicitări de recenzii
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

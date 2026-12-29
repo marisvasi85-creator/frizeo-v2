@@ -9,6 +9,10 @@ import {
 } from "@/lib/location/resolveLocation";
 import type { BarberLocationFields } from "@/lib/location/types";
 import type { BookingAccessMode } from "@/lib/barber-access/types";
+import { publicReviewerName } from "@/lib/reviews/displayName";
+import type { SalonReviewSummary } from "@/lib/reviews/salonReviews";
+import SalonReviewsPublic, { SalonReviewScore } from "./SalonReviewsPublic";
+import type { BarberReviewSummary } from "@/lib/reviews/barberReviews";
 
 type Salon = {
   name?: string | null;
@@ -36,10 +40,14 @@ export default function BarberBookingView({
   salon,
   barber,
   barberSlug,
+  reviewSummary = { count: 0, average: null, reviews: [] },
+  barberReviewSummary = { count: 0, average: null },
 }: {
   salon: Salon;
   barber: Barber;
   barberSlug: string;
+  reviewSummary?: SalonReviewSummary;
+  barberReviewSummary?: BarberReviewSummary;
 }) {
   const barberName = barber.display_name || "Frizer";
   const bookingLocation = resolveBarberLocation(salon, barber);
@@ -56,6 +64,19 @@ export default function BarberBookingView({
           salon: {
             name: String(salon.name || "Salon"),
             slug: salon.slug,
+            aggregateRating:
+              reviewSummary.count > 0 && reviewSummary.average != null
+                ? {
+                    ratingValue: reviewSummary.average,
+                    reviewCount: reviewSummary.count,
+                  }
+                : null,
+            reviews: reviewSummary.reviews.map((review) => ({
+              author: publicReviewerName(review.author_name),
+              reviewBody: review.comment,
+              ratingValue: review.rating,
+              datePublished: review.created_at,
+            })),
             phone: salon.phone,
             address: formatLocationAddress(salon) || salon.address,
             streetAddress,
@@ -98,6 +119,7 @@ export default function BarberBookingView({
 
               <div>
                 <h1 className="text-3xl font-bold">{String(salon.name || "Salon")}</h1>
+                <SalonReviewScore summary={reviewSummary} salonWide />
 
                 {salon.phone && (
                   <p className="text-frz-muted mt-2">📞 {salon.phone}</p>
@@ -126,6 +148,13 @@ export default function BarberBookingView({
 
               <div>
                 <h2 className="text-xl font-semibold">{barberName}</h2>
+
+                {barberReviewSummary.count > 0 && barberReviewSummary.average != null ? (
+                  <p className="mt-1 text-sm font-medium text-amber-600">
+                    ★ {barberReviewSummary.average.toFixed(1)} · {barberReviewSummary.count}{" "}
+                    {barberReviewSummary.count === 1 ? "evaluare" : "evaluări"}
+                  </p>
+                ) : null}
 
                 {barber.bio && <p className="text-frz-muted">{barber.bio}</p>}
 
@@ -172,6 +201,15 @@ export default function BarberBookingView({
           {bookingLocation && (
             <div className="mt-8 max-w-xl mx-auto">
               <PublicLocationCard location={bookingLocation} />
+            </div>
+          )}
+
+          {reviewSummary.reviews.length > 0 && (
+            <div className="mt-8">
+              <SalonReviewsPublic
+                summary={reviewSummary}
+                salonSlug={salon.slug}
+              />
             </div>
           )}
         </div>

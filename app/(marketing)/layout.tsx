@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Figtree, Syne } from "next/font/google";
 import Footer from "../components/Footer";
+import MarketingMobileNav from "./MarketingMobileNav";
 import "./marketing.css";
 
 const display = Syne({
@@ -32,6 +33,8 @@ export default function MarketingLayout({
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-5 min-w-0 flex-wrap justify-end">
+            <MarketingMobileNav />
+
             <Link
               href="/marketing-ai"
               className="text-sm text-[var(--mkt-muted)] hover:text-[var(--mkt-ink)] hidden md:inline transition"
