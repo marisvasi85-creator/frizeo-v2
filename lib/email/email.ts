@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { buildSendMailOptions } from "@/lib/email/buildSendMailOptions";
+import { assertStagingEmailRecipient } from "@/lib/notifications/stagingRecipientGuard";
 
 export const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST,
@@ -33,6 +34,8 @@ export async function sendEmail({
   icsFilename = "programare-frizeo.ics",
 }: SendEmailArgs) {
   if (!to) return;
+
+  assertStagingEmailRecipient(to);
 
   await transporter.sendMail(
     buildSendMailOptions({

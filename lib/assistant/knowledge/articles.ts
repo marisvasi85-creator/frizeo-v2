@@ -105,7 +105,7 @@ export const ASSISTANT_KNOWLEDGE_ARTICLES: KnowledgeArticle[] = [
     title: "Abonament, trial și planuri",
     tags: ["abonament", "billing", "trial", "pro", "pro+", "free", "custom", "preț"],
     admin_path: "/admin/billing",
-    body: `Abonamentul se gestionează în /admin/billing, iar oferta disponibilă apare la /pricing. Pentru plan, limite și beneficii ale salonului folosește subscription_status. Contact: ${LEGAL_COMPANY.billingEmail}.`,
+    body: `Abonamentul se gestionează în /admin/billing, iar oferta disponibilă apare la /pricing. Pentru plan, limite și beneficii ale salonului folosește subscription_status. Contact: ${LEGAL_COMPANY.billingEmail}, ${LEGAL_COMPANY.phone}.`,
   },
   {
     id: "assistant",

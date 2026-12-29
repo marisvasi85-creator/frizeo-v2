@@ -17,6 +17,10 @@ import {
 } from "@/lib/reviews/invitePolicy";
 import { ensureReviewToken } from "@/lib/reviews/reviewAccess";
 import { escapeHtml, reviewUrlForToken } from "@/lib/reviews/reviewLinks";
+import {
+  isStagingNotificationBlocked,
+  stagingEmailAllowed,
+} from "@/lib/notifications/stagingRecipientGuard";
 import { getReviewSettings } from "@/lib/reviews/reviewSettings";
 import {
   evaluateReviewRequest,
@@ -203,7 +207,7 @@ async function deliverReviewEmail(input: {
     return { ok: false, message: "Solicitarea este deja în curs." };
   }
 
-  if (suppressed()) {
+  if (suppressed() && !stagingEmailAllowed(email)) {
     await supabaseAdmin
       .from("salon_review_invites")
       .update({
@@ -252,15 +256,18 @@ async function deliverReviewEmail(input: {
       }),
     });
   } catch (error) {
+    const blocked = isStagingNotificationBlocked(error);
     const message = error instanceof Error ? error.message.slice(0, 300) : "send_failed";
     await supabaseAdmin
       .from("salon_review_invites")
       .update({
-        email_status: "failed",
+        email_status: blocked ? "skipped" : "failed",
         email_channel: input.channel,
         attempt_count: invite.attempt_count + 1,
-        last_error: message,
-        available_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+        last_error: blocked ? "staging_recipient_blocked" : message,
+        available_at: blocked
+          ? null
+          : new Date(Date.now() + 15 * 60 * 1000).toISOString(),
         claim_token: null,
         claimed_at: null,
         updated_at: new Date().toISOString(),

@@ -9,6 +9,7 @@ import { barberNewBookingTemplate } from "@/lib/email/templates/barber-new-booki
 import { syncBookingToGoogleCalendar } from "@/lib/google/syncBookingEvent";
 import { getAccessTokenForBarber } from "@/lib/google/getAccessTokenForBarber";
 import { sendSms } from "@/lib/sms/sendSms";
+import { isStagingNotificationBlocked } from "@/lib/notifications/stagingRecipientGuard";
 import { getNotificationSettings } from "@/lib/notifications/getNotificationSettings";
 import { extendedSmsAllowedForTenant } from "@/lib/billing/smsAllowedForTenant";
 import { bookingClientUrls } from "@/lib/bookings/bookingClientUrls";
@@ -61,7 +62,8 @@ async function completeJob(job: OutboxJob) {
 }
 
 async function failJob(job: OutboxJob, error: unknown) {
-  const terminal = job.attempt_count >= MAX_ATTEMPTS;
+  const terminal =
+    isStagingNotificationBlocked(error) || job.attempt_count >= MAX_ATTEMPTS;
   await supabaseAdmin
     .from("booking_notification_outbox")
     .update({

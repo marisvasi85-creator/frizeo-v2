@@ -1,6 +1,7 @@
 import "server-only";
 
 import { Resend } from "resend";
+import { assertStagingEmailRecipient } from "@/lib/notifications/stagingRecipientGuard";
 
 export type MarketingProviderStatus = {
   provider: "resend";
@@ -120,6 +121,8 @@ export async function sendMarketingEmail(
   if (!status.configured) {
     throw new Error("marketing_provider_not_configured");
   }
+
+  assertStagingEmailRecipient(input.to);
 
   const config = readResendConfig();
 
