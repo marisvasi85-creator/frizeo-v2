@@ -44,9 +44,9 @@ next-env.d.ts
 .env
 
 # meta ad recording / large regenerable assets
-public/demo/meta-ad/raw/
-public/demo/meta-ad/**/raw/
-public/demo/meta-ad/*.mp4
-public/demo/meta-ad/assets/music.wav
-public/demo/meta-ad/assets/music-bed.wav
-public/demo/meta-ad/trust/music.wav
+archive/meta-ad/raw/
+archive/meta-ad/**/raw/
+archive/meta-ad/*.mp4
+archive/meta-ad/assets/music.wav
+archive/meta-ad/assets/music-bed.wav
+archive/meta-ad/trust/music.wav

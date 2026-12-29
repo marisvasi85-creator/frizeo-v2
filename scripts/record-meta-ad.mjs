@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const demoDir = path.join(__dirname, "..", "public", "demo", "meta-ad");
+const demoDir = path.join(__dirname, "..", "archive", "meta-ad");
 const outDir = path.join(demoDir, "raw");
 fs.mkdirSync(outDir, { recursive: true });
 

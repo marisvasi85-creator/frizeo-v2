@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DEMO="$ROOT/public/demo/meta-ad"
+DEMO="$ROOT/archive/meta-ad"
 ASSETS="$DEMO/assets"
 
 echo "→ Recording visuals…"

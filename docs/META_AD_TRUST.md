@@ -17,4 +17,4 @@ Reclamă de încredere (~21–22s, **1080×1920**). Stil Apple / Linear / Stripe
 
 ## Proiect
 
-`public/demo/meta-ad/trust/` · recorder: `scripts/record-trust-ad.mjs`
+`archive/meta-ad/trust/` · recorder: `scripts/record-trust-ad.mjs`

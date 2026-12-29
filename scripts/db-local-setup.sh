@@ -5,8 +5,8 @@
 # The repo's supabase/migrations are incremental and several share the same
 # date-only version prefix (e.g. two 20260710_*.sql), which the Supabase CLI
 # migration runner (`supabase db reset`) cannot track (duplicate version key).
-# This script instead applies the schema directly with psql, in filename order,
-# starting from the reconstructed base schema.
+# This script instead applies the schema directly with psql, in filename order.
+# The reconstructed July base schema is kept in archive/schema and is not applied.
 #
 # Requires: local Supabase running (`supabase start`) so the db container exists.
 # Usage: bash scripts/db-local-setup.sh
@@ -43,18 +43,9 @@ ordered=$(
   done | LC_ALL=C sort | cut -f2-
 )
 
-BASELINE="$MIGRATIONS_DIR/20260620_baseline_schema.sql"
-
 while IFS= read -r f; do
   [ -z "$f" ] && continue
   base=$(basename "$f")
-  # main already ships the June baseline. Applying the July reconstructed
-  # base first would create the same tables, and the baseline uses CREATE TABLE
-  # without IF NOT EXISTS.
-  if [ "$base" = "00000000000000_base_schema.sql" ] && [ -f "$BASELINE" ]; then
-    echo ">> Skipping $base because 20260620_baseline_schema.sql is present"
-    continue
-  fi
   echo ">> Applying $base"
   run_sql < "$f"
 done <<< "$ordered"

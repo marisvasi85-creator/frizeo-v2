@@ -20,7 +20,7 @@ Reclamă premium SaaS (~21s) pentru Meta Reels / Instagram / TikTok / YouTube Sh
 ## Proiect (editabil)
 
 ```
-public/demo/meta-ad/
+archive/meta-ad/
   index.html                 # animații UI + subtitrări
   frizeo-logo-512.png
   assets/
@@ -36,20 +36,20 @@ public/demo/meta-ad/
 ```bash
 # 1) VO (opțional, dacă schimbi textul)
 edge-tts --voice ro-RO-AlinaNeural --rate="+8%" \
-  --file public/demo/meta-ad/assets/vo-script.txt \
-  --write-media public/demo/meta-ad/assets/voiceover.mp3 \
-  --write-subtitles public/demo/meta-ad/assets/voiceover.vtt
+  --file archive/meta-ad/assets/vo-script.txt \
+  --write-media archive/meta-ad/assets/voiceover.mp3 \
+  --write-subtitles archive/meta-ad/assets/voiceover.vtt
 
 # 2) Visual
 node scripts/record-meta-ad.mjs
 
 # 3) Mix audio + export
-ffmpeg -y -i public/demo/meta-ad/raw/*.webm \
-  -i public/demo/meta-ad/assets/mix.mp3 \
+ffmpeg -y -i archive/meta-ad/raw/*.webm \
+  -i archive/meta-ad/assets/mix.mp3 \
   -vf "fps=30,format=yuv420p" \
   -c:v libx264 -preset slow -crf 17 -c:a aac -b:a 192k \
   -shortest -movflags +faststart \
-  public/demo/meta-ad/frizeo-meta-ad-9x16.mp4
+  archive/meta-ad/frizeo-meta-ad-9x16.mp4
 ```
 
 ## Audio notes
