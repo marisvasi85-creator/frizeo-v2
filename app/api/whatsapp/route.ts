@@ -1,4 +1,5 @@
-import {systemPilot,systemRef,ensureTestSubscription} from "@/lib/whatsapp/direct";
+import {billingMode,grantedScopes,idOK,pilotTenant,verifiedNumber} from "@/lib/whatsapp/onboarding";
+import {canSendUtility,ensureSubscription,matchesUtility,systemPilot,systemRef,ensureTestSubscription} from "@/lib/whatsapp/direct";
 import {reviewMessage} from "@/lib/whatsapp/review";
 import {acceptsPilotRequest} from "@/lib/whatsapp/pilotOrigin";
 import {prepareSender} from "@/lib/notifications/transactional/cloud";
@@ -14,10 +15,11 @@ export async function POST(req:Request){
  if(isAuthError(auth)) return deny();
  const tenant=auth.tenantId;
  const {data:demo}=await db.from("tenants").select("id").eq("id",tenant).eq("slug","demo-barber-salon").maybeSingle();
- if(tenant!==demoTenant||!demo) return deny();
+ if(!pilotTenant(origin,tenant,process.env)||(tenant===demoTenant&&!demo)) return deny();
  try {
-  const {action,code,phone,waba,id,kind,nonce}=await req.json();
+  const {action,code,phone:requestedPhone,waba,id,kind,nonce,coexistence}=await req.json();
   if(action==="review-send"||action==="review-check"){
+   if(tenant!==demoTenant||!demo)return deny();
    try{
     let detail="";
     const result=await reviewMessage({origin,token:systemPilot(origin,tenant,process.env)?.token??process.env.WHATSAPP_REVIEW_TOKEN,
@@ -50,7 +52,7 @@ export async function POST(req:Request){
   if(action==="sync"&&!current){
    const qa=systemPilot(origin,tenant,process.env);
    if(!qa)return deny();
-   return await readTemplates(qa.waba,qa.token);
+   return await readTemplates(qa.waba,qa.phone_id,qa.token);
   }
   if(action==="bind-system-test"){
    const qa=systemPilot(origin,tenant,process.env);
@@ -74,29 +76,37 @@ export async function POST(req:Request){
   }
   if(action==="start"&&!current){
    const value=crypto.randomUUID();
-   const saved=await db.from("wa_pilot_signup").upsert({tenant_id:tenant,owner_id:auth.user.id,nonce:value,expires:new Date(Date.now()+180000).toISOString()});
+   const saved=await db.from("wa_pilot_signup").upsert({tenant_id:tenant,owner_id:auth.user.id,nonce:value,expires:new Date(Date.now()+600000).toISOString()});
    return saved.error?deny(503):Response.json({nonce:value});
   }
   if(action==="connect"){
-   if(typeof nonce!=="string")return deny();
+   if(typeof nonce!=="string"||!/^[-a-f0-9]{36}$/.test(nonce))return deny();
    const {data:session}=await db.from("wa_pilot_signup").delete().eq("tenant_id",tenant).eq("owner_id",auth.user.id).eq("nonce",nonce).gt("expires",new Date().toISOString()).select("*").maybeSingle();
    if(!session)return deny();
    const secret=process.env.WHATSAPP_APP_SECRET;
-   if(current||!secret||!code||typeof code!=="string"||!/^\d+$/.test(waba)||!/^\d+$/.test(phone)||
-    phone!==process.env.WHATSAPP_TEST_PHONE_ID||waba!==process.env.WHATSAPP_TEST_WABA_ID) return deny();
+   if(current||!secret||!code||typeof code!=="string"||code.length>4096||!idOK(waba)||
+     waba==="4589693697949934"||typeof coexistence!=="boolean")return deny();
    const {access_token:token}=await graph("oauth/access_token",undefined,{client_id:appId,client_secret:secret,code});
-   if(!token) return deny();
-   const numbers=await graph(waba+"/phone_numbers?fields=id,code_verification_status",token);
-   if(!numbers.data?.some((n:{id:string;code_verification_status:string})=>n.id===phone&&n.code_verification_status==="VERIFIED")) return deny();
+   if(!token||typeof token!=="string")return deny();
+   const [scopes,numbers]=await Promise.all([
+     graph("me/permissions",token),
+     graph(waba+"/phone_numbers?fields=id,code_verification_status,is_on_biz_app,platform_type&limit=100",token)
+   ]);
+   if(!grantedScopes(scopes.data))return deny(403);
+   if(!requestedPhone && numbers.paging?.next)return deny(422);
+   const phone=verifiedNumber(numbers.data,requestedPhone,coexistence);
+   if(!phone||phone==="1561747960345780")return deny(422);
    prepareSender({tenant,owner:session.owner_id,nonce:session.nonce,expires:Date.parse(session.expires),used:false},
-    {tenant,owner:auth.user.id,nonce},{waba,phoneId:phone,credentialRef:tenant,coexistenceEligible:false},false);
+    {tenant,owner:auth.user.id,nonce},{waba,phoneId:phone,credentialRef:tenant,coexistenceEligible:coexistence},coexistence);
    const box=seal(token,tenant+":"+phone);
-   if(!(await graph(waba+"/subscribed_apps",token,{})).success) return deny(502);
+   const existing=await db.from("wa_pilot_connections").select("tenant_id").or("waba.eq."+waba+",phone_id.eq."+phone).limit(1);
+   if(existing.error||existing.data?.length)return deny(409);
+   if(!await ensureSubscription(waba,token,appId,graph))return deny(424);
    const result=await db.from("wa_pilot_connections").insert({tenant_id:tenant,phone_id:phone,waba,token_box:box});
    if(result.error) return deny(503);
    return Response.json({ok:true});
   }
-  if(!current||current.phone_id!==process.env.WHATSAPP_TEST_PHONE_ID||current.waba!==process.env.WHATSAPP_TEST_WABA_ID) return deny();
+  if(!current)return deny();
   if(action==="disconnect"){
     const paused=await db.from("wa_pilot_connections").update({enabled:false}).eq("tenant_id",tenant).select("phone_id").single();
     if(paused.error)return deny(503);
@@ -111,21 +121,30 @@ export async function POST(req:Request){
     return await processTestBooking(tenant,id,kind)?Response.json({ok:true}):deny(409);
   }
   if(action==="pause"||action==="enable"){
-    if(action==="enable"&&process.env.WHATSAPP_SEND_ENABLED!=="true")return deny();
+    if(action==="enable"&&(process.env.WHATSAPP_SEND_ENABLED!=="true"||!billingMode(tenant,current,process.env)))return deny();
     const result=await db.from("wa_pilot_connections").update({enabled:action==="enable"}).eq("tenant_id",tenant).eq("connected_at",current.connected_at).neq("token_box","").select("tenant_id").single();
     return result.error?deny(503):Response.json({ok:true});
   }
   if(action!=="sync")return deny();
   const token=connectionToken(tenant,current);
-  return await readTemplates(current.waba,token);
+  return await readTemplates(current.waba,current.phone_id,token);
  }catch{return deny(502)}
 }
 
-async function readTemplates(waba:string,token:string){
-  const items=await graph(waba+"/message_templates?fields=name,status,language,category&limit=100",token);
-  return Response.json({ok:true,templates:kinds.map(k=>{
-    const name=template(k);
-    const item=items.data.find((x:{name:string;language:string})=>x.name===name&&x.language==="ro");
-    return {name,status:item?.status??"Negăsit în prima pagină",category:item?.category};
-  })});
+async function readTemplates(waba:string,phone:string,token:string){
+  const check=await graph(phone+"?fields=health_status",token).catch(()=>null);
+  const health=check?.health_status;
+  const billingBlocked=health?.entities?.some((e:{errors?:{error_code:number}[]})=>
+    e.errors?.some(x=>x.error_code===141006));
+  const diagnostic=canSendUtility(health)?"Meta permite trimiterea de pe număr.":billingBlocked?
+    "Meta 141006 · verifică facturarea contului WhatsApp. Mesajele Utility sunt blocate.":
+    "Disponibilitatea numărului nu a fost confirmată. Trimitere blocată.";
+  const templates=await Promise.all(kinds.map(async kind=>{
+    const name=template(kind);
+    const items=await graph(waba+"/message_templates?fields=name,status,language,category,components&name="+name+"&limit=100",token);
+    const item=items.data?.find((x:{name:string;language:string})=>x.name===name&&x.language==="ro");
+    const usable=!!item&&matchesUtility(kind,item);
+    return {name,status:item?.status==="APPROVED"&&!usable?"Incompatibil":item?.status??"Lipsește pe acest cont",category:item?.category,usable};
+  }));
+  return Response.json({ok:true,templates,diagnostic},{headers:{"Cache-Control":"no-store"}});
 }

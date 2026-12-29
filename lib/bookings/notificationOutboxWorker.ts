@@ -128,10 +128,10 @@ async function deliverJob(job: OutboxJob): Promise<"sent" | "skipped"> {
 
   if (job.channel === "client_sms") {
     if(booking.client_name==="Frizeo QA" && !booking.client_email && settings?.booking_sms_enabled===false){
-      const {pilot,demoTenant}=await import("@/lib/whatsapp/meta");
-      if(pilot() && booking.tenant_id===demoTenant){
+      const {origin}=await import("@/lib/whatsapp/meta");
+      if(origin && booking.tenant_id){
         const {processTestBooking}=await import("@/lib/whatsapp/worker");
-        return await processTestBooking(demoTenant,booking.id,"confirmation")?"sent":"skipped";
+        return await processTestBooking(booking.tenant_id,booking.id,"confirmation")?"sent":"skipped";
       }
     }
     if (!booking.client_phone || !settings?.booking_sms_enabled || !smsAllowed) {

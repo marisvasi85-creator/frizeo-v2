@@ -30,9 +30,14 @@ export async function ensureTestSubscription(
 ){
   if(qa.waba!=="4589693697949934" || qa.phone_id!=="1561747960345780" ||
      appId!=="2739556096489113") return false;
-  const path=qa.waba+"/subscribed_apps";
+  return ensureSubscription(qa.waba,qa.token,appId,request);
+}
+
+export async function ensureSubscription(waba:string,token:string,appId:string,
+  request:(path:string,token:string,body?:object)=>Promise<unknown>){
+  const path=waba+"/subscribed_apps";
   const check=async()=>{
-    const result=await request(path,qa.token) as {data?:{whatsapp_business_api_data?:{id?:string}}[];paging?:{next?:string}};
+    const result=await request(path,token) as {data?:{whatsapp_business_api_data?:{id?:string}}[];paging?:{next?:string}};
     if(!Array.isArray(result?.data))return null;
     if(result.data.some(a=>a?.whatsapp_business_api_data?.id===appId))return true;
     if(result.paging?.next || result.data.some(a=>!a?.whatsapp_business_api_data?.id))return null;
@@ -40,6 +45,6 @@ export async function ensureTestSubscription(
   };
   const existing=await check();
   if(existing!==false)return existing===true;
-  const added=await request(path,qa.token,{}) as {success?:boolean};
+  const added=await request(path,token,{}) as {success?:boolean};
   return added?.success===true && await check()===true;
 }

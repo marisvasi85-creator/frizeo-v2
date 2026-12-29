@@ -484,17 +484,13 @@ if (!limit.allowed) {
 
     if (!isDashboardBooking && body.whatsappConsent===true && client_name==="Frizeo QA") {
       try {
-        const {origin,demoTenant}=await import("@/lib/whatsapp/meta");
+        const {origin}=await import("@/lib/whatsapp/meta");
         const {acceptsPilotRequest}=await import("@/lib/whatsapp/pilotOrigin");
-        if(acceptsPilotRequest(req,origin) && data.tenant_id===demoTenant && process.env.WHATSAPP_TEST_PHONE_ID){
-          const {recipient,processTestBooking}=await import("@/lib/whatsapp/worker");
-          const {error:consentError}=await supabase.from("wa_pilot_consent").insert({
-            tenant_id:demoTenant,booking_id:data.id,recipient_hash:recipient(client_phone).hash,
-            phone_id:process.env.WHATSAPP_TEST_PHONE_ID,granted:true,version:"booking-ro-1"
-          });
-          if(!consentError && !notificationOutboxActive && !client_email && settings?.booking_sms_enabled===false){
-            const confirmedId=data.id;
-            after(async()=>{await processTestBooking(demoTenant,confirmedId,"confirmation").catch(()=>false)});
+        if(acceptsPilotRequest(req,origin)){
+          const {saveConsent,processTestBooking}=await import("@/lib/whatsapp/worker");
+          const {tenant_id:tenant,id}=data;
+          if(await saveConsent(tenant,id,client_phone,true) && !notificationOutboxActive){
+            after(async()=>{await processTestBooking(tenant,id,"confirmation").catch(()=>false)});
           }
         }
       } catch {console.warn("wa_consent_unavailable")}

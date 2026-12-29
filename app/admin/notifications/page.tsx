@@ -1,3 +1,4 @@
+import {billingMode,pilotTenant} from "@/lib/whatsapp/onboarding";
 import {systemPilot,systemRef} from "@/lib/whatsapp/direct";
 import ReviewMessage from "./ReviewMessage";
 import {configured} from "@/lib/whatsapp/review";
@@ -25,12 +26,14 @@ export default async function NotificationsPage() {
 
   const demo = pilot() && tenantId===demoTenant && (await supabaseAdmin.from("tenants").select("id").eq("id",tenantId).eq("slug","demo-barber-salon").maybeSingle()).data;
   const direct=demo ? systemPilot(origin,tenantId,process.env) : null;
-  const connected = demo && (await supabaseAdmin.from("wa_pilot_connections").select("phone_id,enabled,token_box").eq("tenant_id",tenantId).maybeSingle()).data;
+  const enrolled=pilotTenant(origin,tenantId,process.env) && (tenantId!==demoTenant||!!demo);
+  const connected = enrolled && (await supabaseAdmin.from("wa_pilot_connections").select("waba,phone_id,enabled,token_box").eq("tenant_id",tenantId).maybeSingle()).data;
   const balance=demo?(await supabaseAdmin.from("frizeo3_credit_lots").select("available").eq("tenant_id",tenantId).eq("wallet","whatsapp").eq("source_ref","qa:demo:wa:v1").is("voided_at",null).maybeSingle()):null;
-  const history=demo?(await supabaseAdmin.from("wa_pilot_messages").select("id,created_at,state").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(10)).data:null;
+  const history=enrolled?(await supabaseAdmin.from("wa_pilot_messages").select("id,created_at,state").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(10)).data:null;
   const config = process.env.WHATSAPP_CONFIG_ID || "1157732910413065";
   const version = process.env.WHATSAPP_GRAPH_VERSION ?? "";
-  const ready = Boolean(config==="1157732910413065" && version && process.env.WHATSAPP_APP_SECRET && process.env.WHATSAPP_TOKEN_KEY && process.env.WHATSAPP_TEST_PHONE_ID && process.env.WHATSAPP_TEST_WABA_ID);
+  const permitted=!!connected && !!billingMode(tenantId,connected,process.env) && process.env.WHATSAPP_SEND_ENABLED==="true";
+  const ready = Boolean(config==="1157732910413065" && version && process.env.WHATSAPP_APP_SECRET && process.env.WHATSAPP_TOKEN_KEY);
   const [settingsRes, plan] = await Promise.all([
     supabaseAdmin
       .from("notification_settings")
@@ -51,10 +54,10 @@ export default async function NotificationsPage() {
       {demo && configured({origin,token:direct?.token??process.env.WHATSAPP_REVIEW_TOKEN,sender:process.env.WHATSAPP_TEST_PHONE_ID,
         waba:process.env.WHATSAPP_TEST_WABA_ID,recipient:process.env.WHATSAPP_TEST_ALLOWLIST}) &&
         <ReviewMessage suffix={process.env.WHATSAPP_TEST_ALLOWLIST!.slice(-4)} />}
-      {demo && <WhatsApp direct={!!direct} systemBound={!!connected && connected.token_box===systemRef} config={config} version={version} connected={!!connected} ready={ready} />}
+      {enrolled && <WhatsApp permitted={permitted} active={permitted && !!connected && connected.enabled} direct={!!direct} systemBound={!!connected && connected.token_box===systemRef} config={config} version={version} connected={!!connected} ready={ready} />}
 
-      {demo && <p>Credite WhatsApp QA disponibile · {balance?.error?"indisponibil":balance?.data?.available??0}
-        {connected && <> · {connected.token_box===systemRef?"Meta Direct QA":"Embedded Signup"} · Phone Number ID {connected.phone_id} · {!connected.token_box?"Acces revocat. Deconectează local și reconectează.":connected.enabled && process.env.WHATSAPP_SEND_ENABLED==="true"?"Activ":"Oprit"}</>}</p>}
+      {enrolled && <p>{demo && <>Credite WhatsApp QA disponibile · {balance?.error?"indisponibil":balance?.data?.available??0}</>}
+        {connected && <> · {connected.token_box===systemRef?"Meta Direct QA":"Embedded Signup"} · WABA {connected.waba} · Phone Number ID {connected.phone_id} · {!connected.token_box?"Acces revocat. Deconectează local și reconectează.":connected.enabled && permitted?"Activ":"Oprit"}</>}</p>}
       {history && history.length>0 && <section><h2>Ultimele notificări WhatsApp</h2>{history.map(row=><p key={row.id}>{row.created_at} · {row.state}</p>)}</section>}
       <p className="text-sm text-frz-ink/60">
         {phase1
@@ -62,7 +65,7 @@ export default async function NotificationsPage() {
           : "Email pe toate planurile. SMS reminder pe Pro, Pro+ și trial."}
       </p>
 
-      {phase1 && !demo && <section className="space-y-2 rounded-xl border border-frz-line p-5">
+      {phase1 && !enrolled && <section className="space-y-2 rounded-xl border border-frz-line p-5">
         <h2 className="font-semibold">WhatsApp Business · În pregătire</h2>
         <p>Vei putea conecta numărul principal al salonului prin Meta. Clienții care își dau acordul vor primi confirmări, remindere, anulări și reprogramări de la salon.</p>
         <p className="text-sm text-frz-ink/70">Conectarea și cumpărarea de mesaje sunt momentan oprite. Păstrarea aplicației WhatsApp Business pe același număr va depinde de eligibilitatea stabilită de Meta.</p>

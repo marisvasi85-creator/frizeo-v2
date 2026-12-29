@@ -1,3 +1,4 @@
+import {billingMode,pilotTenant,type Connection} from "./onboarding";
 import "server-only";
 import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
 import {pilotOrigin} from "./pilotOrigin";
@@ -57,9 +58,10 @@ export async function graph(path:string,token?:string,body?:object){
   }
   return res.json();
 }
-export function cloud(phoneId:string,token:string):Provider{
+export function cloud(tenant:string,c:Connection,token:string):Provider{
+  const phoneId=c.phone_id;
   return {async send({phone,kind,params,key}){
-    if(phoneId!==process.env.WHATSAPP_TEST_PHONE_ID||!/^\d+$/.test(phoneId)) throw Error("sender_denied");
+    if(!pilotTenant(origin,tenant,process.env)||!billingMode(tenant,c,process.env)||process.env.WHATSAPP_SEND_ENABLED!=="true") throw Error("sender_denied");
     const result=await graph(phoneId+"/messages",token,{messaging_product:"whatsapp",to:phone.slice(1),
       type:"template",biz_opaque_callback_data:key,template:{name:template(kind),language:{code:"ro"},
       components:[{type:"body",parameters:params.map(text=>({type:"text",text}))}]}});

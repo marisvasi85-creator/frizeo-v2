@@ -13,18 +13,22 @@ import {
 } from "@/lib/bookings/bookingTimezone";
 import { Slot } from "@/types/slots";
 
-export default function RescheduleClient({ booking, token }: any) {
+export default function RescheduleClient({ booking, token, offerWhatsApp }: {
+  booking: {id:string;barber_id:string;barber_service_id:string;date:string;client_name:string;start_time:string;end_time:string};
+  token:string;offerWhatsApp?:boolean;
+}) {
+  const [whatsappConsent,setWhatsappConsent]=useState(false);
   const router = useRouter();
 
-  const [date, setDate] = useState(booking.date);
+  const [date, setDate] = useState<string|null>(booking.date);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [duration, setDuration] = useState(30);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const [weeklySchedule, setWeeklySchedule] = useState<any[]>([]);
-  const [overrides, setOverrides] = useState<any[]>([]);
+  const [weeklySchedule, setWeeklySchedule] = useState<Record<string,unknown>[]>([]);
+  const [overrides, setOverrides] = useState<Record<string,unknown>[]>([]);
   const [availableDays, setAvailableDays] = useState<string[]>([]);
   const [vacationPeriods, setVacationPeriods] = useState<VacationPeriod[]>([]);
   const [loadingAvailability, setLoadingAvailability] = useState(false);
@@ -36,7 +40,7 @@ export default function RescheduleClient({ booking, token }: any) {
       .then((r) => r.json())
       .then((data) => {
         const s = data.services?.find(
-          (x: any) => x.id === booking.barber_service_id
+          (x: {id:string}) => x.id === booking.barber_service_id
         );
         if (s) setDuration(s.duration || 30);
       });
@@ -60,7 +64,10 @@ export default function RescheduleClient({ booking, token }: any) {
       const res = await fetch(`/api/availability?${params.toString()}`);
       const data = await res.json();
 
-      setAvailableDays(data.availableDays || []);
+      const days:string[]=data.availableDays || [];
+      setAvailableDays(days);
+      setDate(current=>current && days.includes(current)?current:days[0]??null);
+      setSelectedSlot(null);
       setWeeklySchedule(data.weeklySchedule || []);
       setOverrides(data.overrides || []);
       setVacationPeriods(data.vacationPeriods || []);
@@ -71,21 +78,6 @@ export default function RescheduleClient({ booking, token }: any) {
   }, [booking.barber_id, booking.barber_service_id, booking.id]);
 
   useEffect(() => {
-    if (loadingAvailability) return;
-
-    if (availableDays.length === 0) {
-      setDate(null);
-      setSelectedSlot(null);
-      return;
-    }
-
-    if (date && !availableDays.includes(date)) {
-      setDate(availableDays[0]);
-      setSelectedSlot(null);
-    }
-  }, [availableDays, loadingAvailability, date]);
-
-  useEffect(() => {
     if (!date) return;
 
     fetch(
@@ -94,7 +86,7 @@ export default function RescheduleClient({ booking, token }: any) {
       .then((r) => r.json())
       .then((data) => {
         const fixed: Slot[] = (data.slots || [])
-          .map((s: any) => {
+          .map((s: {type:string;time:string;start?:string;end?:string;booking?:{end_time?:string}}) => {
             if (s.type === "booking") {
               return {
                 type: "booking",
@@ -136,6 +128,7 @@ export default function RescheduleClient({ booking, token }: any) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         token,
+        whatsappConsent: !!offerWhatsApp && whatsappConsent,
         new_date: date,
         new_start_time: selectedSlot,
         new_end_time: endTime,
@@ -226,6 +219,8 @@ export default function RescheduleClient({ booking, token }: any) {
             <p className="text-red-600 text-sm mt-4">{error}</p>
           )}
 
+          {offerWhatsApp && <label><input type="checkbox" checked={whatsappConsent}
+            onChange={e=>setWhatsappConsent(e.target.checked)}/> Doresc notificări WhatsApp de la salon pentru noua programare. Pot retrage acordul prin STOP.</label>}
           <button
             type="button"
             onClick={handleSubmit}

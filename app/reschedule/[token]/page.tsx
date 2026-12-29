@@ -1,3 +1,5 @@
+import {pilotTenant} from "@/lib/whatsapp/onboarding";
+import {origin} from "@/lib/whatsapp/meta";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import RescheduleClient from "./components/RescheduleClient";
 
@@ -20,5 +22,5 @@ export default async function Page({ params }: Props) {
     return <div>Link invalid sau expirat</div>;
   }
 
-  return <RescheduleClient booking={booking} token={token} />;
+  return <RescheduleClient offerWhatsApp={booking.client_name==="Frizeo QA" && !booking.frizeo5_payment_required && pilotTenant(origin,booking.tenant_id,process.env)} booking={booking} token={token} />;
 }

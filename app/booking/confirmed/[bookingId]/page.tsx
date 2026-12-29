@@ -1,4 +1,5 @@
-import {pilot,demoTenant} from "@/lib/whatsapp/meta";
+import {pilotTenant} from "@/lib/whatsapp/onboarding";
+import {pilot,origin} from "@/lib/whatsapp/meta";
 import type { Metadata } from "next";
 import BookingConfirmedClient from "./BookingConfirmedClient";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
@@ -41,7 +42,7 @@ export default async function Page({ params, searchParams }: Props) {
   let wa=false;
   if(pilot() && t && isPaymentUuid(bookingId)){
     const {data:b}=await supabaseAdmin.from("bookings").select("tenant_id").eq("id",bookingId).eq("cancel_token",t).eq("client_name","Frizeo QA").maybeSingle();
-    if(b?.tenant_id===demoTenant)wa=!!(await supabaseAdmin.from("tenants").select("id").eq("id",b.tenant_id).eq("slug","demo-barber-salon").maybeSingle()).data;
+    if(b)wa=pilotTenant(origin,b.tenant_id,process.env);
   }
   if (isIsolatedStaging() && isPaymentUuid(bookingId)) {
     const payment = await paymentForBooking(bookingId);

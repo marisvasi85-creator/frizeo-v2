@@ -80,7 +80,7 @@ export default function BookingConfirmed({
       </h1>
 
       {wa && <section className="my-4 max-w-md rounded-xl border p-4">
-        <p>Opțional, Demo Barber Salon îți poate trimite prin WhatsApp confirmarea, reminderul, anularea și reprogramarea acestei rezervări. Poți retrage acordul aici.</p>
+        <p>Opțional, salonul îți poate trimite prin WhatsApp confirmarea, reminderul, anularea și reprogramarea acestei rezervări. Poți retrage acordul aici.</p>
         <button type="button" onClick={()=>consent(true)}>Accept notificările WhatsApp</button> · <button type="button" onClick={()=>consent(false)}>Retrag acordul</button>
         <p role="status">{waNote}</p>
       </section>}
