@@ -4,6 +4,7 @@ import {
   publicServiceChoiceMeta,
   type PublicServicePriceFields,
 } from "@/lib/services/publicServicePrice";
+import { formatPublicBookingWhen } from "@/lib/booking/publicBookingWhen";
 
 export type PublicBookingService = PublicServicePriceFields & {
   id: string;
@@ -74,13 +75,20 @@ export function PublicServiceChoices({
 
 export function PublicBookingSelectionSummary({
   service,
+  date,
+  time,
 }: {
   service: PublicBookingService;
+  date: string;
+  time: string;
 }) {
   return (
-    <p className="rounded-xl border border-frz-line bg-frz-fog px-4 py-3 text-sm text-frz-ink">
-      <span className="font-medium">{service.display_name}</span>
-      <span className="text-frz-muted"> · {publicServiceChoiceMeta(service)}</span>
-    </p>
+    <div className="rounded-xl border border-frz-line bg-frz-fog px-4 py-3 text-sm text-frz-ink">
+      <p>
+        <span className="font-medium">{service.display_name}</span>
+        <span className="text-frz-muted"> · {publicServiceChoiceMeta(service)}</span>
+      </p>
+      <p className="mt-1 text-frz-muted">{formatPublicBookingWhen(date, time)}</p>
+    </div>
   );
 }

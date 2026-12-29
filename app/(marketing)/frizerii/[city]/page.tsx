@@ -95,8 +95,8 @@ async function HartaPage() {
             Hartă frizerii
           </h1>
           <p className="text-gray-600 max-w-2xl">
-            Saloane din directorul Frizeo care au coordonate pe locație. Dacă
-            harta e goală, completează lat/lng la salon în Admin → Salon.
+            Saloanele apar pe hartă când au o locație publicată. Dacă harta este
+            goală, deschide pagina salonului pentru adresă și programare.
           </p>
           <DirectoryMap salons={salons} />
         </section>
