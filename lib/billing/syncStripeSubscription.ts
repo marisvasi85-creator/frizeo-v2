@@ -1,3 +1,6 @@
+import { seatPrices } from "./seatBilling";
+import { purchasedSeats } from "./seatPolicy";
+import { commercial } from "./commercial";
 import type Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { recordPaidSubscriptionConversion } from "@/lib/frizeo-email/attribution";
@@ -37,7 +40,7 @@ export async function downgradeTenantToFree(tenantId: string, stripeSubscription
       current_period_start: null,
       current_period_end: null,
       trial_ends_at: null,
-      ...(phase1Enabled() ? { entitlement_catalog: CURRENT_CATALOG } : {}),
+      ...(phase1Enabled() ? { entitlement_catalog: CURRENT_CATALOG, commercial_seats:null, checkout_lock:null, checkout_until:null } : {}),
     })
     .eq("tenant_id", tenantId);
 
@@ -135,6 +138,18 @@ export async function syncStripeSubscription(
     return;
   }
 
+  const dynamic = phase1 && stripeSub.metadata.commercial === commercial.version;
+  let seats: number | null = null;
+  if (dynamic) {
+    const {base,extra}=seatPrices();
+    if (stripeSub.items.has_more || stripeSub.metadata.plan_slug!=="pro") throw Error("invalid_catalog");
+    seats=purchasedSeats(stripeSub.items.data,base,extra).seats;
+    const local=await supabaseAdmin.from("subscriptions").select("*").eq("tenant_id",tenantId).single();
+    if (local.error || local.data.stripe_customer_id!==stripeSub.customer ||
+      (local.data.stripe_subscription_id ? local.data.stripe_subscription_id!==stripeSub.id :
+       !local.data.checkout_lock || local.data.checkout_lock!==stripeSub.metadata.checkout_lock)) throw Error("subscription_conflict");
+
+  }
   const item = stripeSub.items.data[0];
   const periodStart = item?.current_period_start;
   const periodEnd = item?.current_period_end;
@@ -157,6 +172,7 @@ export async function syncStripeSubscription(
 
   if (planId && applyPlan) {
     update.plan_id = planId;
+    if (dynamic) Object.assign(update,{commercial_seats:seats,checkout_until:null});
   }
 
   if (mappedStatus === "active" && applyPlan) {
@@ -166,10 +182,9 @@ export async function syncStripeSubscription(
     }
   }
 
-  const { error } = await supabaseAdmin
-    .from("subscriptions")
-    .update(update)
-    .eq("tenant_id", tenantId);
+  const write = supabaseAdmin.from("subscriptions").update(update).eq("tenant_id",tenantId);
+  if (dynamic) write.eq("checkout_lock",stripeSub.metadata.checkout_lock).eq("stripe_customer_id",String(stripeSub.customer));
+  const {error}=await write.select("tenant_id").single();
 
   if (error) {
     console.error("syncStripeSubscription update:", error);

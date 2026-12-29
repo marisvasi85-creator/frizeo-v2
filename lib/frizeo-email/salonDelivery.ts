@@ -1,3 +1,4 @@
+import {reserveCredit,finishCredit} from "@/lib/billing/consumables/ledger";
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { getAppUrl } from "@/lib/app/getAppUrl";
@@ -73,8 +74,15 @@ export async function salonEmailRun(tenantId: string) {
       await returnPending(tenantId, [row]);
       continue;
     }
+    const creditKey="delivery:"+row.id;
+    if (email.metered && await reserveCredit(tenantId,"email",creditKey)!=="reserved") {
+      await returnPending(tenantId,claimed.slice(index));
+      blocked="unavailable";
+      break;
+    }
     const admitted = await consumePremiumAccess(tenantId, email, `delivery:${row.id}`);
     if (!admitted.ok) {
+      if (email.metered) await finishCredit(tenantId,"email",creditKey,"released");
       if (admitted.reason === "duplicate") {
         await finishDelivery(tenantId, row.id, "uncertain");
         continue;
@@ -83,7 +91,8 @@ export async function salonEmailRun(tenantId: string) {
       await returnPending(tenantId, claimed.slice(index));
       break;
     }
-    await deliver(tenantId, row, campaign.data);
+    const outcome=await deliver(tenantId, row, campaign.data);
+    if (email.metered) await finishCredit(tenantId,"email",creditKey,outcome==="failed"?"released":outcome==="uncertain"?"uncertain":"settled");
     processed += 1;
   }
   return { queued, processed, blocked };
@@ -108,14 +117,14 @@ async function deliver(tenantId: string, row: ClaimedDelivery, campaign: { subje
   if (process.env.FRIZEO_3_PREMIUM_EMAIL_SANDBOX !== "resend") {
     await finishDelivery(tenantId, row.id, "simulated");
     await recordPremiumUsage({ tenantId, capability: "frizeo_email", provider: "local", model: null, key, outcome: "simulated" });
-    return;
+    return "simulated";
   }
   const token = randomBytes(32).toString("base64url");
   const { error } = await supabaseAdmin.from("frizeo3_email_unsubscribe_tokens")
     .insert({ digest: salonUnsubscribeDigest(token), tenant_id: tenantId, contact_id: row.contact_id });
   if (error) {
     await finishDelivery(tenantId, row.id, "failed");
-    return;
+    return "failed";
   }
   const unsubscribe = new URL(`/email/unsubscribe/salon/${token}`, getAppUrl()).toString();
   try {
@@ -134,6 +143,7 @@ async function deliver(tenantId: string, row: ClaimedDelivery, campaign: { subje
     const outcome = error instanceof MarketingProviderError && !error.temporary ? "failed" : "uncertain";
     await finishDelivery(tenantId, row.id, outcome);
     await recordPremiumUsage({ tenantId, capability: "frizeo_email", provider: "resend", model: null, key, outcome });
+    return outcome;
   }
 }
 

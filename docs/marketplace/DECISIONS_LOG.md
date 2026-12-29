@@ -204,3 +204,15 @@ Registrul separă deciziile aprobate de propuneri. `Aprobată ca direcție` auto
 6. Cum facturează salonul serviciul și avansul?
 7. Cine poate iniția refunduri și cu ce limite de rol/sumă?
 8. Cum se tratează deconectarea sau schimbarea entității juridice a salonului?
+
+## 25 decembrie 2026 · Oferta de staging Phase 6
+
+- Cerut pentru implementare pe staging: Free până la cinci frizeri noi, programări nelimitate, Pro 69 + 39 lei, Welcome Pack unic, cote per salon și fără trial automat. Păstrăm contractele istorice.
+- Propus pentru validare: invitațiile neexpirate rezervă locuri în oferta de checkout. Acordările manuale împart bugetul lunar cu pachetul de bun venit. Oferta promoțională rămâne oprită.
+- Deschis: marja după costuri reale, tarif Meta, contabilitate, politica de refund, schimbarea modelelor AI și lansarea. Niciun acord pentru producție.
+
+## 25 decembrie 2026 · WhatsApp Business · decizie arhitecturală aprobată
+
+Frizeo Messaging App folosește exclusiv WhatsApp Cloud API oficial, Meta Tech Provider și Embedded Signup. Coexistence se oferă numai pentru conturi WhatsApp Business eligibile. Salonul sau frizerul independent își conectează propriul număr. Primul model acceptă un număr principal per tenant. Modelul de expeditor păstrează asocierea opțională la frizer pentru rutare ulterioară după programare. Nu folosim numărul central Frizeo pentru mesajele saloanelor, nici ca rezervă. Excludem automatizările WhatsApp Web.
+
+Această decizie înlocuiește propunerea de expeditor central. Preferința comercială este un Solution Partner care facturează centralizat fără costuri fixe semnificative per salon. Prima evaluare este Gupshup, inclusiv opțiunea Meta Multi-Partner Solution. Parteneriatul, prețurile, eligibilitatea și facturarea sunt neconfirmate. Niciun contract autorizat. Cotele P-002 și toate ofertele WhatsApp anterioare rămân suspendate, inclusiv Welcome Pack, promoții manuale, Pro lunar și top-ups. Celelalte componente Phase 6 avansează independent.

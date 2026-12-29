@@ -6,7 +6,7 @@ const DEFAULT_MODELS: Record<MarketingAIProviderId, string> = {
   template: "built-in",
 };
 
-const FREE_TIER_PROVIDERS: MarketingAIProviderId[] = ["template", "gemini"];
+const FREE_TIER_PROVIDERS: MarketingAIProviderId[] = ["template"];
 
 function parseExplicitProvider(value: string | undefined): MarketingAIProviderId | null {
   if (value === "openai" || value === "gemini" || value === "template") {

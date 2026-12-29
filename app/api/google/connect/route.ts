@@ -1,3 +1,4 @@
+import {calendarAccess} from "@/lib/billing/calendarAccess";
 import { NextResponse } from "next/server";
 import { getGoogleOAuthRedirectUri } from "@/lib/google/getOAuthRedirectUri";
 import { getCurrentBarberInTenant } from "@/lib/supabase/getCurrentBarberInTenant";
@@ -9,6 +10,8 @@ export async function GET() {
       new URL("/login", process.env.NEXT_PUBLIC_APP_URL!),
     );
   }
+
+  if (!(await calendarAccess(barber.tenant_id))) return NextResponse.json({error:"Google Calendar necesită Pro."},{status:403});
 
   const state = crypto.randomUUID();
   const params = new URLSearchParams({

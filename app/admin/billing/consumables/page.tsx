@@ -1,7 +1,8 @@
+import ProEstimate from "./ProEstimate";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth/getAdminSession";
-import { consumablesEnabled, isWallet, stripeTestConfigured, topupPacks, WALLET_LABELS } from "@/lib/billing/consumables/config";
+import { consumablesEnabled, isWallet, WALLETS, stripeTestConfigured, topupPacks, WALLET_LABELS } from "@/lib/billing/consumables/config";
 import { creditBalances, type WalletBalance } from "@/lib/billing/consumables/ledger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import TopupButton from "./TopupButton";
@@ -33,22 +34,27 @@ export default async function ConsumablesPage({ searchParams }: {
       <h1 className="text-2xl font-semibold">Solduri și consumabile</h1>
       <p className="text-sm text-frz-ink/70">Pachete și cote de test, numai pe staging. Soldurile aparțin salonului.</p>
       <p className="text-sm text-frz-ink/70">Simularea scade un credit din soldul selectat. Nu trimite mesaje și nu apelează modele AI.</p>
+      <ProEstimate />
       {checkout === "returned" && (
         <p role="status">Te-ai întors de la Stripe. Dacă soldul nu s-a actualizat, verifică plata folosind butonul de mai jos.</p>
       )}
       <TopupButton reconcile disabled={!enabled} />
       {!enabled && <p role="status">Checkoutul de test este momentan indisponibil.</p>}
       <div className="grid gap-4 lg:grid-cols-3">
-        {topupPacks().map((pack) => {
-          const balance = byWallet.get(pack.wallet);
+        {WALLETS.filter(w=>w!=="whatsapp").map((wallet) => {
+          const balance = byWallet.get(wallet);
           return (
-            <section key={pack.wallet} className="rounded-xl border border-frz-line bg-frz-card p-5 space-y-3">
-              <h2 className="font-semibold">{WALLET_LABELS[pack.wallet]}</h2>
+            <section key={wallet} className="rounded-xl border border-frz-line bg-frz-card p-5 space-y-3">
+              <h2 className="font-semibold">{WALLET_LABELS[wallet]}</h2>
               <p className="text-2xl font-semibold">{balance ? `${balance.available} credite` : "Indisponibil"}</p>
               {balance && <p className="text-sm text-frz-ink/70">Lunare {balance.monthly} · Cumpărate {balance.topup} · Promoționale {balance.promo}</p>}
-              <p>{pack.units} credite · {formatPrice(pack.amountMinor)}</p>
-              <TopupButton sku={pack.sku} disabled={!enabled} />
-              <TopupButton wallet={pack.wallet} disabled={!balance?.available} />
+              {topupPacks().filter(pack => pack.wallet === wallet).map(pack => (
+                <div key={pack.sku} className="flex flex-wrap items-center justify-between gap-2">
+                  <p>{pack.units} credite · {formatPrice(pack.amountMinor)}</p>
+                  <TopupButton sku={pack.sku} disabled={!enabled} />
+                </div>
+              ))}
+              <TopupButton wallet={wallet} disabled={!balance?.available} />
             </section>
           );
         })}

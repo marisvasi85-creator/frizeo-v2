@@ -34,7 +34,18 @@ export const getPremiumAccess = cache(async (tenantId: string, capability: DemoC
   const plan = enabled ? await getCurrentPlan(tenantId) : null;
   const entitlement = resolveEntitlements(plan, enabled, now);
   let grant: DemoGrant | undefined;
-  if (enabled && plan && entitlement.slug === "free" && process.env.FRIZEO_3_FREE_PREMIUM_DEMO === "true") {
+  const wallet = ({assistant_ai:"assistant",frizeo_email:"email",marketing_ai:"marketing_ai"} as const)[capability as "assistant_ai"|"frizeo_email"|"marketing_ai"];
+  let funded=false,temporary=false;
+  if (enabled && entitlement.slug==="free") {
+    const {data}=await supabaseAdmin.from("phase6_promotions").select("request_id").eq("tenant_id",tenantId)
+      .eq("kind","pro").is("revoked_at",null).gt("expires_at",new Date(now).toISOString()).limit(1);
+    temporary=!!data?.length;
+    if (wallet) {
+      const balances=await supabaseAdmin.rpc("frizeo3_credit_balance",{p_tenant:tenantId});
+      funded=!!balances.data?.some((b:{wallet:string;available:number})=>b.wallet===wallet && b.available>0);
+    }
+  }
+  if (enabled && plan && entitlement.slug === "free" && (capability==="analytics" || process.env.FRIZEO_3_FREE_PREMIUM_DEMO === "true")) {
     const { data } = await supabaseAdmin.from("frizeo3_demo_grants")
       .select("capability, starts_at, expires_at, quota, revoked_at").eq("tenant_id", tenantId)
       .eq("capability", capability).lte("starts_at", new Date(now).toISOString())
@@ -46,7 +57,8 @@ export const getPremiumAccess = cache(async (tenantId: string, capability: DemoC
     ...decision,
     capability,
     enabled,
-    allowed: !enabled || decision.allowed,
+    metered: enabled && !!wallet && (funded || temporary || (decision.source==="subscription" && !!plan?.commercial_seats)),
+    allowed: !enabled || decision.allowed || funded || temporary,
     demoStart: decision.source === "demo" ? grant?.starts_at ?? null : null,
   };
 });
