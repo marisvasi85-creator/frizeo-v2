@@ -6,7 +6,7 @@ import {useRouter} from "next/navigation";
 type SDK={init:(x:object)=>void;login:(cb:(x:{authResponse?:{code?:string}})=>void,opts:object)=>void};
 type MetaWindow=Window & {FB?:SDK;fbAsyncInit?:()=>void};
 let initialized:SDK|undefined;
-export default function WhatsApp({config,version,connected,ready,direct,systemBound,permitted,active:enabled}:{permitted:boolean;active:boolean;direct:boolean;systemBound:boolean;config:string;version:string;connected:boolean;ready:boolean}){
+export default function WhatsApp({upgrade,config,version,connected,ready,direct,systemBound,permitted,active:enabled}:{upgrade:boolean;permitted:boolean;active:boolean;direct:boolean;systemBound:boolean;config:string;version:string;connected:boolean;ready:boolean}){
  const router=useRouter();
  const [loadScript,setLoadScript]=useState(false);
  const [sdkReady,setSdkReady]=useState(false);
@@ -23,7 +23,7 @@ export default function WhatsApp({config,version,connected,ready,direct,systemBo
   setPending(false);setNonce("");setCode("");setAsset(undefined);setNote(message);
  },[]);
  useEffect(()=>{
-  if(!ready||connected)return;
+  if(!ready||(connected&&!upgrade))return;
   const host=window as MetaWindow;
   const previous=host.fbAsyncInit;
   const timeout=setTimeout(()=>setNote("SDK Meta nu a terminat încărcarea. Reîncarcă pagina."),15000);
@@ -48,7 +48,7 @@ export default function WhatsApp({config,version,connected,ready,direct,systemBo
    clearTimeout(timeout);
    if(host.fbAsyncInit===initialize)host.fbAsyncInit=previous;
   };
- },[ready,connected,version]);
+ },[ready,connected,upgrade,version]);
  const request=useCallback(async (action:string,extra={})=>{
   try{
    const res=await fetch("/api/whatsapp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...extra})});
@@ -101,11 +101,13 @@ export default function WhatsApp({config,version,connected,ready,direct,systemBo
  <p>Pentru un număr existent alege conectarea aplicației WhatsApp Business în Meta și urmează pașii de pe telefon. Oprește-te dacă Meta cere migrarea sau ștergerea contului. Selectează doar contul salonului.</p>
  {!permitted&&<p>Trimitere suspendată. Verificarea șabloanelor nu trimite mesaje.</p>}
  <p>Doar programări Frizeo QA cu acord explicit și destinatar autorizat. Emailul și SMS-ul configurate au prioritate. Sunt acceptate doar șabloane Utility aprobate în română.</p>
- {connected?<><form className="space-y-2" onSubmit={e=>{e.preventDefault();void request("process",Object.fromEntries(new FormData(e.currentTarget)))}}>
+ {connected&&<><form className="space-y-2" onSubmit={e=>{e.preventDefault();void request("process",Object.fromEntries(new FormData(e.currentTarget)))}}>
  <input required name="id" placeholder="ID programare de test" />
  <select name="kind"><option value="confirmation">Confirmare</option><option value="reminder">Reminder</option><option value="cancelled">Anulare</option><option value="rescheduled">Reprogramare</option></select>
  <button disabled={!enabled} type="submit">Trimite mesaj real de test</button></form>
- <button disabled={!permitted||enabled} type="button" onClick={()=>request("enable")}>Activează pilotul</button> <button type="button" onClick={()=>request("sync")}>Verifică șabloanele</button> <button type="button" onClick={()=>request("pause")}>Oprește notificările</button> <button type="button" onClick={()=>request("disconnect")}>Deconectează local</button><p>Revocă separat accesul în Meta. Rezolvă livrările în așteptare înainte de deconectare.</p></>:<>
+ <button disabled={!permitted||enabled} type="button" onClick={()=>request("enable")}>Activează pilotul</button> <button type="button" onClick={()=>request("sync")}>Verifică șabloanele</button> <button type="button" onClick={()=>request("pause")}>Oprește notificările</button> <button type="button" onClick={()=>request("disconnect")}>Deconectează local</button><p>Revocă separat accesul în Meta. Rezolvă livrările în așteptare înainte de deconectare.</p></>}
+ {(!connected||upgrade)&&<>
+ {upgrade&&<p>Continuă numai dacă Meta oferă păstrarea aplicației WhatsApp Business pentru numărul terminat în 2181. Trimiterea rămâne oprită.</p>}
  {ready&&loadScript&&<Script src="https://connect.facebook.net/en_US/sdk.js" onError={()=>setNote("SDK Meta indisponibil.")}/>}
  <button type="button" disabled={!sdkReady||pending||starting} className="rounded-lg border px-4 py-2 disabled:opacity-50" onClick={()=>{
  if(!nonce){
@@ -128,7 +130,7 @@ export default function WhatsApp({config,version,connected,ready,direct,systemBo
    else finish("Autorizare anulată sau refuzată.");
   },{config_id:config,response_type:"code",override_default_response_type:true,extras:signupExtras});
  }catch{finish("SDK-ul Meta nu a putut porni autorizarea. Reîncarcă pagina și încearcă din nou.")}
- }}>{starting?"Pregătim sesiunea…":nonce?"Continuă în Meta":"Conectează WhatsApp Business"}</button>
+ }}>{starting?"Pregătim sesiunea…":nonce?"Continuă în Meta":upgrade?"Verifică opțiunea Coexistence":"Conectează WhatsApp Business"}</button>
  {pending&&<button type="button" className="ml-2 underline" onClick={()=>finish("Închide fereastra Meta anterioară înainte să reiei conectarea.")}>Anulează autorizarea</button>}
  {!ready&&<p>Configurarea pilotului Meta este incompletă.</p>}</>}
  <p role="status" className="whitespace-pre-line">{note}</p></section>

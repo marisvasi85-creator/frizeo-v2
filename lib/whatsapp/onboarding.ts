@@ -39,3 +39,15 @@ export function channelBusy(kind:Kind,hasEmail:boolean,settings:Record<string,un
   return (smsEntitled && settings[prefix+"_sms_enabled"]===true) ||
     (hasEmail && settings[prefix+"_email_enabled"]!==false);
 }
+
+// Demo's existing authorized QA recipient is the only permitted Coexistence sender.
+// The destination allowlist changes separately, after the owner confirms the link.
+export function demoUpgrade(origin:string|null,tenant:string,c:(Connection & {enabled:boolean})|null,env:Env){
+  return origin==="https://"+reviewHost && tenant===demoTenant && !!c && c.enabled===false &&
+    billingMode(tenant,c,env)==="qa" && env.WHATSAPP_SEND_ENABLED!=="true" &&
+    /^\+407\d{5}2181$/.test(env.WHATSAPP_TEST_ALLOWLIST??"");
+}
+export function matchesDemoNumber(rows:{id:string;display_phone_number?:string}[],id:string,expected?:string){
+  const value=rows.find(n=>n.id===id)?.display_phone_number;
+  return !!expected && typeof value==="string" && "+"+value.replace(/\D/g,"")===expected;
+}

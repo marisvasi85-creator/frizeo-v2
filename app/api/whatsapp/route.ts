@@ -1,4 +1,4 @@
-import {billingMode,grantedScopes,idOK,pilotTenant,verifiedNumber} from "@/lib/whatsapp/onboarding";
+import {demoUpgrade,matchesDemoNumber,billingMode,grantedScopes,idOK,pilotTenant,verifiedNumber} from "@/lib/whatsapp/onboarding";
 import {canSendUtility,ensureSubscription,matchesUtility,systemPilot,systemRef,ensureTestSubscription} from "@/lib/whatsapp/direct";
 import {reviewMessage} from "@/lib/whatsapp/review";
 import {acceptsPilotRequest} from "@/lib/whatsapp/pilotOrigin";
@@ -18,8 +18,10 @@ export async function POST(req:Request){
  if(!pilotTenant(origin,tenant,process.env)||(tenant===demoTenant&&!demo)) return deny();
  try {
   const {action,code,phone:requestedPhone,waba,id,kind,nonce,coexistence}=await req.json();
+  const {data:current,error}=await db.from("wa_pilot_connections").select("*").eq("tenant_id",tenant).maybeSingle();
+  if(error) return deny(503);
   if(action==="review-send"||action==="review-check"){
-   if(tenant!==demoTenant||!demo)return deny();
+   if(tenant!==demoTenant||!demo||(current&&current.token_box!==systemRef))return deny();
    try{
     let detail="";
     const result=await reviewMessage({origin,token:systemPilot(origin,tenant,process.env)?.token??process.env.WHATSAPP_REVIEW_TOKEN,
@@ -47,8 +49,6 @@ export async function POST(req:Request){
     return Response.json({result,detail},{headers:{"Cache-Control":"no-store"}});
    }catch(e){return Response.json({result:e instanceof Error&&e.message==="meta_invalid_token"?"expired":"unknown"},{status:502})}
   }
-  const {data:current,error}=await db.from("wa_pilot_connections").select("*").eq("tenant_id",tenant).maybeSingle();
-  if(error) return deny(503);
   if(action==="sync"&&!current){
    const qa=systemPilot(origin,tenant,process.env);
    if(!qa)return deny();
@@ -74,7 +74,12 @@ export async function POST(req:Request){
    });
    return result.error?deny(result.error.code==="23505"?409:503):Response.json({ok:true});
   }
-  if(action==="start"&&!current){
+  const upgrade=demoUpgrade(origin,tenant,current,process.env);
+  if(upgrade && (action==="start"||action==="connect")){
+    const open=await db.from("wa_pilot_messages").select("id").eq("tenant_id",tenant).in("state",["reserved","sent","uncertain"]).limit(1);
+    if(open.error||open.data?.length)return deny(409);
+  }
+  if(action==="start"&&(!current||upgrade)){
    const value=crypto.randomUUID();
    const saved=await db.from("wa_pilot_signup").upsert({tenant_id:tenant,owner_id:auth.user.id,nonce:value,expires:new Date(Date.now()+600000).toISOString()});
    return saved.error?deny(503):Response.json({nonce:value});
@@ -84,25 +89,32 @@ export async function POST(req:Request){
    const {data:session}=await db.from("wa_pilot_signup").delete().eq("tenant_id",tenant).eq("owner_id",auth.user.id).eq("nonce",nonce).gt("expires",new Date().toISOString()).select("*").maybeSingle();
    if(!session)return deny();
    const secret=process.env.WHATSAPP_APP_SECRET;
-   if(current||!secret||!code||typeof code!=="string"||code.length>4096||!idOK(waba)||
+   if((current&&!upgrade)||!secret||!code||typeof code!=="string"||code.length>4096||!idOK(waba)||
      waba==="4589693697949934"||typeof coexistence!=="boolean")return deny();
    const {access_token:token}=await graph("oauth/access_token",undefined,{client_id:appId,client_secret:secret,code});
    if(!token||typeof token!=="string")return deny();
    const [scopes,numbers]=await Promise.all([
      graph("me/permissions",token),
-     graph(waba+"/phone_numbers?fields=id,code_verification_status,is_on_biz_app,platform_type&limit=100",token)
+     graph(waba+"/phone_numbers?fields=id,display_phone_number,code_verification_status,is_on_biz_app,platform_type&limit=100",token)
    ]);
    if(!grantedScopes(scopes.data))return deny(403);
    if(!requestedPhone && numbers.paging?.next)return deny(422);
-   const phone=verifiedNumber(numbers.data,requestedPhone,coexistence);
+   const phone=verifiedNumber(numbers.data,requestedPhone,upgrade||coexistence);
    if(!phone||phone==="1561747960345780")return deny(422);
+   if(upgrade&&!matchesDemoNumber(numbers.data,phone,process.env.WHATSAPP_TEST_ALLOWLIST))return deny(422);
    prepareSender({tenant,owner:session.owner_id,nonce:session.nonce,expires:Date.parse(session.expires),used:false},
-    {tenant,owner:auth.user.id,nonce},{waba,phoneId:phone,credentialRef:tenant,coexistenceEligible:coexistence},coexistence);
+    {tenant,owner:auth.user.id,nonce},{waba,phoneId:phone,credentialRef:tenant,coexistenceEligible:upgrade||coexistence},upgrade||coexistence);
    const box=seal(token,tenant+":"+phone);
    const existing=await db.from("wa_pilot_connections").select("tenant_id").or("waba.eq."+waba+",phone_id.eq."+phone).limit(1);
    if(existing.error||existing.data?.length)return deny(409);
    if(!await ensureSubscription(waba,token,appId,graph))return deny(424);
-   const result=await db.from("wa_pilot_connections").insert({tenant_id:tenant,phone_id:phone,waba,token_box:box});
+   const values={phone_id:phone,waba,token_box:box,enabled:false};
+   // Compare and swap only the paused test marker. No Meta logout, deregistration or migration.
+   const result=upgrade
+     ?await db.from("wa_pilot_connections").update({...values,connected_at:new Date().toISOString()})
+       .eq("tenant_id",tenant).eq("connected_at",current.connected_at).eq("token_box",systemRef)
+       .eq("enabled",false).eq("phone_id",current.phone_id).eq("waba",current.waba).select("tenant_id").single()
+     :await db.from("wa_pilot_connections").insert({tenant_id:tenant,...values});
    if(result.error) return deny(503);
    return Response.json({ok:true});
   }

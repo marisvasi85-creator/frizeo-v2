@@ -1,4 +1,4 @@
-import {billingMode,pilotTenant} from "@/lib/whatsapp/onboarding";
+import {demoUpgrade,billingMode,pilotTenant} from "@/lib/whatsapp/onboarding";
 import {systemPilot,systemRef} from "@/lib/whatsapp/direct";
 import ReviewMessage from "./ReviewMessage";
 import {configured} from "@/lib/whatsapp/review";
@@ -51,10 +51,10 @@ export default async function NotificationsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Notificări</h1>
-      {demo && configured({origin,token:direct?.token??process.env.WHATSAPP_REVIEW_TOKEN,sender:process.env.WHATSAPP_TEST_PHONE_ID,
+      {demo && (!connected||connected.token_box===systemRef) && configured({origin,token:direct?.token??process.env.WHATSAPP_REVIEW_TOKEN,sender:process.env.WHATSAPP_TEST_PHONE_ID,
         waba:process.env.WHATSAPP_TEST_WABA_ID,recipient:process.env.WHATSAPP_TEST_ALLOWLIST}) &&
         <ReviewMessage suffix={process.env.WHATSAPP_TEST_ALLOWLIST!.slice(-4)} />}
-      {enrolled && <WhatsApp permitted={permitted} active={permitted && !!connected && connected.enabled} direct={!!direct} systemBound={!!connected && connected.token_box===systemRef} config={config} version={version} connected={!!connected} ready={ready} />}
+      {enrolled && <WhatsApp upgrade={demoUpgrade(origin,tenantId,connected||null,process.env)} permitted={permitted} active={permitted && !!connected && connected.enabled} direct={!!direct} systemBound={!!connected && connected.token_box===systemRef} config={config} version={version} connected={!!connected} ready={ready} />}
 
       {enrolled && <p>{demo && <>Credite WhatsApp QA disponibile · {balance?.error?"indisponibil":balance?.data?.available??0}</>}
         {connected && <> · {connected.token_box===systemRef?"Meta Direct QA":"Embedded Signup"} · WABA {connected.waba} · Phone Number ID {connected.phone_id} · {!connected.token_box?"Acces revocat. Deconectează local și reconectează.":connected.enabled && permitted?"Activ":"Oprit"}</>}</p>}
