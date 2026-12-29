@@ -37,8 +37,8 @@ Staging are `/dpa` și un acord versionat `dpa-2026-11-15`. Acel acord spune că
 ## Contradicții de rezolvat înainte de publicare
 
 1. Oferta publică de producție este încă oferta veche. Catalogul Frizeo 3.0 aprobat în `DECISIONS_LOG.md` nu este publicat pe `www.frizeo.ro`. Nu se amestecă cele două oferte.
-2. Draftul PR 154 propune Pro 69 lei și 39 lei pe loc suplimentar. Aceste cifre nu sunt catalog aprobat și nu se scriu în termeni.
-3. Business 329 lei rămâne propunere. Nu se trece în documentele de producție.
+2. Propunerile comerciale Frizeo 3.0 urmează structura Phase 6 din PR 154, citită fără modificarea acelui branch: Free și Pro, Pro 69 lei pentru primul frizer și 39 lei pentru fiecare frizer suplimentar. PR 162 validează plățile și nu schimbă această structură de ofertă.
+3. Business 329 lei, Pro 79 lei și Pro+ 199 lei nu fac parte din structura Phase 6 și nu se scriu în textele Frizeo 3.0.
 4. SMS apare ca inclus pe producție. Pe oferta nouă, D-006 îl tratează ca achiziție separată, cu beneficiile legacy păstrate separat.
 5. Marketing AI este prezentat pe producție ca inclus. D-010 îl pune în suita premium. Textul public trebuie să urmeze regula reală a mediului de lansare.
 6. Politica de confidențialitate spune că Frizeo este persoană împuternicită pentru datele clienților salonului, dar producția nu publică acordul de prelucrare.
@@ -64,9 +64,9 @@ Acestea descriu produsul deja live. Nu activează Frizeo 3.0.
 Acestea se fac numai după înghețarea catalogului și după validare juridică, în același release cu paginile comerciale.
 
 1. O singură ofertă pe `/`, `/pricing`, `/faq`, `/programari-online-frizerie`, `/contact`, `/marketing-ai`, JSON-LD și `/terms`.
-2. Până la o decizie nouă, catalogul de referință rămâne D-004: Free 0 lei până la 5 frizeri, Pro 79 lei pentru 1 frizer, Pro+ 199 lei până la 3 frizeri, Custom peste 5. Business 329 și prețurile 69/39 nu se publică.
-3. SMS pe oferta nouă numai ca achiziție separată. Beneficiile abonaților existenți se descriu separat.
-4. Marketing AI se descrie după regula reală de acces, nu ca „inclus” și „Coming Soon” în același timp.
+2. Catalogul propus pentru Frizeo 3.0 este structura Phase 6: Free 0 lei până la 5 frizeri; Pro 69 lei cu primul frizer inclus și 39 lei pentru fiecare frizer suplimentar. Pro+ și Business nu se publică în această structură.
+3. SMS pe oferta nouă numai ca achiziție separată, în pachete. Beneficiile abonaților existenți se descriu separat.
+4. Marketing AI se descrie pe credite, după structura Phase 6, nu ca „inclus” și „Coming Soon” în același timp.
 5. Dacă plățile client rămân oprite, nicio pagină nu promite avans, plată online sau rambursare. Dacă se activează, este nevoie de politică publică versionată, acceptată înainte de plată, și de actualizarea termenilor, confidențialității și cookies.
 6. `/dpa` de pe staging poate fi punct de plecare numai după ce textul este redus la integrările care vor fi live și după validare juridică.
 
@@ -82,7 +82,13 @@ Acestea se fac numai după înghețarea catalogului și după validare juridică
 
 Textele de mai jos sunt forma completă pentru analiză. Nu sunt publicate. Data documentelor live rămâne 15 septembrie 2026 până la aprobare și validare juridică.
 
+Documentul este împărțit în două: textele pentru producția actuală și textele pentru Frizeo 3.0. Cele două seturi nu se amestecă.
+
 Operatorul propus rămâne Electricsmart.Co SRL, CUI 47684690, J02/287/2023, România, Arad, Socodor, nr. 77, reprezentată de Maris Toader. Contact: info@frizeo.ro, telefon 0753 332 181.
+
+## Partea I. Texte juridice pentru producția actuală
+
+Aceste texte descriu produsul deja live. Nu activează Frizeo 3.0 și nu schimbă catalogul de pe `www.frizeo.ro`.
 
 ### A. Pagină nouă `/data-deletion`
 
@@ -254,90 +260,97 @@ Secțiunea 4 din `/terms` rămâne pe oferta pe care producția o vinde acum:
 
 Nu se rescrie această secțiune pe catalogul Frizeo 3.0 cât timp `/pricing` de producție încă vinde trialul și cele 80 de programări.
 
+## Partea II. Texte juridice pentru Frizeo 3.0
+
+Aceste texte se folosesc numai în același release cu oferta Phase 6. Nu se publică pe producția actuală.
+
 ### G. Termeni propuși pentru lansarea Frizeo 3.0
 
-Înlocuire completă pentru secțiunea 4, numai în același release cu paginile comerciale:
+Înlocuire completă pentru secțiunea 4:
 
 4. Planuri și prețuri
 
 La data actualizării sunt disponibile:
 - Free: 0 lei / lună, până la 5 frizeri, programări nelimitate;
-- Pro: 79 lei / lună, 1 frizer, programări nelimitate;
-- Pro+: 199 lei / lună, până la 3 frizeri, programări nelimitate;
-- Custom: peste 5 frizeri, la cerere.
+- Pro: 69 lei / lună pentru primul frizer, plus 39 lei / lună pentru fiecare frizer suplimentar.
 
-Programările, marketplace-ul și reputația sunt gratuite și nelimitate.
+Programările sunt gratuite și nelimitate.
 
-Conturile noi încep pe Free. Nu există trial automat de 30 de zile pe oferta nouă.
+Conturile noi încep pe Free. Nu există trial automat de 30 de zile.
 
-SMS nu este inclus în planurile ofertei noi. SMS se poate cumpăra separat, după o ofertă publicată. Abonații care au deja SMS inclus pe oferta veche își păstrează beneficiul legacy, descris separat în cont.
+SMS nu este inclus în abonament. SMS se cumpără separat, în pachete: 100 SMS pentru 35 lei, 250 pentru 79 lei, 500 pentru 149 lei, 1000 pentru 289 lei. Abonații care au deja SMS inclus pe oferta veche își păstrează beneficiul legacy, descris separat în cont.
 
-Marketing AI face parte din suita premium. Nu este prezentat ca inclus pe Free.
+Marketing AI se folosește pe credite. Pro include 100 de generări lunar și 50 pentru fiecare loc suplimentar. Un credit generează trei variante. Pachetele suplimentare sunt 50 de credite pentru 9 lei, 150 pentru 19 lei, 500 pentru 49 lei și 1000 pentru 89 lei.
 
-Business 329 lei nu face parte din catalogul aprobat și nu se scrie în termeni. Prețurile 69 lei și 39 lei din draftul PR 154 nu se scriu în termeni.
+WhatsApp nu este disponibil pentru achiziție.
 
 Plata abonamentului rămâne prin Stripe Checkout. Anularea abonamentului rămâne separată de anularea unei programări a clientului.
 
-Cât timp plățile client sunt oprite, termenii nu promit avans, plată online a clientului sau rambursare.
+Cât timp plățile client sunt oprite, termenii nu promit avans, plată online a clientului sau rambursare. Dacă avansurile se activează, ele cer conectarea salonului la Stripe și o politică publică acceptată înainte de plată.
 
-### H. Texte comerciale complete pentru Frizeo 3.0
+### H. Acord de prelucrare pentru Frizeo 3.0
 
-Aceste texte se publică numai după înghețarea catalogului și numai împreună. Până atunci, producția rămâne pe oferta actuală.
+Se pornește de la acordul din Partea I, cu aceste diferențe:
+- SMS este subîmputernicit numai când salonul cumpără și folosește SMS;
+- Stripe poate prelucra și plata pachetelor de credite, nu doar abonamentul;
+- dacă avansurile client rămân oprite, acordul nu descrie Stripe Connect ca serviciu disponibil;
+- WhatsApp Cloud API nu se adaugă ca serviciu disponibil.
+
+## Partea III. Texte comerciale pentru Frizeo 3.0
+
+Sursa este structura Phase 6 din PR 154. PR 162 nu schimbă prețurile sau planurile. PR 154 și PR 162 nu au fost modificate. Textele rămân nepublicate.
 
 Homepage:
-- Titlu: Programări online pentru frizerie.
-- Text: Clienții rezervă singuri. Tu vezi programările în calendar. Programările sunt gratuite și nelimitate.
-- CTA: Începe cu Free.
-- Nu se mai folosesc: „SMS Reminder inclus”, „Începe gratuit 30 zile”, „Trial gratuit 30 zile”, „Fără costuri suplimentare”, „Marketing AI (Coming Soon)”.
+- Description: Programări online gratuite și nelimitate pentru frizerii. Compară Free și Pro.
+- Titlu: Programări online gratuite și nelimitate.
+- Puncte: Programări online 24/7; SMS cu credite separate; Plan Free; Programări nelimitate.
+- CTA: Începe gratuit.
 
 `/pricing`:
-- Titlu: Prețuri simple.
-- Intro: Programări gratuite și nelimitate pe orice plan. Conturile noi încep cu Free.
-- Notă: Email inclus. SMS se cumpără separat pe oferta nouă.
-- Free: 0 lei / lună, până la 5 frizeri, programări nelimitate. CTA: Începe cu Free.
-- Pro: 79 lei / lună, 1 frizer, programări nelimitate. CTA: Începe cu Free.
-- Pro+: 199 lei / lună, până la 3 frizeri, programări nelimitate. CTA: Începe cu Free.
-- Custom: la cerere, peste 5 frizeri. CTA: Contactează-ne.
-- Subsol: Free fără card. Anulezi oricând. Planul Custom se configurează individual la office@frizeo.ro sau 0753 332 181.
-- Nu se afișează Business 329, Pro 69 sau loc suplimentar 39.
-- Nu se afișează pachete WhatsApp.
+- Titlu: Free și Pro.
+- Text: Plătești doar pentru instrumentele premium de care afacerea ta are nevoie.
+- Free: 0 lei, până la 5 frizeri, programări nelimitate.
+- Pro: 69 lei / lună, primul frizer inclus, apoi 39 lei / frizer.
+- Pachete SMS: 100 / 35 lei, 250 / 79 lei, 500 / 149 lei, 1000 / 289 lei.
+- Pachete Marketing AI: 50 / 9 lei, 150 / 19 lei, 500 / 49 lei, 1000 / 89 lei.
+- WhatsApp nu este disponibil pentru achiziție.
+- Avansurile online, dacă se activează, cer conectarea salonului la Stripe și se procesează separat de abonament.
 
 `/programari-online-frizerie`:
 - Lead: Clienții aleg singuri serviciul, ziua și ora. Tu vezi totul în calendar.
-- Flux: configurezi serviciile și programul; distribui linkul; clientul rezervă; reminder-ele pe email pleacă după setări. SMS pleacă numai dacă salonul l-a cumpărat.
-- Prețuri: Free 0 lei până la 5 frizeri, Pro 79 lei pentru 1 frizer, Pro+ 199 lei până la 3 frizeri, Custom peste 5. Programări nelimitate. Fără trial de 30 de zile. Fără limita de 80 de programări.
-- Marketing AI se leagă numai cu regula de acces premium.
+- Prețuri: Free 0 lei până la 5 frizeri; Pro 69 lei plus 39 lei pe frizer suplimentar. Programări nelimitate. Fără trial de 30 de zile. Fără limita de 80 de programări.
+- SMS numai din credite cumpărate.
 
 `/marketing-ai`:
-- Marketing AI face parte din suita premium.
-- Nu se scrie „inclus în Free, Pro și Pro+”.
-- Nu se scrie „Coming Soon” dacă funcția este deja disponibilă pe planurile premium.
-- Nu se leagă Marketing AI de WhatsApp.
+- Description: Generează trei variante de postare pentru salon cu un credit Marketing AI.
+- Free: credite cumpărate sau promoționale.
+- Pro: 100 de generări lunar și 50 pentru fiecare loc suplimentar.
+- Trei variante pentru un credit. Șabloanele locale nu consumă credite.
+- Creditele incluse expiră la finalul perioadei facturate.
+- Nu se leagă Marketing AI de un produs WhatsApp.
 
-FAQ, răspunsuri de înlocuit:
-- Cât costă Frizeo? Free: 0 lei/lună, până la 5 frizeri, programări nelimitate. Pro: 79 lei/lună, 1 frizer. Pro+: 199 lei/lună, până la 3 frizeri. Custom: peste 5 frizeri, la cerere.
-- Frizeo are perioadă de trial? Conturile noi încep pe Free. Nu există trial automat de 30 de zile pe oferta nouă.
-- Frizeo trimite SMS-uri la clienți? Emailul este inclus. Pe oferta nouă, SMS se cumpără separat. Abonații cu SMS inclus pe oferta veche își păstrează beneficiul.
-- Pot invita alți frizeri? Free: până la 5 frizeri. Pro: 1 frizer, fără invitații. Pro+: până la 3 frizeri. Custom: peste 5.
-- Ce este Marketing AI? Face parte din suita premium. Scrie texte pentru salon. Nu publică singur pe rețele.
+FAQ:
+- Cât costă Frizeo? Free: 0 lei/lună, până la 5 frizeri, programări nelimitate. Pro: 69 lei/lună, primul frizer inclus, apoi 39 lei/frizer.
+- Trial: Conturile noi pornesc pe Free, fără trial automat. Dacă oferta este activă, saloanele eligibile pot revendica Welcome Pack după o vizită online finalizată.
+- SMS: Email inclus. SMS se cumpără separat.
+- Invitații: Frizerii activi și invitațiile în așteptare folosesc locurile salonului.
+- Marketing AI: pe credite, trei variante pentru un credit. Nu publică singur pe rețele.
+- Pe PR 154, răspunsul FAQ despre Marketing AI încă descrie limite zilnice. Textul propus urmează regula de credite din pagina `/marketing-ai` și din `lib/billing/commercial.ts`.
 
 `/contact`:
-- Pentru mai mult de 5 frizeri sau pentru un plan Custom, scrie la office@frizeo.ro.
+- Pentru Pro cu mai mulți frizeri, prețul urmează 69 lei plus 39 lei pe frizer suplimentar.
 - Nu se mai folosește „Upgrade Pro / Pro+ sau plan personalizat (4+ frizeri).”
 
-JSON-LD și description:
-- Ofertele se generează din același catalog ca `/pricing`.
-- Description: Programări online pentru frizerie. Programări gratuite și nelimitate. Free, Pro și Pro+.
-- Nu se publică JSON-LD cu 69/39 sau cu Business 329 cât timp D-004 rămâne catalogul aprobat.
+JSON-LD:
+- Ofertele se generează din Free și Pro, cu 69 lei și 39 lei.
+- Nu se publică Pro 79, Pro+ 199 sau Business 329 în textele Frizeo 3.0.
 
-WhatsApp rămâne indisponibil comercial în toate aceste texte. Un link de distribuire a paginii de programare nu transformă WhatsApp într-un produs Frizeo.
+Welcome Pack din Phase 6 include credite WhatsApp în draft. Textul public omite WhatsApp până există disponibilitate comercială.
 
-### I. Ce rămâne nepublicat după această prezentare
+## Ce rămâne nepublicat după această prezentare
 
-- `/data-deletion`
-- `/dpa`
-- noile paragrafe din `/privacy`, `/cookies` și banner
-- termenii Frizeo 3.0
+- textele juridice pentru producția actuală
+- textele juridice pentru Frizeo 3.0
 - textele comerciale Frizeo 3.0
 
-Publicarea cere aprobarea proprietarului și validarea unui jurist.
+Publicarea cere aprobarea finală a proprietarului și validarea unui jurist.
