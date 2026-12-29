@@ -1,8 +1,8 @@
 # Current tasks
 
-Updated 27 Dec 2026 after authenticated staging QA. Do not invent status. Unverified items stay marked.
+Updated 29 Dec 2026 after the release-readiness continuation. Do not invent status. Unverified items stay marked.
 
-Base for new work: `staging` `b1ab797d460715ffb9d32c40c933177ec7ad3439` (PR 160).
+Base for new staging work: `staging` `fd321f0` (PR 161).
 Do not edit another agent's open branch.
 
 ## Active
@@ -16,11 +16,17 @@ Do not edit another agent's open branch.
 | TikTok staging tenant access | `cursor/tiktok-staging-tenant-access-7518` | 141, base `staging` | Cursor | Leave the branch alone. |
 | TikTok refresh lease | `cursor/tiktok-token-refresh-7518` | 142, stacked on 141 | Cursor | Leave the branch alone. |
 | Leftover Meta destination grant | `cursor/meta-destination-save-grant-7518` | draft 98, base `staging` | Cursor | Leave the branch alone. |
+| Staging notification safety | `cursor/staging-notification-safety-3b88` | 163, base `staging` | Cursor | Leave the branch alone. |
+| Phase 6 validation | `cursor/phase6-commercial-validation` | draft 162, base `codex/phase6-commercial` | Cursor | Leave the branch alone. |
+| Main public UI fixes | `cursor/main-public-ui-fixes-3b88` | 164, base `main` | Cursor | Keep open until the admin booking layout is checked in the browser. Do not merge without approval. |
+| Recovered PR materials | `cursor/recover-pr-materials-3b88` | base `main` | Cursor | Unique files from PRs 46, 48, and 64. Keep those three PRs open until this recovery is reviewed. |
+| Legal copy proposals | `cursor/legal-copy-proposals-3b88` | base `main` | Cursor | Proposal only. Do not publish. |
 
-Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) were not opened by this workspace task. Leave them alone.
+Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) stay open until the owner approves a close. PRs 46, 48, and 64 stay open until the recovered materials are reviewed.
 
 ## Recently finished on staging git
 
+- PR 161: staging authenticated QA merge (`fd321f0`, 28 Dec 2026).
 - PR 160 / `cursor/staging-qa-readiness`: staging QA checklist and test-access notes (`b1ab797`, 27 Dec 2026). Docs only. Merged after the required checks passed.
 - PR 159 / `cursor/public-release-remediation-3b88`: public UI fixes independent of Phase 6 (`93ed9ad`, 27 Dec 2026). Vercel deploy completed and `https://staging.frizeo.ro` served the remediated public pages in the smoke test.
 - PR 158 / `cursor/public-release-readiness-3b88`: public release readiness audit (`4d7b081`, 27 Dec 2026). Docs only.
@@ -38,11 +44,12 @@ Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) were 
 
 ## Next steps
 
-1. Authenticated staging QA is recorded in `STAGING_AUTHENTICATED_QA_REPORT.md`. Password reset and email delivery are still unverified.
-2. The authenticated QA PR stays open until the owner reviews it. Do not merge it in this step.
-3. P0 copy, legal texts, and payment policy stay blocked on catalog approval and legal review. See `COMMERCIAL_COPY_AFTER_PHASE6.md`.
-4. Leave PRs 154 and 155 on their own branches. Phase 6 is not complete. Do not publish 69/39 or WhatsApp packs from the draft.
-5. Other open review PRs stay untouched until a separate approved task.
+1. Keep PR 164 open until the admin booking layout is checked with a real owner session.
+2. Password reset and email delivery are still unverified.
+3. P0 copy, legal texts, and payment policy stay blocked on catalog approval and legal review. See `COMMERCIAL_COPY_AFTER_PHASE6.md` and the production proposal on `cursor/legal-copy-proposals-3b88`.
+4. Leave PRs 154, 155, and 162 on their own branches. Phase 6 is not complete. Do not publish 69/39 or WhatsApp packs from the draft.
+5. Promote launch lots separately. Do not merge `staging` into `main` wholesale.
+6. Other open review PRs stay untouched until a separate approved task.
 
 ## Out of scope until approved
 

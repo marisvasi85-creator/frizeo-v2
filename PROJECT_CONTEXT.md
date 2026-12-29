@@ -1,7 +1,7 @@
 # Frizeo — project context
 
 Short session file. Do not treat this as a full audit. Detail lives in the linked docs.
-Last git check: 27 Dec 2026, from `origin/staging` `b1ab797d460715ffb9d32c40c933177ec7ad3439`.
+Last git check: 29 Dec 2026, from `origin/staging` `fd321f0` and `origin/main` `89b1344`.
 Items not re-checked on live deploys, databases, or dashboards are marked **unverified**.
 
 ## Purpose
@@ -37,12 +37,12 @@ The 12 Dec audit describes the pre-Phase-3 barber model. Staging later added mar
 
 | Environment | Git tip checked 27 Dec 2026 | Runtime |
 |---|---|---|
-| Production code | `origin/main` `89b134488dd420d6c805d80ba40ea48da88a9748` | Deploy SHA **unverified** |
-| Staging code | `origin/staging` `b1ab797d460715ffb9d32c40c933177ec7ad3439` (PR 160, 27 Dec 2026) | Authenticated QA ran on `https://staging.frizeo.ro` against Supabase Staging `fanxxytfuhnakfdzwssd`. |
-| Databases | Staging `fanxxytfuhnakfdzwssd` was used for QA. Production was not accessed. | RLS isolation was checked with normal owner sessions. Applied migrations and backups were not re-audited. |
-| Stripe | Staging Frizeo 3.0 work is Test Mode | Live products, webhooks, keys **unverified**; do not change Live |
+| Production code | `origin/main` `89b1344` | `www.frizeo.ro` deployment `dpl_HkX3YbQTB8srQtnjQpZEhrZKRZz8` |
+| Staging code | `origin/staging` `fd321f0` (PR 161, 28 Dec 2026) | `staging.frizeo.ro` deployment `dpl_2xJJp941cUx3uxgcax6JUVQYsqDy`, Supabase Staging `fanxxytfuhnakfdzwssd` |
+| Databases | Production `shsompeyazrvswnjmlmw`. Staging `fanxxytfuhnakfdzwssd`. Preview `NEXT_PUBLIC_SUPABASE_URL` points at Staging. | Production has the review and account-deletion tables. Staging-only Frizeo 3 migrations start at `20261005071701`. Backups were not restore-tested. |
+| Stripe | Live billing webhook points at `https://www.frizeo.ro/api/billing/webhook`. Staging Test Mode billing and Connect webhooks are enabled on the sandbox account. | The older Test Mode billing webhook on the main account is disabled. Do not change Live. |
 
-`main` and `staging` have diverged. The commit counts from the earlier 27 Dec check were not recounted after PR 160. Do not merge them wholesale.
+`main` and `staging` have diverged. Do not merge them wholesale. Promote launch lots separately. See the 29 Dec 2026 section in `PUBLIC_RELEASE_READINESS.md`.
 
 Public URLs named in repo docs: `https://www.frizeo.ro`, `https://staging.frizeo.ro`. Setup names: `.env.example`, `docs/SETUP_COMPLET.md`, `docs/BETA.md`.
 
