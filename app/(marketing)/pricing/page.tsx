@@ -1,3 +1,6 @@
+import Link from "next/link";
+import ProEstimate from "@/app/admin/billing/consumables/ProEstimate";
+import { topupPacks, WALLET_LABELS, WALLETS } from "@/lib/billing/consumables/config";
 import JsonLd from "@/app/components/JsonLd";
 import PricingAnalytics from "@/app/components/analytics/PricingAnalytics";
 import PricingPlanCta from "@/app/components/analytics/PricingPlanCta";
@@ -29,6 +32,24 @@ export const metadata = createPageMetadata({
 });
 
 export default function PricingPage() {
+  if (phase1Enabled()) {
+    const packs = topupPacks();
+    return <main className="mx-auto max-w-5xl space-y-8 px-5 py-16">
+      <h1 className="text-4xl font-semibold">Free și Pro</h1>
+      <p>Plătești doar pentru instrumentele premium de care afacerea ta are nevoie.</p>
+      <ProEstimate />
+      <h2 className="text-2xl font-semibold">Pachete suplimentare de test</h2>
+      <div className="grid gap-5 md:grid-cols-3">{WALLETS.filter(w=>w!=="whatsapp").map(wallet =>
+        <section key={wallet} className="rounded-xl border p-5">
+          <h3 className="mb-3 font-semibold">{WALLET_LABELS[wallet]}</h3>
+          {packs.filter(pack => pack.wallet === wallet).map(pack =>
+            <p className="flex justify-between py-1" key={pack.sku}>
+              <span>{pack.units} credite</span><strong>{pack.amountMinor / 100} lei</strong>
+            </p>)}
+        </section>)}</div>
+      <p>WhatsApp nu este disponibil pentru achiziție. Avansurile online necesită conectarea salonului la Stripe și se procesează separat de abonament.</p>
+    </main>;
+  }
   const pricing = getPricingOffer();
   const phase1 = phase1Enabled();
   return (
@@ -137,9 +158,9 @@ export default function PricingPage() {
             </a>
             {" "}
             (WhatsApp Business). Se aplică{" "}
-            <a href="/terms" className="text-black underline">
+            <Link href="/terms" className="text-black underline">
               Politica de utilizare rezonabilă (Fair Use)
-            </a>
+            </Link>
             .
           </p>
         </section>

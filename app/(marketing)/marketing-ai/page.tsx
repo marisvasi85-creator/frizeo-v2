@@ -1,3 +1,5 @@
+import { phase1Enabled } from "@/lib/billing/phase1";
+import { commercial } from "@/lib/billing/commercial";
 import Link from "next/link";
 import JsonLd from "@/app/components/JsonLd";
 import ContentShell, {
@@ -16,7 +18,7 @@ const PATH = "/marketing-ai";
 
 export const metadata = createPageMetadata({
   title: "Marketing AI pentru frizerii",
-  description:
+  description: phase1Enabled() ? "Generează trei variante de postare pentru salon cu un credit Marketing AI." :
     "Marketing AI în Frizeo: postări Instagram, story, Reel și oferte generate pe serviciile salonului tău, cu link de programări — inclus în Free, Pro și Pro+.",
   path: PATH,
   keywords: [
@@ -73,7 +75,11 @@ export default function MarketingAiPage() {
 
         <ContentSection title="Limite pe plan">
           <ContentList
-            items={[
+            items={phase1Enabled() ? [
+              "Free · credite cumpărate sau promoționale",
+              `Pro · ${commercial.monthly.marketing_ai[0]} generări lunar și ${commercial.monthly.marketing_ai[1]} pentru fiecare loc suplimentar`,
+              "Trei variante pentru un credit. Șabloanele locale nu consumă credite."
+            ] : [
               "Free — 3 generări / zi",
               "Pro — 20 generări / zi",
               "Pro+ — 50 generări / zi",
@@ -82,7 +88,7 @@ export default function MarketingAiPage() {
             ]}
           />
           <p className="mt-3">
-            Limitele se resetează zilnic. Detalii de preț:{" "}
+            {phase1Enabled() ? "Creditele incluse expiră la finalul perioadei facturate." : "Limitele se resetează zilnic."} Detalii de preț:{" "}
             <Link
               href="/pricing"
               className="font-medium text-[var(--mkt-ink)] underline-offset-2 hover:underline"

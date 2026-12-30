@@ -1,3 +1,6 @@
+import TeamControls from "./TeamControls";
+import {quotePro} from "@/lib/billing/commercial";
+import {getBarberLimitState} from "@/lib/limits/checkBarberLimit";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -15,7 +18,7 @@ import BillingConversionTracker from "./BillingConversionTracker";
 import { getTrialDays } from "@/lib/billing/getTrialDays";
 import { resolveEntitlements } from "@/lib/billing/entitlements";
 import { CURRENT_CATALOG, OFFER, isOfferSlug } from "@/lib/billing/catalog";
-import { freeBookingEnabled, phase1Enabled, provisionalBusinessPrice, showProvisionalBusiness } from "@/lib/billing/phase1";
+import { freeBookingEnabled, phase1Enabled } from "@/lib/billing/phase1";
 import { getActiveDemoEntitlements } from "@/lib/billing/demo";
 import { consumablesEnabled } from "@/lib/billing/consumables/config";
 
@@ -74,21 +77,22 @@ export default async function BillingPage({
   ]);
 
   const subscription = subscriptionRes.data;
-  const plans = sortPlansByCanonicalOrder(plansRawRes.data ?? []).map((plan) => {
+  const team=phase1 ? await getBarberLimitState(tenantId) : null;
+  const seats=Math.max(1,subscription?.commercial_seats ?? team?.slotsUsed ?? 1);
+  const plans = sortPlansByCanonicalOrder(plansRawRes.data ?? []).filter(plan=>!phase1 || ["free","pro"].includes(plan.slug)).map((plan) => {
     const slug: unknown = plan.slug;
     if (!phase1 || !isOfferSlug(slug)) return plan;
+    if (slug==="pro") return {...plan,max_barbers:seats,price:quotePro(seats).amount,max_bookings_per_month:null};
     return { ...plan, max_barbers: OFFER[slug].seats, price: OFFER[slug].price ?? 0,
       max_bookings_per_month: freeBookingEnabled() ? null : plan.max_bookings_per_month };
-  });
-  if (showProvisionalBusiness()) plans.splice(3, 0, {
-    id: "business-preview", slug: "business", name: OFFER.business.name,
-    price: provisionalBusinessPrice(), max_barbers: OFFER.business.seats, max_bookings_per_month: null,
   });
   const activeBarbers = activeBarbersRes.count;
 
   const currentPlan = subscription?.plans;
   const entitlements = resolveEntitlements({
     ...currentPlan,
+    active_seats: team?.activeCount ?? null,
+    commercial_seats: subscription?.commercial_seats,
     status: subscription?.status,
     entitlement_catalog: subscription?.entitlement_catalog,
     trial_ends_at: subscription?.trial_ends_at,
@@ -127,7 +131,7 @@ export default async function BillingPage({
         checkoutStatus={checkoutStatus}
         sessionId={sessionId}
         planName={currentPlan?.name}
-        planPrice={currentPlan?.price}
+        planPrice={phase1 && subscription?.commercial_seats ? quotePro(seats).amount : currentPlan?.price}
       />
 
       <AdminPageHeader title="Abonament" />
@@ -236,14 +240,21 @@ export default async function BillingPage({
         </div>
       </AdminCard>
 
-      <BillingPlansSection
+      {phase1 && subscription?.commercial_seats && <>
+        {team && team.activeCount>subscription.commercial_seats && <p role="alert">
+          Echipa are {team.activeCount} frizeri activi și {subscription.commercial_seats} locuri facturate.
+          Accesul Pro este suspendat până la acoperirea tuturor locurilor. Programările rămân disponibile.
+        </p>}
+        <TeamControls />
+      </>}
+      {phase1 && !team ? <p>Echipa nu a putut fi verificată.</p> : <BillingPlansSection
         phase1={phase1}
         plans={plans ?? []}
         currentPlanId={currentPlan?.id}
         currentPlanSlug={currentPlan?.slug}
         isTrial={isTrial}
         activeBarbers={activeBarberCount}
-      />
+      />}
 
       <BillingInvoicesSection tenantId={tenantId} />
     </div>

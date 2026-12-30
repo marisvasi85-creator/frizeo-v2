@@ -28,7 +28,7 @@ export const FRIZEO_FAQS: FaqItem[] = [
   {
     question: "Frizeo are perioadă de trial?",
     answer: phase1Enabled()
-      ? "Conturile noi pornesc pe Free. Accesul demonstrativ la funcțiile premium se configurează separat."
+      ? "Conturile noi pornesc pe Free, fără trial automat. Dacă oferta este activă, saloanele eligibile pot revendica Welcome Pack după o vizită online finalizată. Demo-ul de rapoarte începe separat."
       : `${LEGAL_PRICING.trialNote} După trial poți rămâne pe Free sau trece la un plan plătit.`,
   },
   {

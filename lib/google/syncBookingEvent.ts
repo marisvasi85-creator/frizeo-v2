@@ -1,3 +1,5 @@
+import {calendarAccess} from "@/lib/billing/calendarAccess";
+import {phase1Enabled} from "@/lib/billing/phase1";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createGoogleEvent } from "@/lib/google/createEvent";
 import { deleteGoogleEvent } from "@/lib/google/deleteEvent";
@@ -31,6 +33,10 @@ export async function syncBookingToGoogleCalendar(
     return booking.google_event_id;
   }
 
+  if (phase1Enabled()) {
+    const {data}=await supabase.from("barbers").select("tenant_id").eq("id",booking.barber_id).single();
+    if (!data || !await calendarAccess(data.tenant_id)) return null;
+  }
   const tokens = await getAccessTokenForBarber(supabase, booking.barber_id);
   if (!tokens) {
     console.error("GOOGLE SYNC: no tokens for barber", booking.barber_id);

@@ -1,3 +1,4 @@
+import Welcome from "../promotions/Welcome";
 import { redirect } from "next/navigation";
 import getDashboardStatus from "@/lib/onboarding/getDashboardStatus";
 import BookingLinkCard from "../components/BookingLinkCard";
@@ -164,6 +165,7 @@ export default async function DashboardPage() {
         <p className="text-frz-ink/60 mt-1">Panoul tău de control</p>
       </div>
 
+      {phase1Enabled() && role==="owner" && <Welcome tenantId={tenantId} user={user}/>}
       {actsAsBarber && (
         <SetupChecklist
           barberId={barber.id}
