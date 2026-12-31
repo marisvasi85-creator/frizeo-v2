@@ -1,8 +1,8 @@
 # Current tasks
 
-Updated 31 Dec 2026 while preparing the Frizeo 3.0 email launch drafts on staging. Do not invent status. Unverified items stay marked.
+Updated 31 Dec 2026 after merging the Frizeo 3.0 email launch drafts on staging. Do not invent status. Unverified items stay marked.
 
-Base for new staging work: `staging` `bb8b3d8` (PR 172).
+Base for new staging work: `staging` `27c06e1` (PR 173).
 Do not edit another agent's open branch.
 
 ## Active
@@ -14,12 +14,12 @@ Do not edit another agent's open branch.
 | Main public UI fixes | `cursor/main-public-ui-fixes-3b88` | 164, base `main` | Cursor | Keep open until the admin booking layout is checked in the browser. Do not merge without approval. |
 | Recovered PR materials | `cursor/recover-pr-materials-3b88` | base `main` | Cursor | Unique files from PRs 46, 48, and 64. Keep those three PRs open until this recovery is reviewed. |
 | Legal copy proposals | `cursor/legal-copy-proposals-3b88` | 166, base `main` | Cursor | Proposal only. Do not publish and do not change this PR. |
-| Frizeo 3.0 email launch | `cursor/frizeo-3-email-launch-3b88` | base `staging` | Cursor | System templates updated on staging. Three launch campaigns are drafts only. Do not send or schedule. |
 
 Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) stay open until the owner approves a close. PRs 46, 48, and 64 stay open until the recovered materials are reviewed.
 
 ## Recently finished on staging git
 
+- PR 173: Frizeo 3.0 email launch (`27c06e1`, 31 Dec 2026). System templates and lifecycle copy follow Free / Pro 69 / extra barber 39. Legacy contractual benefits stay. SMS and WhatsApp are not presented as available on the new offer. Three launch campaigns remain drafts on staging. No email was sent or scheduled.
 - PR 171: Frizeo 3.0 commercial copy (`d4dcb23`, 31 Dec 2026). Public staging pages, JSON-LD and `llms.txt` follow Free / Pro 69 / extra barber 39. Legacy benefits stay. WhatsApp remains commercially unavailable. SMS sending on the new offer is not implemented yet.
 - PR 170: CURRENT_TASKS status correction (`2fd3dae`, 31 Dec 2026). Docs only.
 - PR 162: closed without merge. Its only commit `8ccea46` was already an ancestor of `staging`.
