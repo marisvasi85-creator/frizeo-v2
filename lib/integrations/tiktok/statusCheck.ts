@@ -118,7 +118,7 @@ export function tikTokStatusRecord(input: {
       : "provider_error";
     return { status: "failed", safeError };
   }
-  if (input.status === "PUBLISH_COMPLETE") return { status: "published", safeError: null };
+  if (input.status === "PUBLISH_COMPLETE") return { status: "pending", safeError: null };
   if (
     input.status === "SEND_TO_USER_INBOX"
     || input.status === "PROCESSING_DOWNLOAD"
