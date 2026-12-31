@@ -5,13 +5,16 @@ import {
   companyWhatsAppUrl,
   LEGAL_COMPANY,
 } from "@/lib/legal/company";
+import { commercial } from "@/lib/billing/commercial";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import { breadcrumbJsonLd, contactPageJsonLd } from "@/lib/site/jsonLd";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 
 export const metadata = createPageMetadata({
   title: "Contact",
-  description:
-    `Contactează echipa Frizeo pe telefon, WhatsApp Business (${LEGAL_COMPANY.phone}) sau email pentru suport, cont și planuri Pro, Pro+ și Custom.`,
+  description: phase1Enabled()
+    ? `Contactează echipa Frizeo pe telefon, WhatsApp Business (${LEGAL_COMPANY.phone}) sau email pentru suport, cont și planurile Free și Pro.`
+    : `Contactează echipa Frizeo pe telefon, WhatsApp Business (${LEGAL_COMPANY.phone}) sau email pentru suport, cont și planuri Pro, Pro+ și Custom.`,
   path: "/contact",
   keywords: [
     "contact frizeo",
@@ -79,9 +82,11 @@ export default function ContactPage() {
           </div>
 
           <div className="rounded-2xl border border-gray-200 p-6">
-            <h2 className="font-semibold mb-1">Abonamente & Custom</h2>
+            <h2 className="font-semibold mb-1">{phase1Enabled() ? "Abonamente" : "Abonamente & Custom"}</h2>
             <p className="text-sm text-gray-600 mb-3">
-              Upgrade Pro / Pro+ sau plan personalizat (4+ frizeri).
+              {phase1Enabled()
+                ? `Free, Pro ${commercial.base} lei/lună și ${commercial.extra} lei pentru fiecare frizer suplimentar. Abonații existenți își păstrează beneficiile contractate.`
+                : "Upgrade Pro / Pro+ sau plan personalizat (4+ frizeri)."}
             </p>
             <a
               href={`mailto:${LEGAL_COMPANY.billingEmail}`}

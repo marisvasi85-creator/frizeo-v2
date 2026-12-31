@@ -1,8 +1,8 @@
 # Current tasks
 
-Updated 31 Dec 2026 after confirming Phase 6 is on staging and correcting outdated pull-request status. Do not invent status. Unverified items stay marked.
+Updated 31 Dec 2026 after merging PR 170, closing PR 162, and preparing the Frizeo 3.0 commercial copy update. Do not invent status. Unverified items stay marked.
 
-Base for new staging work: `staging` `c944165` (PR 169), until PR 170 merges.
+Base for new staging work: `staging` `2fd3dae` (PR 170).
 Do not edit another agent's open branch.
 
 ## Active
@@ -14,14 +14,14 @@ Do not edit another agent's open branch.
 | Main public UI fixes | `cursor/main-public-ui-fixes-3b88` | 164, base `main` | Cursor | Keep open until the admin booking layout is checked in the browser. Do not merge without approval. |
 | Recovered PR materials | `cursor/recover-pr-materials-3b88` | base `main` | Cursor | Unique files from PRs 46, 48, and 64. Keep those three PRs open until this recovery is reviewed. |
 | Legal copy proposals | `cursor/legal-copy-proposals-3b88` | 166, base `main` | Cursor | Proposal only. Do not publish and do not change this PR. |
-| Frizeo 2.0 task note | `cursor/frizeo-2-tasks-note-3b88` | 170, base `staging` | Cursor | Docs only. Merge after the required checks pass. |
+| Frizeo 3.0 commercial copy | `cursor/frizeo-3-commercial-copy-3b88` | base `staging` | Cursor | Public pages follow Free / Pro 69 / extra barber 39. Merge after the required checks pass. |
 
 Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) stay open until the owner approves a close. PRs 46, 48, and 64 stay open until the recovered materials are reviewed.
 
-PR 162 (`cursor/phase6-commercial-validation`, commit `8ccea46`) is still open as a draft. Its only commit is already an ancestor of `staging`. Close it after that confirmation; do not change the branch.
-
 ## Recently finished on staging git
 
+- PR 170: CURRENT_TASKS status correction (`2fd3dae`, 31 Dec 2026). Docs only.
+- PR 162: closed without merge. Its only commit `8ccea46` was already an ancestor of `staging`.
 - PR 169: Frizeo 2.0 integrations (`c944165`, 31 Dec 2026). Recovers PR 98, resolves PR 140, and combines PRs 141 and 142. Direct Post and live publishing stay off. TikTok migrations `20261130120000` and `20261130123000` are applied on Supabase staging only.
 - PR 168: Phase 6 commercial integration (`f3b5f08`, 30 Dec 2026). Staging catalog is Free, Pro 69 lei/month, and 39 lei per extra barber.
 - PR 163: staging notification safety (`bcbf082`, 29 Dec 2026). Staging and preview delivery stay limited to approved recipients.
@@ -44,14 +44,13 @@ PR 162 (`cursor/phase6-commercial-validation`, commit `8ccea46`) is still open a
 
 ## Next steps
 
-1. Merge PR 170 after the required checks pass, then close PR 162 because commit `8ccea46` is already on staging.
-2. Update the public commercial copy on staging to the Free / Pro 69 / extra barber 39 catalog. Present only implemented benefits. Keep legacy subscriber benefits. WhatsApp stays commercially unavailable.
-3. Keep PR 164 open until the admin booking layout is checked with a real owner session.
-4. Password reset and email delivery are still unverified.
-5. Legal texts and payment policy stay blocked on legal review. See the production proposal on PR 166. Do not publish those texts.
-6. Leave PR 155 on its own branch. Do not publish WhatsApp packs.
-7. Promote launch lots separately. Do not merge `staging` into `main` wholesale.
-8. Other open review PRs stay untouched until a separate approved task.
+1. Finish the public commercial copy on staging: Free / Pro 69 / extra barber 39, only implemented benefits, legacy subscriber benefits kept, WhatsApp commercially unavailable. SMS sending on the new offer is not implemented yet.
+2. Keep PR 164 open until the admin booking layout is checked with a real owner session.
+3. Password reset and email delivery are still unverified.
+4. Legal texts and payment policy stay blocked on legal review. See the production proposal on PR 166. Do not publish those texts.
+5. Leave PR 155 on its own branch. Do not publish WhatsApp packs.
+6. Promote launch lots separately. Do not merge `staging` into `main` wholesale.
+7. Other open review PRs stay untouched until a separate approved task.
 
 ## Out of scope until approved
 

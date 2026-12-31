@@ -18,7 +18,7 @@ const PATH = "/marketing-ai";
 
 export const metadata = createPageMetadata({
   title: "Marketing AI pentru frizerii",
-  description: phase1Enabled() ? "Generează trei variante de postare pentru salon cu un credit Marketing AI." :
+  description: phase1Enabled() ? "Generează trei variante de postare pentru salon cu un credit Marketing AI. Pro include generări lunare." :
     "Marketing AI în Frizeo: postări Instagram, story, Reel și oferte generate pe serviciile salonului tău, cu link de programări — inclus în Free, Pro și Pro+.",
   path: PATH,
   keywords: [
@@ -76,9 +76,10 @@ export default function MarketingAiPage() {
         <ContentSection title="Limite pe plan">
           <ContentList
             items={phase1Enabled() ? [
-              "Free · credite cumpărate sau promoționale",
+              "Free · credite cumpărate",
               `Pro · ${commercial.monthly.marketing_ai[0]} generări lunar și ${commercial.monthly.marketing_ai[1]} pentru fiecare loc suplimentar`,
-              "Trei variante pentru un credit. Șabloanele locale nu consumă credite."
+              "Trei variante pentru un credit. Șabloanele locale nu consumă credite.",
+              "Abonații existenți își păstrează limitele contractate."
             ] : [
               "Free — 3 generări / zi",
               "Pro — 20 generări / zi",
@@ -101,8 +102,8 @@ export default function MarketingAiPage() {
 
         <ContentSection title="Cum îl folosești împreună cu booking-ul">
           <p>
-            Generezi oferta → o postezi pe Instagram sau o trimiți pe WhatsApp →
-            clientul rezervă din link. Pentru distribuție, vezi și ghidurile{" "}
+            Generezi oferta → o publici tu pe rețelele salonului →
+            clientul rezervă din link. WhatsApp pentru mesajele salonului nu este disponibil comercial. Pentru distribuție, vezi și ghidurile{" "}
             <Link
               href="/ghid/link-programari-instagram"
               className="font-medium text-[var(--mkt-ink)] underline-offset-2 hover:underline"

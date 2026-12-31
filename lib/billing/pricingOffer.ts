@@ -7,8 +7,17 @@ export function getPricingOffer() {
   if (!phase1Enabled()) return LEGAL_PRICING;
 
   const features: Record<OfferSlug, string[]> = {
-    free: ["Calendar și servicii", "Notificări email", "Pagină publică", "Acces demonstrativ configurabil"],
-    pro: ["Funcționalități premium", "Pentru întreaga echipă"],
+    free: [
+      "Calendar, clienți și recenzii",
+      "Statistici de bază",
+      "Notificări email",
+      "Pagină publică a salonului",
+    ],
+    pro: [
+      "Marketing AI, Asistent AI și Frizeo Email",
+      "Statistici avansate și automatizări",
+      "Invitații pentru echipă, în limita locurilor plătite",
+    ],
     "pro-plus": ["Funcționalități premium", "Invitații pentru echipă"],
     business: ["Configurație provizorie", "Funcționalități premium pentru echipă"],
     custom: ["Ofertă personalizată", "Suport dedicat"],
@@ -29,13 +38,13 @@ export function getPricingOffer() {
         features: features[slug],
         cta: slug === "business" || slug === "custom"
           ? { label: "Contactează-ne", href: "/contact" }
-          : { label: "Începe cu Free", href: "/signup" },
+          : { label: slug === "pro" ? "Creează cont" : "Începe cu Free", href: "/signup" },
       };
     });
   return {
     plans,
     trialDays: 0,
-    includedNote: "Email inclus. În noua ofertă, SMS-ul va fi disponibil ca achiziție separată.",
-    trialNote: "Programări gratuite și nelimitate pe orice plan. Conturile noi încep cu Free.",
+    includedNote: "Email inclus, inclusiv reminder-ele. Pe oferta nouă, SMS-ul nu este încă disponibil. Abonații existenți își păstrează beneficiile contractate, inclusiv SMS-ul inclus acolo unde a fost contractat.",
+    trialNote: "Programări gratuite și nelimitate. Conturile noi încep cu Free, fără trial automat.",
   };
 }
