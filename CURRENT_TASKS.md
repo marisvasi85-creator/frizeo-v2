@@ -1,8 +1,8 @@
 # Current tasks
 
-Updated 29 Dec 2026 after the release-readiness continuation. Do not invent status. Unverified items stay marked.
+Updated 31 Dec 2026 after the Frizeo 2.0 integration consolidation. Do not invent status. Unverified items stay marked.
 
-Base for new staging work: `staging` `fd321f0` (PR 161).
+Base for new staging work: `staging` `f3b5f08` (PR 168).
 Do not edit another agent's open branch.
 
 ## Active
@@ -12,10 +12,7 @@ Do not edit another agent's open branch.
 | Authenticated staging QA | `cursor/staging-authenticated-qa` | open PR, base `staging` | Cursor | Browser QA done. Two mobile booking fixes are on the branch. Do not merge without user approval. Report: `STAGING_AUTHENTICATED_QA_REPORT.md`. |
 | Phase 6 commercial | `codex/phase6-commercial` `82a2e10` | draft 154, base `staging` | Codex | Still draft. Read-only for this task. Proposed Pro 69 + extra seat 39 is not the approved public catalog. |
 | WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` | draft 155, base `codex/phase6-commercial` | Codex | Depends on 154. WhatsApp is not commercially available. |
-| TikTok brand mark | `cursor/tiktok-brand-mark-7518` | 140, base `staging` | Cursor | Leave the branch alone. |
-| TikTok staging tenant access | `cursor/tiktok-staging-tenant-access-7518` | 141, base `staging` | Cursor | Leave the branch alone. |
-| TikTok refresh lease | `cursor/tiktok-token-refresh-7518` | 142, stacked on 141 | Cursor | Leave the branch alone. |
-| Leftover Meta destination grant | `cursor/meta-destination-save-grant-7518` | draft 98, base `staging` | Cursor | Leave the branch alone. |
+| Frizeo 2.0 integrations | `cursor/frizeo-2-integrations-3b88` | base `staging` | Cursor | Recovers PR 98, resolves PR 140, and combines PRs 141 and 142. Direct Post and live publishing stay off. |
 | Staging notification safety | `cursor/staging-notification-safety-3b88` | 163, base `staging` | Cursor | Leave the branch alone. |
 | Phase 6 validation | `cursor/phase6-commercial-validation` | draft 162, base `codex/phase6-commercial` | Cursor | Leave the branch alone. |
 | Main public UI fixes | `cursor/main-public-ui-fixes-3b88` | 164, base `main` | Cursor | Keep open until the admin booking layout is checked in the browser. Do not merge without approval. |
@@ -26,6 +23,7 @@ Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) stay 
 
 ## Recently finished on staging git
 
+- PR 168: Phase 6 commercial integration (`f3b5f08`, 30 Dec 2026).
 - PR 161: staging authenticated QA merge (`fd321f0`, 28 Dec 2026).
 - PR 160 / `cursor/staging-qa-readiness`: staging QA checklist and test-access notes (`b1ab797`, 27 Dec 2026). Docs only. Merged after the required checks passed.
 - PR 159 / `cursor/public-release-remediation-3b88`: public UI fixes independent of Phase 6 (`93ed9ad`, 27 Dec 2026). Vercel deploy completed and `https://staging.frizeo.ro` served the remediated public pages in the smoke test.
@@ -47,7 +45,7 @@ Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) stay 
 1. Keep PR 164 open until the admin booking layout is checked with a real owner session.
 2. Password reset and email delivery are still unverified.
 3. P0 copy, legal texts, and payment policy stay blocked on catalog approval and legal review. See `COMMERCIAL_COPY_AFTER_PHASE6.md` and the production proposal on `cursor/legal-copy-proposals-3b88`.
-4. Leave PRs 154, 155, and 162 on their own branches. Phase 6 is not complete. Do not publish 69/39 or WhatsApp packs from the draft.
+4. Leave PRs 154, 155, and 162 on their own branches. Phase 6 catalog is on staging. Do not publish WhatsApp packs from the draft.
 5. Promote launch lots separately. Do not merge `staging` into `main` wholesale.
 6. Other open review PRs stay untouched until a separate approved task.
 
