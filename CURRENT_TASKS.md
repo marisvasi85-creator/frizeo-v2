@@ -12,7 +12,7 @@ Do not edit another agent's open branch.
 | Authenticated staging QA | `cursor/staging-authenticated-qa` | open PR, base `staging` | Cursor | Browser QA done. Two mobile booking fixes are on the branch. Do not merge without user approval. Report: `STAGING_AUTHENTICATED_QA_REPORT.md`. |
 | Phase 6 commercial | `codex/phase6-commercial` `82a2e10` | draft 154, base `staging` | Codex | Still draft. Read-only for this task. Proposed Pro 69 + extra seat 39 is not the approved public catalog. |
 | WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` | draft 155, base `codex/phase6-commercial` | Codex | Depends on 154. WhatsApp is not commercially available. |
-| Frizeo 2.0 integrations | `cursor/frizeo-2-integrations-3b88` | base `staging` | Cursor | Recovers PR 98, resolves PR 140, and combines PRs 141 and 142. Direct Post and live publishing stay off. |
+| Frizeo 2.0 integrations | `cursor/frizeo-2-integrations-3b88` | 169, base `staging` | Cursor | Checks passed. Staging TikTok migrations are applied. Merge into staging, then close PRs 98, 140, 141, and 142. Direct Post and live publishing stay off. |
 | Staging notification safety | `cursor/staging-notification-safety-3b88` | 163, base `staging` | Cursor | Leave the branch alone. |
 | Phase 6 validation | `cursor/phase6-commercial-validation` | draft 162, base `codex/phase6-commercial` | Cursor | Leave the branch alone. |
 | Main public UI fixes | `cursor/main-public-ui-fixes-3b88` | 164, base `main` | Cursor | Keep open until the admin booking layout is checked in the browser. Do not merge without approval. |
