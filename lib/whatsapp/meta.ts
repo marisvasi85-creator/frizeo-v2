@@ -1,3 +1,4 @@
+import {metaResponse} from "./failure";
 import {billingMode,pilotTenant,type Connection} from "./onboarding";
 import "server-only";
 import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
@@ -32,31 +33,14 @@ export function unseal(value:string,context:string){
   c.setAAD(Buffer.from(context));c.setAuthTag(b.subarray(12,28));
   return Buffer.concat([c.update(b.subarray(28)),c.final()]).toString();
 }
-export class MetaRequestError extends Error {
-  readonly http:number;
-  readonly code:number|null;
-  readonly subcode:number|null;
-  constructor(http:number,code:number|null,subcode:number|null){
-    super(code===190?"meta_invalid_token":"meta_request_failed");
-    this.http=http;
-    this.code=code;
-    this.subcode=subcode;
-  }
-}
-
+export {MetaRequestError} from "./failure";
 export async function graph(path:string,token?:string,body?:object){
   const version=process.env.WHATSAPP_GRAPH_VERSION;
   if(!pilot()||!/^v\d+\.\d+$/.test(version??"")) throw Error("disabled");
-  const res=await fetch("https://graph.facebook.com/"+version+"/"+path,{
+  return metaResponse(()=>fetch("https://graph.facebook.com/"+version+"/"+path,{
     method:body?"POST":"GET",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000),
     headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},
-    body:body?JSON.stringify(body):undefined});
-  if(!res.ok){
-    const failure=await res.json().catch(()=>null);
-    const {code,error_subcode}=failure?.error??{};
-    throw new MetaRequestError(res.status,Number.isSafeInteger(code)?code:null,Number.isSafeInteger(error_subcode)?error_subcode:null);
-  }
-  return res.json();
+    body:body?JSON.stringify(body):undefined}),token,!!body && path.endsWith("/messages"));
 }
 export function cloud(tenant:string,c:Connection,token:string):Provider{
   const phoneId=c.phone_id;

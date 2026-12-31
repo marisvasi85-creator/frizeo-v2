@@ -1,3 +1,4 @@
+import {MetaRequestError, WhatsAppAttemptError} from "./failure";
 import {dispatch as deliver,type Notice,type Policy} from "../notifications/transactional/engine";
 export {signature} from "../notifications/transactional/signature";
 export const kinds = ["confirmation","reminder","cancelled","rescheduled"] as const;
@@ -17,10 +18,20 @@ export async function dispatch(input:{phone:string;kind:Kind;params:string[];key
     finish:(state:"released"|"settled"|"uncertain")=>Promise<void>}) {
   if(!allowed(input.phone,controls.list)) return null;
   template(input.kind);
+  let failure: WhatsAppAttemptError | undefined;
   const result=await deliver(controls.notice,controls.load,{
     reserve:controls.reserve,
     finish:(_tenant,_key,state)=>controls.finish(state)
-  },{send:async()=>({outcome:"accepted",messageId:await provider.send(input)})});
-  if(result.route==="reconcile") throw Error("delivery_unknown");
+  },{send:async()=>{
+    try {
+      return {outcome:"accepted",messageId:await provider.send(input)};
+    } catch (error) {
+      const category=error instanceof MetaRequestError ? error.category : "uncertain";
+      failure=new WhatsAppAttemptError(category);
+      return {outcome:category==="rejected" ? "rejected" : "unknown"};
+    }
+  }});
+  if(failure) throw failure;
+  if(result.route==="reconcile") throw new WhatsAppAttemptError("uncertain");
   return result.route==="pending"?result.messageId:null;
 }
