@@ -100,19 +100,19 @@ export const NEXT_BEST_ACTION_COPY: Record<
   },
   ask_problem: {
     title: "Spune-ne ce te-a blocat",
-    body: "Dacă setup-ul sau trialul nu s-au potrivit, putem ajuta punctual.",
+    body: "Dacă setup-ul nu s-a potrivit, putem ajuta punctual.",
     href: "/admin/dashboard",
     cta: "Deschide dashboard-ul",
   },
   continue_on_free: {
     title: "Poți continua pe Free",
-    body: "După trial rămâi în Frizeo, cu 80 de programări pe lună.",
+    body: "Pe Free rămâi în Frizeo, cu programări nelimitate.",
     href: "/admin/billing",
     cta: "Vezi planul",
   },
   analyze_upgrade: {
     title: "Analizează upgrade-ul",
-    body: "Te apropii de limita de 80 de programări pe lună. Upgrade-ul e opțional.",
+    body: "Pro adaugă Marketing AI, Asistent AI, Frizeo Email și statistici avansate. Upgrade-ul e opțional.",
     href: "/admin/billing",
     cta: "Compară planurile",
   },
@@ -151,8 +151,6 @@ export const LIFECYCLE_THRESHOLDS = {
   churnedInactiveDays: 45,
   recentActivityDays: 14,
   trialEndingDays: 7,
-  freePlanMonthlyLimit: 80,
-  upgradeHintMonthlyBookings: 64,
   minHoursBetweenEmails: 48,
   maxEmailsPerDay: 1,
   maxEmailsFirst7Days: 3,
@@ -324,28 +322,19 @@ export function resolveNextBestAction(
       }
       return "none";
     case "active":
-      if (facts.monthlyBookings >= LIFECYCLE_THRESHOLDS.upgradeHintMonthlyBookings) {
-        return "analyze_upgrade";
-      }
       if (
         facts.completedBookings >= LIFECYCLE_THRESHOLDS.reviewMinCompletedBookings
       ) {
         return "request_review";
       }
-      return "none";
+      return "analyze_upgrade";
     case "at_risk":
       return "return_to_app";
     case "trial_ending":
       if (facts.recordedBookings <= 0) return "ask_problem";
-      if (facts.monthlyBookings >= LIFECYCLE_THRESHOLDS.upgradeHintMonthlyBookings) {
-        return "analyze_upgrade";
-      }
       return "continue_on_free";
     case "free_active":
-      if (facts.monthlyBookings >= LIFECYCLE_THRESHOLDS.upgradeHintMonthlyBookings) {
-        return "analyze_upgrade";
-      }
-      return "continue_on_free";
+      return "analyze_upgrade";
     case "subscribed":
       return "none";
     case "churned_or_dormant":

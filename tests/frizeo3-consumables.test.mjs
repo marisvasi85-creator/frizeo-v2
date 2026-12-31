@@ -78,11 +78,15 @@ test("reject underbilling, invalid counts and identical prices", () => {
 import { launchDrafts } from "../lib/frizeo-email/launchDrafts.ts";
 import { renderMarketingEmail } from "../lib/frizeo-email/renderEmail.ts";
 
-test("seven launch previews include a recipient unsubscribe link", () => {
+test("launch previews include a recipient unsubscribe link", () => {
   const drafts = launchDrafts();
-  assert.equal(new Set(drafts.map(d => d.subject)).size, 7);
+  assert.equal(new Set(drafts.map(d => d.subject)).size, 3);
   for (const draft of drafts) {
     const unsubscribeUrl = "https://example.invalid/unsubscribe/fixture";
-    assert.ok(renderMarketingEmail({...draft, unsubscribeUrl}).includes(unsubscribeUrl));
+    const html = renderMarketingEmail({...draft, unsubscribeUrl});
+    assert.ok(html.includes(unsubscribeUrl));
+    assert.match(html, /Dezabonare/);
+    assert.doesNotMatch(draft.body_text, /80 de programări|Pro\+|trial|pachetul de bun venit/i);
+    assert.doesNotMatch(draft.body_text, /SMS-ul și WhatsApp-ul pentru salon sunt disponibile/i);
   }
 });
