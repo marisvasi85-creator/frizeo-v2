@@ -2,7 +2,7 @@
 
 Updated 31 Dec 2026 after the Frizeo 2.0 integration consolidation. Do not invent status. Unverified items stay marked.
 
-Base for new staging work: `staging` `f3b5f08` (PR 168).
+Base for new staging work: `staging` `c944165` (PR 169).
 Do not edit another agent's open branch.
 
 ## Active
@@ -12,7 +12,6 @@ Do not edit another agent's open branch.
 | Authenticated staging QA | `cursor/staging-authenticated-qa` | open PR, base `staging` | Cursor | Browser QA done. Two mobile booking fixes are on the branch. Do not merge without user approval. Report: `STAGING_AUTHENTICATED_QA_REPORT.md`. |
 | Phase 6 commercial | `codex/phase6-commercial` `82a2e10` | draft 154, base `staging` | Codex | Still draft. Read-only for this task. Proposed Pro 69 + extra seat 39 is not the approved public catalog. |
 | WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` | draft 155, base `codex/phase6-commercial` | Codex | Depends on 154. WhatsApp is not commercially available. |
-| Frizeo 2.0 integrations | `cursor/frizeo-2-integrations-3b88` | 169, base `staging` | Cursor | Checks passed. Staging TikTok migrations are applied. Merge into staging, then close PRs 98, 140, 141, and 142. Direct Post and live publishing stay off. |
 | Staging notification safety | `cursor/staging-notification-safety-3b88` | 163, base `staging` | Cursor | Leave the branch alone. |
 | Phase 6 validation | `cursor/phase6-commercial-validation` | draft 162, base `codex/phase6-commercial` | Cursor | Leave the branch alone. |
 | Main public UI fixes | `cursor/main-public-ui-fixes-3b88` | 164, base `main` | Cursor | Keep open until the admin booking layout is checked in the browser. Do not merge without approval. |
@@ -23,6 +22,7 @@ Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) stay 
 
 ## Recently finished on staging git
 
+- PR 169: Frizeo 2.0 integrations (`c944165`, 31 Dec 2026). Recovers PR 98, resolves PR 140, and combines PRs 141 and 142. Direct Post and live publishing stay off. TikTok migrations `20261130120000` and `20261130123000` are applied on Supabase staging only.
 - PR 168: Phase 6 commercial integration (`f3b5f08`, 30 Dec 2026).
 - PR 161: staging authenticated QA merge (`fd321f0`, 28 Dec 2026).
 - PR 160 / `cursor/staging-qa-readiness`: staging QA checklist and test-access notes (`b1ab797`, 27 Dec 2026). Docs only. Merged after the required checks passed.
