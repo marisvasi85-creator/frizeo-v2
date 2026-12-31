@@ -1,8 +1,8 @@
 # Current tasks
 
-Updated 31 Dec 2026 after the Frizeo 2.0 integration consolidation. Do not invent status. Unverified items stay marked.
+Updated 31 Dec 2026 after confirming Phase 6 is on staging and correcting outdated pull-request status. Do not invent status. Unverified items stay marked.
 
-Base for new staging work: `staging` `c944165` (PR 169).
+Base for new staging work: `staging` `c944165` (PR 169), until PR 170 merges.
 Do not edit another agent's open branch.
 
 ## Active
@@ -10,20 +10,22 @@ Do not edit another agent's open branch.
 | Task | Branch | PR | Agent | Blocker / next |
 |---|---|---|---|---|
 | Authenticated staging QA | `cursor/staging-authenticated-qa` | open PR, base `staging` | Cursor | Browser QA done. Two mobile booking fixes are on the branch. Do not merge without user approval. Report: `STAGING_AUTHENTICATED_QA_REPORT.md`. |
-| Phase 6 commercial | `codex/phase6-commercial` `82a2e10` | draft 154, base `staging` | Codex | Still draft. Read-only for this task. Proposed Pro 69 + extra seat 39 is not the approved public catalog. |
-| WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` | draft 155, base `codex/phase6-commercial` | Codex | Depends on 154. WhatsApp is not commercially available. |
-| Staging notification safety | `cursor/staging-notification-safety-3b88` | 163, base `staging` | Cursor | Leave the branch alone. |
-| Phase 6 validation | `cursor/phase6-commercial-validation` | draft 162, base `codex/phase6-commercial` | Cursor | Leave the branch alone. |
+| WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` | draft 155, base `codex/phase6-commercial` | Codex | Leave this PR alone. WhatsApp is not commercially available. |
 | Main public UI fixes | `cursor/main-public-ui-fixes-3b88` | 164, base `main` | Cursor | Keep open until the admin booking layout is checked in the browser. Do not merge without approval. |
 | Recovered PR materials | `cursor/recover-pr-materials-3b88` | base `main` | Cursor | Unique files from PRs 46, 48, and 64. Keep those three PRs open until this recovery is reviewed. |
-| Legal copy proposals | `cursor/legal-copy-proposals-3b88` | base `main` | Cursor | Proposal only. Do not publish. |
+| Legal copy proposals | `cursor/legal-copy-proposals-3b88` | 166, base `main` | Cursor | Proposal only. Do not publish and do not change this PR. |
+| Frizeo 2.0 task note | `cursor/frizeo-2-tasks-note-3b88` | 170, base `staging` | Cursor | Docs only. Merge after the required checks pass. |
 
 Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) stay open until the owner approves a close. PRs 46, 48, and 64 stay open until the recovered materials are reviewed.
+
+PR 162 (`cursor/phase6-commercial-validation`, commit `8ccea46`) is still open as a draft. Its only commit is already an ancestor of `staging`. Close it after that confirmation; do not change the branch.
 
 ## Recently finished on staging git
 
 - PR 169: Frizeo 2.0 integrations (`c944165`, 31 Dec 2026). Recovers PR 98, resolves PR 140, and combines PRs 141 and 142. Direct Post and live publishing stay off. TikTok migrations `20261130120000` and `20261130123000` are applied on Supabase staging only.
-- PR 168: Phase 6 commercial integration (`f3b5f08`, 30 Dec 2026).
+- PR 168: Phase 6 commercial integration (`f3b5f08`, 30 Dec 2026). Staging catalog is Free, Pro 69 lei/month, and 39 lei per extra barber.
+- PR 163: staging notification safety (`bcbf082`, 29 Dec 2026). Staging and preview delivery stay limited to approved recipients.
+- PR 154: Phase 6 Free and Pro billing (`5585b1e`, 30 Dec 2026). The public catalog on staging follows this integration, not the older Free / Pro / Pro+ prices.
 - PR 161: staging authenticated QA merge (`fd321f0`, 28 Dec 2026).
 - PR 160 / `cursor/staging-qa-readiness`: staging QA checklist and test-access notes (`b1ab797`, 27 Dec 2026). Docs only. Merged after the required checks passed.
 - PR 159 / `cursor/public-release-remediation-3b88`: public UI fixes independent of Phase 6 (`93ed9ad`, 27 Dec 2026). Vercel deploy completed and `https://staging.frizeo.ro` served the remediated public pages in the smoke test.
@@ -42,16 +44,19 @@ Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) stay 
 
 ## Next steps
 
-1. Keep PR 164 open until the admin booking layout is checked with a real owner session.
-2. Password reset and email delivery are still unverified.
-3. P0 copy, legal texts, and payment policy stay blocked on catalog approval and legal review. See `COMMERCIAL_COPY_AFTER_PHASE6.md` and the production proposal on `cursor/legal-copy-proposals-3b88`.
-4. Leave PRs 154, 155, and 162 on their own branches. Phase 6 catalog is on staging. Do not publish WhatsApp packs from the draft.
-5. Promote launch lots separately. Do not merge `staging` into `main` wholesale.
-6. Other open review PRs stay untouched until a separate approved task.
+1. Merge PR 170 after the required checks pass, then close PR 162 because commit `8ccea46` is already on staging.
+2. Update the public commercial copy on staging to the Free / Pro 69 / extra barber 39 catalog. Present only implemented benefits. Keep legacy subscriber benefits. WhatsApp stays commercially unavailable.
+3. Keep PR 164 open until the admin booking layout is checked with a real owner session.
+4. Password reset and email delivery are still unverified.
+5. Legal texts and payment policy stay blocked on legal review. See the production proposal on PR 166. Do not publish those texts.
+6. Leave PR 155 on its own branch. Do not publish WhatsApp packs.
+7. Promote launch lots separately. Do not merge `staging` into `main` wholesale.
+8. Other open review PRs stay untouched until a separate approved task.
 
 ## Out of scope until approved
 
 - Merge to `main` or of the authenticated QA PR
 - Production deploy, Production Supabase, Production env, Stripe Live
 - Applying remote migrations
-- Publishing unvalidated legal text or unapproved Phase 6 prices
+- Publishing unvalidated legal text
+- Changing PR 155 or PR 166
