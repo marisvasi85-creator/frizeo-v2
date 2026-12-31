@@ -1,5 +1,6 @@
 import { phase1Enabled } from "@/lib/billing/phase1";
-import ProEstimate from "@/app/admin/billing/consumables/ProEstimate";
+import { commercial } from "@/lib/billing/commercial";
+import { getPricingOffer } from "@/lib/billing/pricingOffer";
 import Link from "next/link";
 import JsonLd from "@/app/components/JsonLd";
 import FaqList from "@/app/(marketing)/components/FaqList";
@@ -26,8 +27,9 @@ import { listApprovedMarketingTestimonials } from "@/lib/marketing-testimonials/
 const LANDING_VIDEO_ID = "do-k1cNkCOg";
 
 const homeTitle = `${SITE_NAME} — Programări online pentru frizerii, barbershop-uri și saloane`;
-const homeDescription = phase1Enabled() ? "Programări online gratuite și nelimitate pentru frizerii. Compară Free și Pro." :
-  "Programări online 24/7 pentru frizeri și barbershop-uri, cu SMS Reminder inclus și sincronizare Google Calendar. Trial 30 zile, fără card.";
+const homeDescription = phase1Enabled()
+  ? `Programări online gratuite și nelimitate pentru frizerii. Free 0 lei, Pro ${commercial.base} lei/lună și ${commercial.extra} lei pentru fiecare frizer suplimentar.`
+  : "Programări online 24/7 pentru frizeri și barbershop-uri, cu SMS Reminder inclus și sincronizare Google Calendar. Trial 30 zile, fără card.";
 
 const homeMetadata = createPageMetadata({
   title: homeTitle,
@@ -130,7 +132,7 @@ export default async function Page() {
             <ul className="mkt-rise mkt-rise-delay-2 mx-auto mt-6 flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-[var(--mkt-ink-soft)]">
               {[
                 "Programări online 24/7",
-                preview ? "SMS cu credite separate" : "SMS Reminder inclus",
+                preview ? "Reminder-e pe email" : "SMS Reminder inclus",
                 "Fără card",
                 "Gata în câteva minute",
               ].map((benefit) => (
@@ -177,7 +179,7 @@ export default async function Page() {
             <ul className="mt-7 grid gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
               {[
                 "Creat de un frizer",
-                preview ? "SMS cu credite separate" : "SMS Reminder inclus",
+                preview ? "Reminder-e pe email" : "SMS Reminder inclus",
                 preview ? "Plan Free" : "Fără costuri suplimentare",
                 preview ? "Programări nelimitate" : `Trial gratuit ${LEGAL_PRICING.trialDays} zile`,
               ].map((item) => (
@@ -254,9 +256,9 @@ export default async function Page() {
               Programările se așază singure în calendar.
             </h2>
             <p className="mx-auto mt-3 max-w-2xl text-center text-[var(--mkt-muted)]">
-              Clienții aleg serviciul și ora, SMS Reminder pleacă automat, iar
-              Google Calendar rămâne sincronizat. Vezi programul actualizat
-              dintr-o privire.
+              {preview
+                ? "Clienții aleg serviciul și ora, confirmarea și reminder-ul pleacă pe email, iar Google Calendar rămâne sincronizat. Vezi programul actualizat dintr-o privire."
+                : "Clienții aleg serviciul și ora, SMS Reminder pleacă automat, iar Google Calendar rămâne sincronizat. Vezi programul actualizat dintr-o privire."}
             </p>
             <ProductScreens />
 
@@ -538,8 +540,10 @@ export default async function Page() {
                   dd: "Clienții aleg singuri serviciul, ziua și ora, la orice oră.",
                 },
                 {
-                  dt: preview ? "SMS cu credite separate" : "SMS Reminder inclus",
-                  dd: "Reminder-ele pleacă automat, fără să scrii tu fiecărui client.",
+                  dt: preview ? "Reminder-e pe email" : "SMS Reminder inclus",
+                  dd: preview
+                    ? "Confirmările și reminder-ele pleacă pe email, fără să scrii tu fiecărui client."
+                    : "Reminder-ele pleacă automat, fără să scrii tu fiecărui client.",
                 },
                 {
                   dt: "Link propriu",
@@ -550,8 +554,10 @@ export default async function Page() {
                   dd: "Programările rămân sincronizate, ca să eviți orele dublate.",
                 },
                 {
-                  dt: "Marketing AI (Coming Soon)",
-                  dd: "Conținut de promovare adaptat serviciilor și brandului tău.",
+                  dt: preview ? "Marketing AI" : "Marketing AI (Coming Soon)",
+                  dd: preview
+                    ? "Conținut de promovare pe credite, adaptat serviciilor și brandului tău."
+                    : "Conținut de promovare adaptat serviciilor și brandului tău.",
                 },
                 {
                   dt: "Statistici",
@@ -595,7 +601,7 @@ export default async function Page() {
             <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 "Creat de un frizer",
-                preview ? "SMS cu credite separate" : "SMS Reminder inclus",
+                preview ? "Reminder-e pe email" : "SMS Reminder inclus",
                 preview ? "Plan Free" : "Fără costuri suplimentare",
                 "Google Calendar",
                 "Programări online 24/7",
@@ -731,7 +737,90 @@ export default async function Page() {
         {/* 12. PREȚURI */}
         <section className="border-t border-[var(--mkt-line)] bg-[var(--mkt-fog)] px-6 py-20">
           <div className="mx-auto max-w-5xl text-center">
-            {preview ? <ProEstimate /> : <>
+            {preview ? <>
+            <h2 className="mkt-display text-3xl sm:text-4xl">
+              Free și Pro
+            </h2>
+            <p className="mx-auto mt-3 max-w-2xl text-[var(--mkt-muted)]">
+              Programări nelimitate. Free până la {commercial.freeSeats} frizeri.
+              Pro {commercial.base} lei/lună, apoi {commercial.extra} lei pentru
+              fiecare frizer suplimentar.
+            </p>
+
+            <ul className="mx-auto mt-8 grid max-w-4xl gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                "Programări nelimitate",
+                "Fără card",
+                "Plan Free",
+                "Reminder-e pe email",
+              ].map((item) => (
+                <li
+                  key={item}
+                  className="flex items-center gap-3 rounded-xl border border-[var(--mkt-line)] bg-white px-4 py-3 text-sm font-semibold text-[var(--mkt-ink-soft)]"
+                >
+                  <span className="text-[var(--mkt-accent)]" aria-hidden>
+                    ✓
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-12 grid gap-6 text-left sm:grid-cols-2">
+              {getPricingOffer().plans.map((plan) => (
+                  <div
+                    key={plan.slug}
+                    className={`rounded-2xl border p-6 ${
+                      plan.highlighted
+                        ? "border-[var(--mkt-ink)] bg-[var(--mkt-ink)] text-white"
+                        : "border-[var(--mkt-line)] bg-white"
+                    }`}
+                  >
+                    <p
+                      className={`text-sm font-medium ${
+                        plan.highlighted
+                          ? "text-white/60"
+                          : "text-[var(--mkt-muted)]"
+                      }`}
+                    >
+                      {plan.name}
+                    </p>
+                    <p className="mkt-display mt-2 text-3xl">
+                      {plan.price}
+                      {plan.priceNote && (
+                        <span
+                          className={`ml-1 text-sm font-normal ${
+                            plan.highlighted
+                              ? "text-white/50"
+                              : "text-[var(--mkt-muted)]"
+                          }`}
+                          style={{ fontFamily: "var(--font-mkt-body)" }}
+                        >
+                          {plan.priceNote}
+                        </span>
+                      )}
+                    </p>
+                    <p
+                      className={`mt-3 text-sm ${
+                        plan.highlighted
+                          ? "text-white/70"
+                          : "text-[var(--mkt-muted)]"
+                      }`}
+                    >
+                      {plan.barbers}
+                    </p>
+                  </div>
+                ))}
+            </div>
+
+            <p className="mt-8 text-sm font-medium text-[var(--mkt-ink-soft)]">
+              Conturile noi încep cu Free · Fără card
+            </p>
+            <p className="mt-2 text-xs text-[var(--mkt-muted)]">
+              Abonații existenți își păstrează beneficiile contractate. WhatsApp nu este disponibil comercial.
+            </p>
+
+            </> : <>
             <h2 className="mkt-display text-3xl sm:text-4xl">
               Începi fără riscuri, crești când ai nevoie
             </h2>
@@ -743,9 +832,9 @@ export default async function Page() {
 
             <ul className="mx-auto mt-8 grid max-w-4xl gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
               {[
-                preview ? "Programări nelimitate" : `Trial gratuit ${LEGAL_PRICING.trialDays} zile`,
+                `Trial gratuit ${LEGAL_PRICING.trialDays} zile`,
                 "Fără card",
-                preview ? "Plan Free" : "Fără costuri suplimentare",
+                "Fără costuri suplimentare",
                 "SMS Reminder inclus*",
               ].map((item) => (
                 <li
@@ -837,7 +926,9 @@ export default async function Page() {
             Începe astăzi și lasă Frizeo să se ocupe de programările tale.
           </h2>
           <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-white/65 sm:text-lg">
-            Programări online. SMS Reminder automat. Fără telefoane.
+            {preview
+              ? "Programări online. Confirmări pe email. Fără telefoane."
+              : "Programări online. SMS Reminder automat. Fără telefoane."}
             <br />
             Tu doar îți verifici calendarul.
           </p>

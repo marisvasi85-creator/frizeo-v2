@@ -4,6 +4,8 @@ import ContentShell, {
   ContentList,
   ContentSection,
 } from "@/app/(marketing)/components/ContentShell";
+import { commercial } from "@/lib/billing/commercial";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import { LEGAL_PRICING } from "@/lib/legal/company";
 import {
   breadcrumbJsonLd,
@@ -13,11 +15,13 @@ import {
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 
 const PATH = "/programari-online-frizerie";
+const phase1 = phase1Enabled();
 
 export const metadata = createPageMetadata({
   title: "Programări online pentru frizerie",
-  description:
-    "Cum funcționează programările online pentru frizerii și barbershop-uri din România: link personal, calendar, reminder-e și prețuri clare cu Frizeo.",
+  description: phase1
+    ? `Programări online nelimitate pentru frizerii. Free până la ${commercial.freeSeats} frizeri, Pro ${commercial.base} lei/lună și ${commercial.extra} lei pentru fiecare frizer suplimentar.`
+    : "Cum funcționează programările online pentru frizerii și barbershop-uri din România: link personal, calendar, reminder-e și prețuri clare cu Frizeo.",
   path: PATH,
   keywords: [
     "programări online frizerie",
@@ -54,8 +58,11 @@ export default function ProgramariOnlineFrizeriePage() {
           <p>
             În loc să notezi pe hârtie, în Instagram DM sau pe telefon, dai
             clientului un link. El rezervă când îi e comod; tu primești
-            programarea în Frizeo, cu confirmări și reminder-e pe email (și SMS
-            reminder pe planurile Pro / Pro+ / trial). Cu{" "}
+            programarea în Frizeo, cu confirmări pe email
+            {phase1
+              ? " și reminder-ele pleacă tot pe email"
+              : " (și SMS reminder pe planurile Pro / Pro+ / trial)"}
+            . Cu{" "}
             <Link
               href="/marketing-ai"
               className="font-medium text-[var(--mkt-ink)] underline-offset-2 hover:underline"
@@ -68,7 +75,12 @@ export default function ProgramariOnlineFrizeriePage() {
 
         <ContentSection title="Pentru cine e potrivit">
           <ContentList
-            items={[
+            items={phase1 ? [
+              "Frizer independent care vrea un link de booking în bio",
+              `Salon nou pe Free, până la ${commercial.freeSeats} frizeri`,
+              `Echipă pe Pro: ${commercial.base} lei/lună și ${commercial.extra} lei pentru fiecare frizer suplimentar`,
+              "Saloane care vor confirmări și reminder-e pe email",
+            ] : [
               "Frizer independent care vrea un link de booking în bio",
               "Salon / barbershop cu 2–3 frizeri (plan Pro+)",
               "Echipe care vor mai puține no-show-uri prin reminder automat",
@@ -82,16 +94,18 @@ export default function ProgramariOnlineFrizeriePage() {
               "Configurezi serviciile, duratele și programul",
               "Distribui link-ul (Instagram, WhatsApp, Google, afiș)",
               "Clientul rezervă; tu confirmi din calendar",
-              "Reminder-ele pleacă automat, după setările tale și plan",
+              phase1
+                ? "Confirmările și reminder-ele pleacă pe email"
+                : "Reminder-ele pleacă automat, după setările tale și plan",
             ]}
           />
         </ContentSection>
 
         <ContentSection title="Prețuri, pe scurt">
           <p>
-            {LEGAL_PRICING.trialNote} Free rămâne disponibil după trial (80
-            programări / lună). Pro de la 79 lei/lună, Pro+ de la 199 lei/lună.
-            Fără comision pe programări.
+            {phase1
+              ? `Conturile noi încep cu Free, fără trial automat. Free include programări nelimitate și până la ${commercial.freeSeats} frizeri. Pro costă ${commercial.base} lei/lună, iar fiecare frizer suplimentar costă ${commercial.extra} lei. Emailul este inclus. Pe oferta nouă, SMS-ul nu este încă disponibil. Abonații existenți își păstrează beneficiile contractate. WhatsApp nu este disponibil comercial. Fără comision pe programări.`
+              : `${LEGAL_PRICING.trialNote} Free rămâne disponibil după trial (80 programări / lună). Pro de la 79 lei/lună, Pro+ de la 199 lei/lună. Fără comision pe programări.`}
           </p>
           <p>
             Detalii complete pe pagina de{" "}

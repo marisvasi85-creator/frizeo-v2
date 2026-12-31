@@ -3,6 +3,8 @@ import {
   LEGAL_PRICING,
   companyWhatsAppUrl,
 } from "@/lib/legal/company";
+import { getPricingOffer } from "@/lib/billing/pricingOffer";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import type { FaqItem } from "@/lib/site/faqContent";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site/metadata";
 import { pageUrl } from "@/lib/site/pageMetadata";
@@ -48,10 +50,12 @@ export function webSiteJsonLd() {
   };
 }
 
+function catalogPlans() {
+  return phase1Enabled() ? getPricingOffer().plans : LEGAL_PRICING.plans;
+}
+
 export function softwareApplicationJsonLd() {
-  const paidPlans = LEGAL_PRICING.plans.filter(
-    (plan) => plan.slug === "pro" || plan.slug === "pro-plus"
-  );
+  const paidPlans = catalogPlans().filter((plan) => plan.slug === "pro" || plan.slug === "pro-plus");
 
   return {
     "@context": "https://schema.org",
@@ -71,7 +75,7 @@ export function softwareApplicationJsonLd() {
   };
 }
 
-/** Offer-uri complete pentru pagina de prețuri (inclusiv Free / Custom). */
+/** Offer-uri complete pentru pagina de prețuri. */
 export function pricingSoftwareApplicationJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -81,7 +85,7 @@ export function pricingSoftwareApplicationJsonLd() {
     operatingSystem: "Web",
     url: pageUrl("/pricing"),
     description: SITE_DESCRIPTION,
-    offers: LEGAL_PRICING.plans.map((plan) => {
+    offers: catalogPlans().map((plan) => {
       const price = planOfferPrice(plan.price);
       return {
         "@type": "Offer",

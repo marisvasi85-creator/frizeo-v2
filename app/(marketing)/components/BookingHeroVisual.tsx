@@ -87,7 +87,7 @@ export default function BookingHeroVisual() {
               </p>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
-              <p className="text-xs text-white/45">SMS reminder</p>
+              <p className="text-xs text-white/45">Reminder</p>
               <p className="mt-1 text-sm">
                 Reminder: ai programare astăzi la 11:30. Te așteptăm!
               </p>
