@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { DEMO_BARBER_TENANT_ID } from "../lib/integrations/tiktok/draftTest.ts";
 import {
   tikTokDraftReviewAvailable,
   tikTokDraftReviewMessage,
@@ -16,24 +15,26 @@ const demoUser = "5edac115-6694-4917-ab04-0c02cd7e2f77";
 const ready = {
   production: false,
   staging: true,
-  tenantId: DEMO_BARBER_TENANT_ID,
+  tenantId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   role: "owner",
   userId: demoUser,
   connectedBy: demoUser,
   status: "connected",
   scopes: ["user.info.basic", "video.upload"],
   gateEnabled: true,
+  capabilityEnabled: true,
 };
 
-test("the review button is limited to the staging demo account with upload consent", () => {
+test("the review button is open to a staging owner or manager with upload consent", () => {
   assert.equal(tikTokDraftReviewAvailable(ready), true);
   assert.equal(tikTokDraftReviewAvailable({ ...ready, production: true }), false);
   assert.equal(tikTokDraftReviewAvailable({ ...ready, staging: false }), false);
   assert.equal(tikTokDraftReviewAvailable({ ...ready, gateEnabled: false }), false);
+  assert.equal(tikTokDraftReviewAvailable({ ...ready, capabilityEnabled: false }), false);
   assert.equal(tikTokDraftReviewAvailable({
     ...ready,
     tenantId: "11111111-1111-1111-1111-111111111111",
-  }), false);
+  }), true);
   assert.equal(tikTokDraftReviewAvailable({ ...ready, role: "barber" }), false);
   assert.equal(tikTokDraftReviewAvailable({ ...ready, userId: "22222222-2222-2222-2222-222222222222" }), false);
   assert.equal(tikTokDraftReviewAvailable({ ...ready, scopes: ["user.info.basic"] }), false);

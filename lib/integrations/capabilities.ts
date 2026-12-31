@@ -34,11 +34,14 @@ export type CapabilityMap = Record<FrizeoV2Capability, boolean>;
 const CAPABILITY_SET = new Set<string>(FRIZEO_V2_CAPABILITIES);
 
 export const STAGING_META_OWNER_ACCESS_ENV = "STAGING_META_OWNER_ACCESS";
+export const STAGING_TIKTOK_OWNER_ACCESS_ENV = "STAGING_TIKTOK_OWNER_ACCESS";
 
 const STAGING_DEFAULT_META_CAPABILITIES = [
   "marketing.publish.meta",
   "marketing.publish.meta.live",
 ] as const satisfies readonly FrizeoV2Capability[];
+
+const STAGING_DEFAULT_TIKTOK_CAPABILITY = "marketing.publish.tiktok" as const;
 
 export function stagingMetaOwnerAccessEnabled(
   env: Record<string, string | undefined>,
@@ -46,6 +49,19 @@ export function stagingMetaOwnerAccessEnabled(
 ): boolean {
   if (runtime.production || !runtime.staging) return false;
   const value = env[STAGING_META_OWNER_ACCESS_ENV]?.trim().toLowerCase() ?? "";
+  return value !== "false" && value !== "0" && value !== "off";
+}
+
+/**
+ * Staging-only TikTok owner access. Unset means on. false, 0, or off is the
+ * global kill switch. Production never turns this on.
+ */
+export function stagingTikTokOwnerAccessEnabled(
+  env: Record<string, string | undefined>,
+  runtime: { production: boolean; staging: boolean },
+): boolean {
+  if (runtime.production || !runtime.staging) return false;
+  const value = env[STAGING_TIKTOK_OWNER_ACCESS_ENV]?.trim().toLowerCase() ?? "";
   return value !== "false" && value !== "0" && value !== "off";
 }
 
@@ -64,7 +80,15 @@ export function defaultCapabilityMap(): CapabilityMap {
 
 export function resolveCapabilities(
   overrides: readonly { capability: string; enabled: boolean }[],
-  options?: { stagingMetaOwnerAccess?: boolean },
+  options?: {
+    stagingMetaOwnerAccess?: boolean;
+    /**
+     * true: missing TikTok row is on, then explicit rows apply.
+     * false: kill switch, after rows, forces TikTok off even if a row is true.
+     * omitted: TikTok follows the row only, which keeps older callers unchanged.
+     */
+    stagingTikTokOwnerAccess?: boolean;
+  },
 ): CapabilityMap {
   const resolved = defaultCapabilityMap();
   if (options?.stagingMetaOwnerAccess === true) {
@@ -72,9 +96,15 @@ export function resolveCapabilities(
       resolved[capability] = true;
     }
   }
+  if (options?.stagingTikTokOwnerAccess === true) {
+    resolved[STAGING_DEFAULT_TIKTOK_CAPABILITY] = true;
+  }
   for (const row of overrides) {
     if (!isFrizeoV2Capability(row.capability)) continue;
     resolved[row.capability] = row.enabled === true;
+  }
+  if (options?.stagingTikTokOwnerAccess === false) {
+    resolved[STAGING_DEFAULT_TIKTOK_CAPABILITY] = false;
   }
   return resolved;
 }

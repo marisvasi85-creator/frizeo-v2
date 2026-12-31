@@ -46,12 +46,21 @@ test("tiktok connect stays closed in production and without server config", () =
     role: "owner",
     configured: true,
     production: false,
+    capabilityEnabled: true,
   }).ok, true);
+  assert.equal(decideTikTokConnect({
+    authenticated: true,
+    role: "owner",
+    configured: true,
+    production: false,
+    capabilityEnabled: false,
+  }).reason, "capability");
   assert.equal(decideTikTokConnect({
     authenticated: true,
     role: "staff",
     configured: true,
     production: false,
+    capabilityEnabled: true,
   }).reason, "forbidden");
 });
 

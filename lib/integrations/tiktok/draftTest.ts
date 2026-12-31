@@ -1,11 +1,13 @@
 import { canAdministerIntegrations } from "@/lib/integrations/permissions";
 import type { TikTokHttp } from "@/lib/integrations/tiktok/api";
-import { DEMO_BARBER_TENANT_ID } from "@/lib/integrations/tiktok/demoTenant";
 import { initTikTokPhotoInbox, type TikTokPostError } from "@/lib/integrations/tiktok/posting";
 
 export const TIKTOK_DRAFT_TEST_ENV = "TIKTOK_DRAFT_TEST";
-export { DEMO_BARBER_TENANT_ID };
 
+/**
+ * Kept so older env files are visible. The Staging kill switch is
+ * STAGING_TIKTOK_OWNER_ACCESS. This flag no longer opens or closes drafts.
+ */
 export function tikTokDraftTestEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
@@ -17,7 +19,13 @@ export type DraftAccess =
   | {
       ok: false;
       status: 401 | 403 | 404;
-      error: "not_configured" | "unauthenticated" | "forbidden" | "gate_off" | "unconfigured";
+      error:
+        | "not_configured"
+        | "unauthenticated"
+        | "forbidden"
+        | "gate_off"
+        | "capability_off"
+        | "unconfigured";
     };
 
 export function decideTikTokDraftAccess(input: {
@@ -30,21 +38,23 @@ export function decideTikTokDraftAccess(input: {
   connectedBy: string | null;
   configured: boolean;
   gateEnabled: boolean;
+  capabilityEnabled: boolean;
 }): DraftAccess {
   if (input.production || !input.stagingHost) {
     return { ok: false, status: 404, error: "not_configured" };
   }
+  if (!input.gateEnabled) return { ok: false, status: 403, error: "gate_off" };
   if (!input.authenticated || !input.userId || !input.tenantId) {
     return { ok: false, status: 401, error: "unauthenticated" };
   }
-  if (input.tenantId !== DEMO_BARBER_TENANT_ID || !canAdministerIntegrations(input.role)) {
+  if (!canAdministerIntegrations(input.role)) {
     return { ok: false, status: 403, error: "forbidden" };
   }
+  if (!input.capabilityEnabled) return { ok: false, status: 403, error: "capability_off" };
   if (!input.connectedBy || input.userId !== input.connectedBy) {
     return { ok: false, status: 403, error: "forbidden" };
   }
   if (!input.configured) return { ok: false, status: 403, error: "unconfigured" };
-  if (!input.gateEnabled) return { ok: false, status: 403, error: "gate_off" };
   return { ok: true };
 }
 

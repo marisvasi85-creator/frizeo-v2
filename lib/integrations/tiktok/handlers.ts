@@ -27,6 +27,7 @@ import {
   prepareTikTokDraft,
   upsertTikTokConnection,
 } from "@/lib/integrations/tiktok/store";
+import { readTikTokTenantCapability } from "@/lib/integrations/tiktok/tenantAccess";
 
 function tikTokRedirect(notice: TikTokNotice): NextResponse {
   const key = notice === "connected" ? "tiktok" : "tiktok_error";
@@ -55,11 +56,15 @@ export async function startTikTokConnect(request: Request) {
     identifier: context.session?.user.id ?? "anonymous",
   });
   if (limited) return limited;
+  const capabilityEnabled = context.session?.tenantId
+    ? await readTikTokTenantCapability(context.session.tenantId)
+    : false;
   const gate = decideTikTokConnect({
     authenticated: Boolean(context.session?.user && context.session.tenantId),
     role: context.session?.role ?? null,
     configured: context.configured,
     production: context.production,
+    capabilityEnabled,
   });
   if (!context.session?.user || !context.session.tenantId || !context.config || !gate.ok) {
     if (!context.session?.user) {
@@ -69,6 +74,7 @@ export async function startTikTokConnect(request: Request) {
       gate.ok ? "unconfigured"
       : gate.reason === "forbidden" ? "forbidden"
       : gate.reason === "production" ? "production"
+      : gate.reason === "capability" ? "capability"
       : "unconfigured";
     return tikTokRedirect(notice);
   }
@@ -112,6 +118,9 @@ export async function finishTikTokCallback(request: Request) {
       return NextResponse.redirect("https://staging.frizeo.ro/login", 303);
     }
     return tikTokRedirect(context.production ? "production" : "unconfigured");
+  }
+  if (!(await readTikTokTenantCapability(context.session.tenantId))) {
+    return tikTokRedirect("capability");
   }
   const limited = await enforceRateLimit(request, {
     bucket: "tiktok-callback",
@@ -209,6 +218,9 @@ export async function prepareTikTokInboxDraft(request: Request) {
   }
   if (!canAdministerIntegrations(session.role)) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+  if (!(await readTikTokTenantCapability(session.tenantId))) {
+    return NextResponse.json({ error: "capability_off", externalCall: false }, { status: 403 });
   }
   const limited = await enforceRateLimit(request, {
     bucket: "tiktok-draft",

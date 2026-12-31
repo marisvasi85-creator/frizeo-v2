@@ -4,7 +4,6 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  DEMO_BARBER_TENANT_ID,
   decideTikTokDraftAccess,
   performTikTokDraftTest,
   tikTokDraftTestEnabled,
@@ -21,7 +20,7 @@ import { normalizeTikTokPhoto, tikTokPhotoFrame } from "../lib/integrations/tikt
 import sharp from "sharp";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const demo = DEMO_BARBER_TENANT_ID;
+const demo = "5d9862a1-fd85-46f2-9c7e-635e813e067c";
 const other = "11111111-1111-1111-1111-111111111111";
 const owner = "5edac115-6694-4917-ab04-0c02cd7e2f77";
 const imagePath = `${demo}/3b8f7107-59e1-4e60-8192-8c18b0e63fb9.jpg`;
@@ -43,20 +42,21 @@ function allowed(overrides = {}) {
     connectedBy: owner,
     configured: true,
     gateEnabled: true,
+    capabilityEnabled: true,
     ...overrides,
   };
 }
 
-test("the draft gate stays off and ignores the publish capability", () => {
+test("the draft gate follows the staging kill switch and the tenant capability", () => {
   assert.equal(tikTokDraftTestEnabled({}), false);
-  assert.equal(tikTokDraftTestEnabled({ TIKTOK_DRAFT_TEST: "false" }), false);
   assert.equal(decideTikTokDraftAccess(allowed({ gateEnabled: false })).error, "gate_off");
+  assert.equal(decideTikTokDraftAccess(allowed({ capabilityEnabled: false })).error, "capability_off");
   assert.equal(decideTikTokDraftAccess(allowed({ production: true })).status, 404);
-  assert.equal(decideTikTokDraftAccess(allowed({ tenantId: other })).error, "forbidden");
+  assert.equal(decideTikTokDraftAccess(allowed({ tenantId: other })).ok, true);
   assert.equal(decideTikTokDraftAccess(allowed({ userId: other })).error, "forbidden");
   assert.equal(decideTikTokDraftAccess(allowed({ role: "staff" })).error, "forbidden");
   const source = readFileSync(join(root, "lib/integrations/tiktok/draftTest.ts"), "utf8");
-  assert.equal(source.includes("marketing.publish.tiktok"), false);
+  assert.equal(source.includes("5d9862a1-fd85-46f2-9c7e-635e813e067c"), false);
 });
 
 test("a closed gate does not claim a job or call TikTok", async () => {

@@ -4,19 +4,20 @@ import { getAdminSession } from "@/lib/auth/getAdminSession";
 import { canAdministerIntegrations } from "@/lib/integrations/permissions";
 import { assertTikTokConfig } from "@/lib/integrations/tiktok/config";
 import { createTikTokHttp } from "@/lib/integrations/tiktok/api";
-import { DEMO_BARBER_TENANT_ID } from "@/lib/integrations/tiktok/draftTest";
 import {
   decideTikTokStatusAccess,
   performKnownTikTokStatusCheck,
   requestedKnownPublishId,
-  TIKTOK_KNOWN_STATUS_JOB_ID,
-  TIKTOK_KNOWN_STATUS_PUBLISH_ID,
   type KnownStatusResult,
 } from "@/lib/integrations/tiktok/statusCheck";
 import {
+  currentStagingTikTokOwnerAccess,
+  readTikTokTenantCapability,
+} from "@/lib/integrations/tiktok/tenantAccess";
+import {
   openTikTokDraftAccessToken,
-  readKnownTikTokStatusJob,
   readTikTokDraftConnection,
+  readTikTokStatusJob,
   reconcileTikTokDraftStatus,
 } from "@/lib/integrations/tiktok/store";
 
@@ -34,41 +35,53 @@ export async function readKnownTikTokDraftStatus(request: Request) {
     return NextResponse.json({ error: "not_configured", externalCall: false }, { status: 404 });
   }
   const session = await getAdminSession();
-  const secret = session?.tenantId === DEMO_BARBER_TENANT_ID && canAdministerIntegrations(session.role)
-    ? await readTikTokDraftConnection(session.tenantId)
+  const tenantId = session?.tenantId ?? null;
+  const secret = tenantId && canAdministerIntegrations(session?.role)
+    ? await readTikTokDraftConnection(tenantId)
     : null;
+  const capabilityEnabled = tenantId ? await readTikTokTenantCapability(tenantId) : false;
   const access = decideTikTokStatusAccess({
     production: false,
     stagingHost: true,
-    authenticated: Boolean(session?.user && session.tenantId),
+    authenticated: Boolean(session?.user && tenantId),
     role: session?.role ?? null,
-    tenantId: session?.tenantId ?? null,
+    tenantId,
     userId: session?.user.id ?? null,
     connectedBy: secret && secret.ok ? secret.connectedBy : null,
     configured: assertTikTokConfig(process.env, { production: false }).ok,
+    gateEnabled: currentStagingTikTokOwnerAccess(),
+    capabilityEnabled,
   });
-  if (!access.ok) {
-    return NextResponse.json({ error: access.error, externalCall: false }, { status: access.status });
+  if (!access.ok || !tenantId) {
+    return NextResponse.json(
+      { error: access.ok ? "unauthenticated" : access.error, externalCall: false },
+      { status: access.ok ? 401 : access.status },
+    );
   }
   const body = await request.json().catch(() => null);
   const publishId = requestedKnownPublishId(body);
+  const job = publishId ? await readTikTokStatusJob(tenantId, publishId) : null;
   const result = await performKnownTikTokStatusCheck({
     access,
+    tenantId,
     publishId,
     http: createTikTokHttp(),
-    readJob: () => readKnownTikTokStatusJob(DEMO_BARBER_TENANT_ID),
+    readJob: async () => job,
     readScopes: () => secret?.ok ? secret.scopes : null,
     loadToken: async () => {
       if (!secret?.ok) return null;
       return openTikTokDraftAccessToken(secret.ciphertext, secret.nonce);
     },
-    recordStatus: (record) => reconcileTikTokDraftStatus({
-      tenantId: DEMO_BARBER_TENANT_ID,
-      jobId: TIKTOK_KNOWN_STATUS_JOB_ID,
-      publishId: TIKTOK_KNOWN_STATUS_PUBLISH_ID,
-      status: record.status,
-      safeError: record.safeError,
-    }),
+    recordStatus: (record) => {
+      if (!job || !publishId) return Promise.resolve(false);
+      return reconcileTikTokDraftStatus({
+        tenantId,
+        jobId: job.id,
+        publishId,
+        status: record.status,
+        safeError: record.safeError,
+      });
+    },
   });
   const payload: KnownStatusResult = {
     externalCall: result.externalCall,
