@@ -26,22 +26,25 @@ export type TikTokNotice =
   | "network"
   | "upload_granted"
   | "upload_not_granted"
-  | "direct_post_inactive";
+  | "direct_post_inactive"
+  | "capability";
 
 export type TikTokConsent = "identity" | "upload";
 
 export type TikTokConnectDecision =
   | { ok: true }
-  | { ok: false; reason: "unauthenticated" | "production" | "unconfigured" | "forbidden" };
+  | { ok: false; reason: "unauthenticated" | "production" | "unconfigured" | "forbidden" | "capability" };
 
 export function decideTikTokConnect(input: {
   authenticated: boolean;
   role: string | null;
   configured: boolean;
   production: boolean;
+  capabilityEnabled: boolean;
 }): TikTokConnectDecision {
   if (!input.authenticated) return { ok: false, reason: "unauthenticated" };
   if (input.production) return { ok: false, reason: "production" };
+  if (!input.capabilityEnabled) return { ok: false, reason: "capability" };
   if (!input.configured) return { ok: false, reason: "unconfigured" };
   if (!canAdministerIntegrations(input.role)) return { ok: false, reason: "forbidden" };
   return { ok: true };

@@ -5,12 +5,11 @@ import {
 } from "@/lib/integrations/crypto";
 import { MARKETING_PUBLISH_BUCKET } from "@/lib/integrations/meta/publish/flags";
 import { marketingImagePath } from "@/lib/integrations/meta/publish/image";
+import { assertTikTokConfig } from "@/lib/integrations/tiktok/config";
+import { createTikTokHttp, refreshTikTokToken } from "@/lib/integrations/tiktok/api";
 import { encodeTikTokToken, readTikTokToken } from "@/lib/integrations/tiktok/flow";
-import { DEMO_BARBER_TENANT_ID } from "@/lib/integrations/tiktok/draftTest";
-import {
-  TIKTOK_KNOWN_STATUS_JOB_ID,
-  type KnownTikTokStatusJob,
-} from "@/lib/integrations/tiktok/statusCheck";
+import { ensureTikTokAccess, type RefreshClaim } from "@/lib/integrations/tiktok/refresh";
+import { type KnownTikTokStatusJob } from "@/lib/integrations/tiktok/statusCheck";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -163,8 +162,10 @@ export function openTikTokDraftAccessToken(ciphertext: string, nonce: string): s
   return plaintext ? readTikTokToken(plaintext)?.accessToken ?? null : null;
 }
 
-export async function readKnownTikTokStatusJob(tenantId: string): Promise<KnownTikTokStatusJob | null> {
-  if (tenantId !== DEMO_BARBER_TENANT_ID) return null;
+export async function readTikTokStatusJob(
+  tenantId: string,
+  publishId: string,
+): Promise<KnownTikTokStatusJob | null> {
   const { data: connections, error: connectionError } = await supabaseAdmin
     .from("marketing_connections")
     .select("id")
@@ -181,8 +182,9 @@ export async function readKnownTikTokStatusJob(tenantId: string): Promise<KnownT
   const { data, error } = await supabaseAdmin
     .from("integration_publish_jobs")
     .select("id, tenant_id, provider, idempotency_key, provider_post_id, marketing_destinations!inner(tenant_id, provider, connection_id)")
-    .eq("id", TIKTOK_KNOWN_STATUS_JOB_ID)
     .eq("tenant_id", tenantId)
+    .eq("provider", "tiktok")
+    .eq("provider_post_id", publishId)
     .maybeSingle();
   if (error || !data) {
     if (error) console.error("tiktok_known_status_job_read_failed");
@@ -213,7 +215,7 @@ export async function reconcileTikTokDraftStatus(input: {
   status: "failed" | "pending" | "published";
   safeError: string | null;
 }): Promise<boolean> {
-  if (input.tenantId !== DEMO_BARBER_TENANT_ID) return false;
+  if (input.status === "published") return false;
   const { data, error } = await supabaseAdmin.rpc("tiktok_draft_reconcile", {
     p_tenant_id: input.tenantId,
     p_job_id: input.jobId,
@@ -271,8 +273,8 @@ export async function settleTikTokDraft(input: {
   return true;
 }
 
-export async function uploadTikTokDraftJpeg(bytes: Buffer): Promise<string | null> {
-  const path = marketingImagePath(DEMO_BARBER_TENANT_ID, randomUUID());
+export async function uploadTikTokDraftJpeg(bytes: Buffer, tenantId: string): Promise<string | null> {
+  const path = marketingImagePath(tenantId, randomUUID());
   if (!path || bytes.length === 0) return null;
   const { error } = await supabaseAdmin.storage.from(MARKETING_PUBLISH_BUCKET).upload(path, bytes, {
     contentType: "image/jpeg",
@@ -317,6 +319,89 @@ export async function readTikTokMediaGrant(tokenHash: string): Promise<
     return null;
   }
   return { tenantId: row.tenant_id, objectPath: row.object_path, expiresAt: row.expires_at };
+}
+
+function refreshClaim(row: Record<string, unknown> | null): RefreshClaim {
+  const outcome = row?.outcome;
+  const ciphertext = typeof row?.ciphertext === "string" ? row.ciphertext : null;
+  const nonce = typeof row?.nonce === "string" ? row.nonce : null;
+  const base = {
+    found: outcome === "fresh" || outcome === "leased" || outcome === "busy" || outcome === "ambiguous",
+    status: "connected" as const,
+    tokenExpiresAt: null,
+    leaseId: null,
+    leaseUntil: null,
+    ambiguous: outcome === "ambiguous",
+    ciphertext,
+    nonce,
+  };
+  if ((outcome === "fresh" || outcome === "leased") && ciphertext && nonce) {
+    return { outcome, ciphertext, nonce, row: base };
+  }
+  if (outcome === "busy" || outcome === "ambiguous" || outcome === "needs_reconnect") {
+    return { outcome, row: base };
+  }
+  return { outcome: "missing", row: { ...base, found: false, status: "not_connected" } };
+}
+
+export async function loadFreshTikTokAccessToken(tenantId: string): Promise<string | null> {
+  const config = assertTikTokConfig(process.env, { production: false });
+  if (!config.ok) return null;
+  const leaseId = randomUUID();
+  const result = await ensureTikTokAccess({
+    leaseId,
+    now: Date.now(),
+    claim: async () => {
+      const { data, error } = await supabaseAdmin.rpc("tiktok_claim_refresh_lease", {
+        p_tenant_id: tenantId,
+        p_lease_id: leaseId,
+        p_ttl_seconds: 20,
+      });
+      if (error) {
+        console.error("tiktok_refresh_claim_failed");
+        return refreshClaim(null);
+      }
+      return refreshClaim(asRecord(data));
+    },
+    decrypt: decryptTikTokSecret,
+    readToken: readTikTokToken,
+    refresh: (refreshToken) => refreshTikTokToken({
+      http: createTikTokHttp(),
+      config: config.config,
+      refreshToken,
+    }),
+    encrypt: encryptTikTokSecret,
+    encode: encodeTikTokToken,
+    commit: async (patch) => {
+      const { data, error } = await supabaseAdmin.rpc("tiktok_commit_refresh", {
+        p_tenant_id: tenantId,
+        p_lease_id: leaseId,
+        p_expected_ciphertext: patch.expectedCiphertext,
+        p_ciphertext: patch.ciphertext,
+        p_nonce: patch.nonce,
+        p_token_expires_at: patch.tokenExpiresAt,
+      });
+      if (error) {
+        console.error("tiktok_refresh_commit_failed");
+        return "conflict";
+      }
+      const outcome = asRecord(data)?.outcome;
+      return outcome === "saved" || outcome === "conflict" ? outcome : "stale";
+    },
+    abort: async (reason) => {
+      const { data, error } = await supabaseAdmin.rpc("tiktok_abort_refresh", {
+        p_tenant_id: tenantId,
+        p_lease_id: leaseId,
+        p_reason: reason,
+      });
+      if (error) {
+        console.error("tiktok_refresh_abort_failed");
+        return "stale";
+      }
+      return asRecord(data)?.outcome === "cleared" ? "cleared" : "stale";
+    },
+  });
+  return result.ok ? result.accessToken : null;
 }
 
 export async function deleteTikTokConnection(tenantId: string): Promise<boolean> {

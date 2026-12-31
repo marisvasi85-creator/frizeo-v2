@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import PasswordRequirements from "@/app/components/auth/PasswordRequirements";
+import FrizeoMark from "@/app/components/FrizeoMark";
 import {
   isValidEmail,
   isValidPassword,
@@ -220,7 +221,9 @@ export default function SignupPage() {
       <SignupAnalytics />
       <div className="w-full max-w-sm bg-frz-card border border-frz-line rounded-2xl p-6 shadow-frz space-y-6">
         <div className="text-center">
-          <h1 className="text-frz-ink text-2xl font-semibold">Frizeo</h1>
+          <h1 className="text-frz-ink text-2xl font-semibold">
+            <FrizeoMark className="justify-center" />
+          </h1>
           <p className="text-frz-ink/60 text-sm mt-1">Creează cont</p>
           <p className="text-frz-ink/50 text-xs mt-2">Pasul {step} din 2</p>
           <div className="mt-3 flex gap-1.5" aria-hidden="true">

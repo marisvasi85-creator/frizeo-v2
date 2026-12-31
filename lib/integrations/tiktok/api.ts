@@ -95,6 +95,70 @@ export async function exchangeTikTokCode(input: {
   return parsed;
 }
 
+export async function refreshTikTokToken(input: {
+  http: TikTokHttp;
+  config: TikTokConfig;
+  refreshToken: string;
+  consent?: TikTokConsent;
+}): Promise<
+  | {
+      ok: true;
+      accessToken: string;
+      refreshToken: string;
+      expiresIn: number;
+      refreshExpiresIn: number | null;
+    }
+  | { ok: false; reason: "invalid_grant" | "rejected" | "ambiguous" }
+> {
+  let response: { status: number; body: unknown };
+  try {
+    const body = new URLSearchParams({
+      client_key: input.config.clientKey,
+      client_secret: input.config.clientSecret,
+      grant_type: "refresh_token",
+      refresh_token: input.refreshToken,
+    });
+    response = await input.http({
+      url: TIKTOK_TOKEN_URL,
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+    });
+  } catch {
+    logTikTokFailure("tiktok_token_refresh", null, null, input.refreshToken);
+    return { ok: false, reason: "ambiguous" };
+  }
+  if (response.status === 408 || response.status === 429 || response.status >= 500) {
+    logTikTokFailure("tiktok_token_refresh", response.status, response.body, input.refreshToken);
+    return { ok: false, reason: "ambiguous" };
+  }
+  const record = response.body && typeof response.body === "object"
+    ? response.body as { error?: unknown; error_description?: unknown }
+    : null;
+  const errorCode = typeof record?.error === "string" ? record.error : null;
+  if (errorCode === "invalid_grant" || (response.status >= 400 && response.status < 500)) {
+    logTikTokFailure("tiktok_token_refresh", response.status, response.body, input.refreshToken);
+    return { ok: false, reason: "invalid_grant" };
+  }
+  const parsed = parseTikTokToken(response.body, input.consent ?? "upload");
+  if (!parsed.ok) {
+    logTikTokFailure("tiktok_token_refresh", response.status, response.body, input.refreshToken);
+    return {
+      ok: false,
+      reason: parsed.reason === "publish_scope" || parsed.reason === "unexpected_scope"
+        ? "rejected"
+        : "ambiguous",
+    };
+  }
+  return {
+    ok: true,
+    accessToken: parsed.accessToken,
+    refreshToken: parsed.refreshToken,
+    expiresIn: parsed.expiresIn,
+    refreshExpiresIn: parsed.refreshExpiresIn,
+  };
+}
+
 export async function fetchTikTokUser(input: {
   http: TikTokHttp;
   accessToken: string;
