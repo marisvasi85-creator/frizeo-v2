@@ -46,7 +46,7 @@ export async function processTestBooking(tenant:string,id:string,kind:Kind){
  const list=await graph(c.waba+"/message_templates?fields=name,status,language,category,components&name="+template(kind),token);
  if(!list.data?.some((x:Parameters<typeof matchesUtility>[1])=>matchesUtility(kind,x)))return false;
  const health=await graph(c.phone_id+"?fields=health_status",token);
- if(!canSendUtility(health.health_status))return false;
+ if(!canSendUtility(health.health_status, mode==="qa"))return false;
  const event=kind==="cancelled"?"cancellation":kind==="rescheduled"?"reschedule":kind;
  const notice:Notice={tenant,barber:b.barber_id,booking:id,event,revision:slot,recipientRef:hash,language:"ro"};
  const load=async():Promise<Policy>=>{

@@ -55,3 +55,17 @@ test("no subscription on foreign assets or incomplete Graph results",async()=>{
 test("a successful POST alone never binds the test sender",async()=>{
  assert.equal(await ensureTestSubscription(qa,id,async(p,t,body)=>body?{success:true}:{data:[]}),false);
 });
+
+test("only Demo QA tolerates calling warnings when messaging is available everywhere",()=>{
+ const available={can_send_message:"AVAILABLE"};
+ const phone={...available,entity_type:"PHONE_NUMBER",errors:[{error_code:138024}]};
+ const app={...available,entity_type:"APP",errors:[{error_code:138025}]};
+ const health={...available,entities:[phone,app,{...available,entity_type:"WABA"}]};
+ assert.equal(canSendUtility(health,true),true);
+ assert.equal(canSendUtility(health,false),false);
+ assert.equal(canSendUtility({...health,can_send_message:"BLOCKED"},true),false);
+ for(const bad of [{...phone,can_send_message:"BLOCKED"},{...app,can_send_message:undefined},
+  {...phone,entity_type:"APP"},{...app,entity_type:"WABA"},null,{...app,errors:[null]},
+  ...[141006,131031,999].map(error_code=>({...phone,errors:[...phone.errors,{error_code}]}))])
+  assert.equal(canSendUtility({...health,entities:[...health.entities,bad]},true),false);
+});

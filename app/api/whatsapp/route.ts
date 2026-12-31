@@ -52,7 +52,7 @@ export async function POST(req:Request){
   if(action==="sync"&&!current){
    const qa=systemPilot(origin,tenant,process.env);
    if(!qa)return deny();
-   return await readTemplates(qa.waba,qa.phone_id,qa.token);
+   return await readTemplates(qa.waba,qa.phone_id,qa.token,true);
   }
   if(action==="bind-system-test"){
    const qa=systemPilot(origin,tenant,process.env);
@@ -139,16 +139,16 @@ export async function POST(req:Request){
   }
   if(action!=="sync")return deny();
   const token=connectionToken(tenant,current);
-  return await readTemplates(current.waba,current.phone_id,token);
+  return await readTemplates(current.waba,current.phone_id,token,billingMode(tenant,current,process.env)==="qa");
  }catch{return deny(502)}
 }
 
-async function readTemplates(waba:string,phone:string,token:string){
+async function readTemplates(waba:string,phone:string,token:string,qa:boolean){
   const check=await graph(phone+"?fields=health_status",token).catch(()=>null);
   const health=check?.health_status;
   const billingBlocked=health?.entities?.some((e:{errors?:{error_code:number}[]})=>
     e.errors?.some(x=>x.error_code===141006));
-  const diagnostic=canSendUtility(health)?"Meta permite trimiterea de pe număr.":billingBlocked?
+  const diagnostic=canSendUtility(health,qa)?"Meta permite trimiterea de pe număr.":billingBlocked?
     "Meta 141006 · verifică facturarea contului WhatsApp. Mesajele Utility sunt blocate.":
     "Disponibilitatea numărului nu a fost confirmată. Trimitere blocată.";
   const templates=await Promise.all(kinds.map(async kind=>{

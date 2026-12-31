@@ -11,9 +11,22 @@ export function systemPilot(origin:string|null,tenant:string,env:Record<string,s
   return {phone_id:env.WHATSAPP_TEST_PHONE_ID,waba:env.WHATSAPP_TEST_WABA_ID,token:env.WHATSAPP_SYSTEM_USER_TOKEN.trim()};
 }
 
-export function canSendUtility(health:{can_send_message?:string;entities?:{can_send_message?:string;errors?:unknown[]}[]}|undefined){
-  return health?.can_send_message==="AVAILABLE" && Array.isArray(health.entities) &&
-    health.entities.length>0 && health.entities.every(e=>e.can_send_message==="AVAILABLE" && !e.errors?.length);
+type MessagingHealth = {
+  can_send_message?: string;
+  entities?: Array<{entity_type?: string; can_send_message?: string; errors?: Array<{error_code?: number}>}>;
+};
+
+export function canSendUtility(health: MessagingHealth | undefined, qa = false) {
+  if (health?.can_send_message !== "AVAILABLE" || !Array.isArray(health.entities) || !health.entities.length) return false;
+  return health.entities.every(entity => {
+    if (entity?.can_send_message !== "AVAILABLE") return false;
+    if (entity.errors === undefined) return true;
+    // Calling-only warnings on the verified Demo sender never override a messaging block.
+    return Array.isArray(entity.errors) && entity.errors.every(error => qa && (
+      (entity.entity_type === "PHONE_NUMBER" && error?.error_code === 138024) ||
+      (entity.entity_type === "APP" && error?.error_code === 138025)
+    ));
+  });
 }
 
 export function matchesUtility(kind:Kind,item:{name:string;status:string;category:string;language:string;components?:{type:string;text?:string}[]}){
