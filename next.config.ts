@@ -34,6 +34,15 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // Keep archive media, docs, and tests out of serverless traces.
+  outputFileTracingExcludes: {
+    "/**": [
+      "./archive/**/*",
+      "./docs/**/*",
+      "./tests/**/*",
+      "./scripts/**/*",
+    ],
+  },
   experimental: {
     optimizePackageImports: ["lucide-react", "date-fns"],
   },
@@ -103,9 +112,11 @@ const nextConfig: NextConfig = {
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN?.trim();
 const sentryOrg = process.env.SENTRY_ORG?.trim();
 const sentryProject = process.env.SENTRY_PROJECT?.trim();
-const sentrySourceMapsEnabled = Boolean(
-  sentryAuthToken && sentryOrg && sentryProject,
-);
+// Source-map upload stays off until the owner replaces the invalid token.
+// Production and staging builds currently receive Sentry HTTP 401.
+const sentrySourceMapsEnabled =
+  process.env.SENTRY_UPLOAD?.trim() === "true" &&
+  Boolean(sentryAuthToken && sentryOrg && sentryProject);
 
 export default withSentryConfig(nextConfig, {
   org: sentryOrg,
