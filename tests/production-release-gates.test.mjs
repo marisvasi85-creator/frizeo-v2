@@ -29,6 +29,10 @@ test("production release stays gated and keeps unvalidated modules off", () => {
   assert.match(seats, /price_1UqUMoCbCZEPbUud517FSduJ/);
   assert.match(sync, /Evenimentele Stripe Test nu sunt acceptate pe producție/);
   assert.match(meta, /input\.production \|\| !input\.hostIsStaging/);
+  const sentry = read("next.config.ts");
+  assert.match(sentry, /SENTRY_UPLOAD/);
+  assert.match(sentry, /create: sentrySourceMapsEnabled/);
+  assert.match(sentry, /authToken: sentrySourceMapsEnabled \? sentryAuthToken : undefined/);
 });
 
 test("legacy catalog backfill stays in the entitlements migration", () => {

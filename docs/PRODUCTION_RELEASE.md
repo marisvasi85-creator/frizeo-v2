@@ -64,6 +64,6 @@ Deploymentul curent de producție este `dpl_65tQtVm2ecYNEVxKQC4XpeBcETpz`, commi
 
 ## Function Storage și Sentry
 
-Build-urile de producție și staging încarcă source maps cu `SENTRY_AUTH_TOKEN` și primesc HTTP 401, Invalid token. Upload-ul rămâne oprit până când `SENTRY_UPLOAD=true` și tokenul este înlocuit. DSN-ul de runtime nu a fost schimbat.
+Build-urile de producție și staging apelau Sentry cu `SENTRY_AUTH_TOKEN` și primeau HTTP 401, Invalid token, inclusiv la `releases new`. Crearea release-ului și upload-ul de source maps rămân oprite până când `SENTRY_UPLOAD=true` și tokenul este înlocuit. DSN-ul de runtime nu a fost schimbat.
 
 Preview-urile doar cu documentație nu se mai compilează. `archive/`, `docs/`, `tests/` și `scripts/` sunt excluse din trace-ul funcțiilor. Nu s-a șters niciun deployment.

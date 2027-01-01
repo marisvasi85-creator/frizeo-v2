@@ -121,7 +121,8 @@ const sentrySourceMapsEnabled =
 export default withSentryConfig(nextConfig, {
   org: sentryOrg,
   project: sentryProject,
-  authToken: sentryAuthToken,
+  // Do not pass the rejected token unless upload is explicitly enabled.
+  authToken: sentrySourceMapsEnabled ? sentryAuthToken : undefined,
   silent: !process.env.CI,
   // Do not send Sentry build-plugin telemetry.
   telemetry: false,
@@ -131,6 +132,10 @@ export default withSentryConfig(nextConfig, {
   sourcemaps: {
     disable: !sentrySourceMapsEnabled,
     deleteSourcemapsAfterUpload: true,
+  },
+  release: {
+    create: sentrySourceMapsEnabled,
+    finalize: sentrySourceMapsEnabled,
   },
   errorHandler: (err) => {
     console.warn("[sentry] build plugin warning:", err.message);
