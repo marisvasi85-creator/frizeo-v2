@@ -9,7 +9,7 @@ Do not edit another agent's open branch.
 
 | Task | Branch | PR | Agent | Blocker / next |
 |---|---|---|---|---|
-| Frizeo 3.0 production release prep | `cursor/frizeo-3-production-release-3b88` | toward `main` | Cursor | PR only. Do not merge, deploy production, apply Production migrations, or change Stripe Live without owner approval. |
+| Frizeo 3.0 production release prep | `cursor/frizeo-3-production-release-3b88` | 176, base `main` | Cursor | PR only. Do not merge, deploy production, apply Production migrations, or change Stripe Live without owner approval. |
 | WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` | draft 155, base `codex/phase6-commercial` | Codex | Leave this PR alone. WhatsApp is not commercially available. |
 | Legal copy proposals | `cursor/legal-copy-proposals-3b88` | 166, base `main` | Cursor | Proposal only. Do not publish and do not change this PR. |
 
