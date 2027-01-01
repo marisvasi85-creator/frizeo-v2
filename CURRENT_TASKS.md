@@ -30,7 +30,7 @@ Do not edit another agent's open branch.
 1. Wait for owner approval before merging the release PR or launching production.
 2. After approval: backup Production, apply the prepared migrations, create Stripe Live prices 69/39, then set `FRIZEO_3_RELEASE=true`.
 3. Keep WhatsApp, new SMS, Stripe Connect, and unvalidated live integrations off.
-4. Replace `SENTRY_AUTH_TOKEN` before turning source-map upload back on. Current production and staging builds get HTTP 401.
+4. Replace `SENTRY_AUTH_TOKEN` before turning source-map upload back on. The release branch keeps upload off and does not send the rejected token. Live production and staging builds still use the previous config until this PR is merged.
 5. Do not send the launch campaigns.
 
 ## Out of scope until approved

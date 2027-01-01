@@ -118,11 +118,17 @@ const sentrySourceMapsEnabled =
   process.env.SENTRY_UPLOAD?.trim() === "true" &&
   Boolean(sentryAuthToken && sentryOrg && sentryProject);
 
+// The Sentry plugin falls back to SENTRY_AUTH_TOKEN when authToken is omitted.
+// Clear the rejected build token so release, deploy, and sourcemap calls stay off.
+if (!sentrySourceMapsEnabled) {
+  delete process.env.SENTRY_AUTH_TOKEN;
+}
+
 export default withSentryConfig(nextConfig, {
   org: sentryOrg,
   project: sentryProject,
-  // Do not pass the rejected token unless upload is explicitly enabled.
-  authToken: sentrySourceMapsEnabled ? sentryAuthToken : undefined,
+  // Empty string blocks the plugin fallback to SENTRY_AUTH_TOKEN.
+  authToken: sentrySourceMapsEnabled ? sentryAuthToken : "",
   silent: !process.env.CI,
   // Do not send Sentry build-plugin telemetry.
   telemetry: false,

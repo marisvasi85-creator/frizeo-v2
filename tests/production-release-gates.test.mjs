@@ -32,7 +32,8 @@ test("production release stays gated and keeps unvalidated modules off", () => {
   const sentry = read("next.config.ts");
   assert.match(sentry, /SENTRY_UPLOAD/);
   assert.match(sentry, /create: sentrySourceMapsEnabled/);
-  assert.match(sentry, /authToken: sentrySourceMapsEnabled \? sentryAuthToken : undefined/);
+  assert.match(sentry, /delete process\.env\.SENTRY_AUTH_TOKEN/);
+  assert.match(sentry, /authToken: sentrySourceMapsEnabled \? sentryAuthToken : ""/);
 });
 
 test("legacy catalog backfill stays in the entitlements migration", () => {
