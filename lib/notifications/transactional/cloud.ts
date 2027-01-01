@@ -1,5 +1,5 @@
 import "server-only";
-import {createHmac,timingSafeEqual} from "node:crypto";
+import {signature as validSignature} from "./signature";
 import type {Sender,Receipt} from "./engine";
 
 export type SignupSession={tenant:string;owner:string;nonce:string;expires:number;used:boolean};
@@ -23,8 +23,7 @@ export function prepareSender(session:SignupSession,actor:{tenant:string;owner:s
 
 export async function cloudReceipts(raw:Buffer,signature:string,secret:string,
   resolve:(waba:string,phoneId:string)=>Promise<Sender|null>):Promise<Receipt[]> {
-  if (!secret || !/^sha256=[0-9a-f]{64}$/.test(signature) ||
-      !timingSafeEqual(createHmac("sha256",secret).update(raw).digest(),Buffer.from(signature.slice(7),"hex")))
+  if (!validSignature(raw,signature,secret))
     throw Error("invalid_signature");
   const payload=JSON.parse(raw.toString("utf8"));
   if (payload?.object!=="whatsapp_business_account") throw Error("invalid_object");

@@ -181,7 +181,10 @@ test("webhook receipts are deny-by-default and idempotent", async () => {
       "utf8",
     );
     assert.match(route, /webhookFoundationResponse/);
-    assert.doesNotMatch(route, /signature/);
+    if(provider==="whatsapp"){
+      assert.match(route,/if\(!pilot\(\)\) return webhookFoundationResponse/);
+      assert.match(route,/cloudReceipts\(raw,req.headers.get\("x-hub-signature-256"\)/);
+    }else assert.doesNotMatch(route, /signature/);
   }
   assert.deepEqual(
     planWebhookReceipt({

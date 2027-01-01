@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/email";
 import { rescheduleConfirmationTemplate } from "@/lib/email/templates/reschedule-confirmation";
@@ -210,6 +210,20 @@ export async function POST(req: Request) {
     { status: 400 }
   );
 }
+
+    if (!paidFlow && body.whatsappConsent===true && finalName==="Frizeo QA" && finalPhone===oldBooking.client_phone) {
+      try {
+        const {origin}=await import("@/lib/whatsapp/meta");
+        const {acceptsPilotRequest}=await import("@/lib/whatsapp/pilotOrigin");
+        if(acceptsPilotRequest(req,origin)){
+          const {saveConsent,processTestBooking}=await import("@/lib/whatsapp/worker");
+          const tenant=oldBooking.tenant_id;
+          if(await saveConsent(tenant,newBooking.id,finalPhone,true)){
+            after(async()=>{await processTestBooking(tenant,newBooking.id,"rescheduled").catch(()=>false)});
+          }
+        }
+      } catch {console.warn("wa_consent_unavailable")}
+    }
 
     if (paidFlow && !isStagingBackgroundJobsEnabled()) {
       return NextResponse.json({ success: true, bookingId: newBooking.id, cancelToken: newBooking.cancel_token });

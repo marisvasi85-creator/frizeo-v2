@@ -1,3 +1,4 @@
+import Link from "next/link";
 import LegalPageLayout from "@/app/components/LegalPageLayout";
 import { LEGAL_COMPANY } from "@/lib/legal/company";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
@@ -18,10 +19,12 @@ export default function IntegrationDataDeletionPage() {
         Ultima actualizare: {c.lastUpdated}
       </p>
 
+      <p>Pentru WhatsApp Business sau cereri fără autentificare, vezi <Link href="/data-deletion">Ștergerea datelor personale</Link>. Pașii Meta de mai jos privesc Facebook și Instagram.</p>
+
       <h2>1. Ce poți face din Frizeo</h2>
       <p>
         Ownerul sau managerul salonului poate deconecta o integrare din{" "}
-        <a href="/admin/settings/integrations">Integrări</a>. Pagina cere
+        <Link href="/admin/settings/integrations">Integrări</Link>. Pagina cere
         autentificare. Instrucțiunile de pe această pagină sunt publice.
       </p>
       <ul>
@@ -33,7 +36,7 @@ export default function IntegrationDataDeletionPage() {
         </li>
       </ul>
       <p>
-        La deconectarea Meta, TikTok sau Google Business Profile, Frizeo șterge
+        La deconectarea Meta pentru Facebook și Instagram, TikTok sau Google Business Profile, Frizeo șterge
         conexiunea salonului, tokenul criptat, destinațiile salvate (pagini,
         cont Instagram, cont TikTok sau locație) și rândurile de publicare
         legate de ele.
@@ -109,7 +112,7 @@ export default function IntegrationDataDeletionPage() {
       </p>
       <p>
         Detaliile despre cont, programări și facturi rămân cele din{" "}
-        <a href="/privacy">Politica de confidențialitate</a>.
+        <Link href="/privacy">Politica de confidențialitate</Link>.
       </p>
 
       <h2>6. Drepturile privind datele</h2>
@@ -118,7 +121,7 @@ export default function IntegrationDataDeletionPage() {
         portabilitate se trimite la{" "}
         <a href={`mailto:${c.privacyEmail}`}>{c.privacyEmail}</a>. Răspunsul
         vine, de regulă, într-o lună. Detaliile și excepțiile sunt în{" "}
-        <a href="/privacy">Politica de confidențialitate</a>.
+        <Link href="/privacy">Politica de confidențialitate</Link>.
       </p>
 
       <h2>7. Contact</h2>

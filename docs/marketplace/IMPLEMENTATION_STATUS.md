@@ -268,3 +268,27 @@ Migrarea 20261225083829_phase6_commercial este în istoricul staging. Politica e
 ### Actualizare Stripe din 25 decembrie 2026
 
 După verificările inițiale, API-ul Frizeo sandbox a confirmat prețurile, plata de 225 lei, scenariul de refuz și adăugarea unui loc. Vezi STRIPE_SETUP_GUIDE.md. Validarea aplicației cu tenant și webhook rămâne deschisă.
+
+## Phase 6A — WhatsApp Business, 25 decembrie 2026
+
+Decizie aprobată pentru staging. Fiecare salon folosește un număr propriu prin Embedded Signup. Fără expeditor central. Pilot exclusiv Demo Barber Salon. Arhitectura și limitele implementării sunt documentate în [WhatsApp](WHATSAPP_ARCHITECTURE.md). Activarea depinde de verificarea fluxului real.
+
+### Reconciliere #155 peste #154
+
+Baza comercială 82a2e10 rămâne independentă. Vercel a raportat succes pentru cele două heads inițiale. Zero subscriptions asociate cu Stripe în staging. API sandbox separat de E2E, vezi STRIPE_SETUP_GUIDE. Nu promova până la Checkout prin aplicație, replay semnat, cote, modificări de locuri, reînnoire, abandon, revenire Free și Connect.
+
+Staging confirmă 20261225083829, 20261225092540 și 20261225172956. Migrarea whatsapp_qa_guards a fost aplicată în staging la versiunea 20261226063537. Fișierul a fost aliniat la versiunea înregistrată fără schimbarea SQL. Testul SQL a trecut cu rollback înainte de grant. Un lot de 20, zero conexiuni și mesaje. Baza curată rămâne de testat. Confirmarea automată este limitată la fluxul public fără plată, fără email și cu SMS dezactivat pentru QA. Nu declara validate live conectarea, notificările, webhookul, contul de review sau Coexistence. Vezi WHATSAPP_TEST_PLAN.
+
+### 28.12.2026 — Phase 6A Meta Direct, PR #155
+
+Frizeo Messaging apare Published. Proprietarul confirmă ambele aprobări WhatsApp. Pe Preview 3441857, Meta messages v27.0 este Subscribed. Testul sintetic a ajuns la /api/webhooks/whatsapp la 21:53:10 ora României, POST 200 în Vercel. Cele patru șabloane Utility ro sunt în evaluare. Utilizatorul Frizeo Messaging QA (Employee) are trei active de test. Emiterea tokenului este condiționată de verificarea contului Meta. Nicio migrare de număr, nicio autorizare pentru costuri reale.
+
+30 teste WhatsApp trecute. Testul SQL wa_qa pe Supabase Staging a verificat rezervarea, decontarea unică, evenimente repetate și inversate, refuz pentru identificatori incorecți, STOP și protecția tabelelor. După rollback, 20 credite disponibile și zero mesaje. Mai trebuie verificată livrarea reală și corelarea WAMID cu ledgerul. Pilot închis comercial.
+
+### 29.12.2026 — Meta Direct, Preview #155
+
+Token System User fără expirare programată emis după verificare, cu cele două permisiuni WhatsApp. Secret izolat pe branch-ul PR #155. Redeploy 7MZH2TwmHeooxbRdJDvVPmaoz1Dp la 3b163fb Ready. Verificarea Frizeo a expeditorului și hello_world a reușit (08:26:20 ora României). Meta raportează 141006. Prima asociere a răspuns 409, cu zero conexiuni în staging. Evenimentul sintetic messages pe 3b163fb a returnat HTTP 200 la 28.12, 22:07:23. Separat, încărcarea artefactelor Sentry din build raportează 401.
+
+Pe a30774e, Preview 9QCFezPNUo47TBDKfkpsTC5hpWiX, 08:36:04 EET, Frizeo a confirmat abonarea prin GET subscribed_apps și a asociat expeditorul de test în Demo Barber (HTTP 200). Prima încercare de POST pe versiunea intermediară a avut rezultat incert. Citirea ulterioară a evitat repetarea POST. La 08:37:31, evenimentul sintetic messages v27.0 a primit HTTP 200 în logurile Vercel. Staging confirmă perechea QA, referința la secret, enabled=false, zero mesaje și consimțăminte, sold 20. Șabloanele românești au revenit PENDING UTILITY inclusiv după asociere. 141006 persistă. Limita hello_world este separată. Nu există validare de livrare reală, WAMID tranzacțional sau debit real. Nu rula testul SQL inițial wa_qa.sql pe tenantul deja asociat. 33 teste WhatsApp, ESLint țintit și TypeScript au trecut.
+
+29.12.2026 · PR #155. Pilot Preview cu Embedded Signup v4, Coexistence condiționat de verificarea Meta, expeditor și consimțământ per salon, patru evenimente și decontare separată Meta Direct. Migrarea whatsapp_direct aplicată exclusiv pe Staging. După migrare, expeditor oprit, 20 credite QA, zero încercări și zero notificări scadente. Cele patru șabloane Utility sunt încă în evaluare pe WABA de test. Validarea Coexistence, facturarea reală, programarea jobului Preview și recepția Utility rămân deschise. Vezi WHATSAPP_TEST_PLAN.md.

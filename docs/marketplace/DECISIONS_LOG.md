@@ -216,3 +216,7 @@ Registrul separă deciziile aprobate de propuneri. `Aprobată ca direcție` auto
 Frizeo Messaging App folosește exclusiv WhatsApp Cloud API oficial, Meta Tech Provider și Embedded Signup. Coexistence se oferă numai pentru conturi WhatsApp Business eligibile. Salonul sau frizerul independent își conectează propriul număr. Primul model acceptă un număr principal per tenant. Modelul de expeditor păstrează asocierea opțională la frizer pentru rutare ulterioară după programare. Nu folosim numărul central Frizeo pentru mesajele saloanelor, nici ca rezervă. Excludem automatizările WhatsApp Web.
 
 Această decizie înlocuiește propunerea de expeditor central. Preferința comercială este un Solution Partner care facturează centralizat fără costuri fixe semnificative per salon. Prima evaluare este Gupshup, inclusiv opțiunea Meta Multi-Partner Solution. Parteneriatul, prețurile, eligibilitatea și facturarea sunt neconfirmate. Niciun contract autorizat. Cotele P-002 și toate ofertele WhatsApp anterioare rămân suspendate, inclusiv Welcome Pack, promoții manuale, Pro lunar și top-ups. Celelalte componente Phase 6 avansează independent.
+
+## Phase 6A — WhatsApp Business, 25 decembrie 2026
+
+Decizie aprobată pentru staging. Fiecare salon folosește un număr propriu prin Embedded Signup. Fără expeditor central. Pilot exclusiv Demo Barber Salon. Arhitectura și limitele implementării sunt documentate în [WhatsApp](WHATSAPP_ARCHITECTURE.md). Activarea depinde de verificarea fluxului real.

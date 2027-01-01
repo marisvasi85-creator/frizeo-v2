@@ -56,12 +56,15 @@ type RawSlot = {
 export default function BookingClient({
   barberId,
   barberName,
+  whatsappSalon,
   accessMode = "open",
 }: {
   barberId: string;
   barberName: string;
+  whatsappSalon?:string;
   accessMode?: BookingAccessMode;
 }) {
+  const [whatsappFor,setWhatsappFor]=useState<string|null>(null);
   const router = useRouter();
 
   const [date, setDate] = useState<string | null>(null);
@@ -351,6 +354,7 @@ export default function BookingClient({
           barber_service_id: serviceId,
           date,
           start_time: selectedSlot,
+          whatsappConsent: Boolean(whatsappSalon && !payment && phone && whatsappFor===phone),
           client_name: name.trim(),
           client_phone: phone.replace(/\s/g, ""),
           client_email: email.trim() || null,
@@ -642,6 +646,11 @@ export default function BookingClient({
             </div>
           )}
 
+          {whatsappSalon && !payment && <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" disabled={!phone} checked={whatsappFor===phone}
+              onChange={e=>setWhatsappFor(e.target.checked?phone:null)} />
+            Doresc să primesc prin WhatsApp notificări de la {whatsappSalon} privind programarea mea. Opțional. Pot retrage acordul prin STOP.
+          </label>}
           {payment && (
             <section className="space-y-2 rounded-xl border border-frz-line p-4 text-sm">
               <p className="font-medium">{payment.ready && payment.amountMinor != null

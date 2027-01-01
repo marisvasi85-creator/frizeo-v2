@@ -80,7 +80,7 @@ export function resolveEntitlements(
 export function decideEntitlement(
   entitlement: ReturnType<typeof resolveEntitlements>,
   capability: Capability,
-  options: { demo?: DemoGrant; now?: number; onlinePaymentsPilot?: boolean } = {},
+  options: { demo?: DemoGrant; now?: number; whatsappPilot?: boolean; onlinePaymentsPilot?: boolean } = {},
 ) {
   const base = {
     capability,
@@ -95,8 +95,9 @@ export function decideEntitlement(
     case "invite": return { ...base, allowed: entitlement.invites, limit: entitlement.seatLimit, reason: "plan_invites" };
     case "sms_reminder": return { ...base, allowed: entitlement.smsReminder, reason: "contracted_sms" };
     case "sms_extended": return { ...base, allowed: entitlement.smsExtended, reason: "contracted_sms" };
-    case "sms_addon":
     case "whatsapp_transactional":
+      return { ...base, allowed: options.whatsappPilot === true, reason: options.whatsappPilot ? "staging_whatsapp_pilot" : "module_pending" };
+    case "sms_addon":
     case "credit_purchase":
       if (capability==="credit_purchase" && entitlement.catalogVersion === CURRENT_CATALOG) return {...base,allowed:true,reason:"wallet_required"};
       return { ...base, allowed: false, reason: "module_pending" };
