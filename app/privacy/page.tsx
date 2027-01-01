@@ -1,6 +1,8 @@
 import LegalPageLayout from "@/app/components/LegalPageLayout";
 import { GOOGLE_POLICY_LINKS } from "@/lib/legal/googleCalendar";
-import { LEGAL_COMPANY } from "@/lib/legal/company";
+import LegalReviewNote from "@/app/components/LegalReviewNote";
+import { LEGAL_COMPANY, legalUpdatedLabel } from "@/lib/legal/company";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 
 export const metadata = createPageMetadata({
@@ -34,8 +36,9 @@ export default function PrivacyPage() {
 
   return (
     <LegalPageLayout title="Politica de confidențialitate" path="/privacy">
+      <LegalReviewNote />
       <p className="text-sm text-gray-500 mb-8">
-        Ultima actualizare: {c.lastUpdated}
+        Ultima actualizare: {legalUpdatedLabel()}
       </p>
 
       <h2>1. Cine suntem</h2>
@@ -125,6 +128,21 @@ export default function PrivacyPage() {
           token-uri securizate pentru anulare și reprogramare.
         </li>
       </ul>
+      {phase1Enabled() ? (
+        <>
+          <p>
+            Pe staging, o recenzie poate păstra nota, textul, data și marcajul
+            de verificare. Răspunsul salonului este public. O recenzie
+            raportată rămâne salvată chiar dacă este ascunsă.
+          </p>
+          <p>
+            Dacă salonul folosește Frizeo Email, se păstrează emailul
+            contactului, segmentul opțional, dovada consimțământului, data
+            acordului și starea de dezabonare. Mesajele de marketing ale
+            salonului se trimit numai contactelor cu acord și nedezabonate.
+          </p>
+        </>
+      ) : null}
 
       <h3>3.3 Plăți și facturare (Stripe)</h3>
       <p>
@@ -154,6 +172,18 @@ export default function PrivacyPage() {
       <p>
         <ExtLink href={STRIPE_PRIVACY}>{STRIPE_PRIVACY}</ExtLink>
       </p>
+      {phase1Enabled() ? (
+        <>
+          <p>
+            Pe staging, dacă salonul activează plata programării, clientul
+            plătește avansul sau prețul întreg în contul Stripe Connect al
+            salonului, în Stripe Test Mode. Frizeo păstrează suma, starea
+            plății și identificatorii Stripe. Nu păstrează numărul complet al
+            cardului. Regulile de anulare și rambursare sunt la{" "}
+            <a href="/anulare-rambursare">Anulare, avans și rambursare</a>.
+          </p>
+        </>
+      ) : null}
 
       <h3>3.4 Google Calendar (opțional)</h3>
       <p>
@@ -382,11 +412,31 @@ export default function PrivacyPage() {
 
       <h3>Vizitatori și tehnologii de analiză</h3>
       <p>
-        Cookie-ul de autentificare este necesar pentru cont. Meta Pixel,
-        TikTok Pixel, Google Analytics și Microsoft Clarity pornesc doar după
-        acceptarea din banner, pe baza consimțământului, art. 6 alin. (1) lit.
-        a. Refuzul lasă site-ul utilizabil.
+        Cookie-ul de autentificare este necesar pentru cont. Google Analytics
+        și Microsoft Clarity pornesc numai după acordul pentru analiză. Meta
+        Pixel și TikTok Pixel pornesc numai după acordul pentru marketing.
+        Temeiul este consimțământul, art. 6 alin. (1) lit. a. Cele două
+        acorduri se pot da separat. Refuzul lasă site-ul utilizabil.
       </p>
+
+      {phase1Enabled() ? (
+        <>
+          <h3>Emailuri de marketing</h3>
+          <p>
+            La înregistrare, acordul pentru noutățile Frizeo este o bifă
+            separată, nebifată implicit. Temeiul este consimțământul. Persoana
+            se poate dezabona din linkul mesajului, la{" "}
+            <code>/email/unsubscribe/…</code>. Dezabonarea oprește emailurile
+            de marketing. Emailurile despre programări și cont rămân.
+          </p>
+          <p>
+            Pentru contactele Frizeo Email, salonul este operator. Frizeo
+            trimite mesajul cerut de salon și păstrează dovada acordului și
+            dezabonarea. Linkul de dezabonare al salonului este{" "}
+            <code>/email/unsubscribe/salon/…</code>.
+          </p>
+        </>
+      ) : null}
 
       <h3>Obligație legală</h3>
       <p>Pentru facturile și evidențele contabile ale Frizeo.</p>
@@ -401,8 +451,20 @@ export default function PrivacyPage() {
         <li>Supabase (bază de date și autentificare)</li>
         <li>Vercel (hosting)</li>
         <li>furnizorul de email configurat pentru notificări;</li>
-        <li>NOOH MEDIA S.R.L. (SMSO), pentru SMS, când planul include SMS;</li>
-        <li>Stripe, pentru plata abonamentului;</li>
+        <li>
+          NOOH MEDIA S.R.L. (SMSO), pentru SMS,{" "}
+          {phase1Enabled()
+            ? "numai când abonamentul legacy include SMS"
+            : "când planul include SMS"}
+          ;
+        </li>
+        <li>
+          Stripe, pentru plata abonamentului
+          {phase1Enabled()
+            ? " și, pe staging, pentru plata de test a programării în contul Stripe Connect al salonului"
+            : ""}
+          ;
+        </li>
         <li>FGO, pentru facturi, când facturarea este configurată;</li>
         <li>
           Google Ireland Limited și Google LLC, pentru Calendar, Business
@@ -568,7 +630,12 @@ export default function PrivacyPage() {
         După finalizare se șterge utilizatorul, se anonimizează profilul de
         frizer și se șterg tokenurile lui de Google Calendar. Integrările
         salonului rămân, pentru că aparțin salonului. Pașii sunt pe pagina{" "}
-        <a href="/stergere-date">Ștergerea datelor din integrări</a>.
+        {phase1Enabled() ? (
+          <a href="/stergere-cont">Ștergerea contului și a datelor</a>
+        ) : (
+          <a href="/stergere-date">Ștergerea datelor din integrări</a>
+        )}
+        .
       </p>
 
       <h2>7. Drepturile tale</h2>
@@ -654,6 +721,9 @@ export default function PrivacyPage() {
         contul salonului (ex.: servicii, programări, mesaje din chat). Aceste
         date sunt trimise către furnizorul AI doar pentru generarea răspunsului
         / conținutului solicitat.
+        {phase1Enabled()
+          ? " Pe oferta nouă, Marketing AI și Asistentul sunt funcții Pro. Un credit Marketing AI generează trei variante. Free nu include aceste funcții, în afara unei demonstrații acordate în cont."
+          : ""}
       </p>
       <p>
         Frizeo nu utilizează datele Google Calendar sau alte informații

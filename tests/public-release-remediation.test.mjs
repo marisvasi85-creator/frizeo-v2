@@ -26,6 +26,9 @@ test("cookie banner reserves space and keeps the consent actions", () => {
   assert.match(banner, /pointer-events-none/);
   assert.match(banner, /Doar esențiale/);
   assert.match(banner, /Accept/);
+  assert.match(banner, /Salvează preferințele/);
+  assert.match(banner, /Analiză: Google Analytics și Microsoft Clarity/);
+  assert.match(banner, /Marketing: Meta Pixel și TikTok Pixel/);
   assert.match(css, /padding-bottom: var\(--cookie-banner-offset, 0px\)/);
 });
 

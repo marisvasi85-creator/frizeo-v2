@@ -1,5 +1,7 @@
 import LegalPageLayout from "@/app/components/LegalPageLayout";
-import { LEGAL_COMPANY } from "@/lib/legal/company";
+import LegalReviewNote from "@/app/components/LegalReviewNote";
+import { LEGAL_COMPANY, legalUpdatedLabel } from "@/lib/legal/company";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 
 export const metadata = createPageMetadata({
@@ -14,8 +16,9 @@ export default function IntegrationDataDeletionPage() {
 
   return (
     <LegalPageLayout title="Ștergerea datelor din integrări" path="/stergere-date">
+      <LegalReviewNote />
       <p className="text-sm text-gray-500 mb-8">
-        Ultima actualizare: {c.lastUpdated}
+        Ultima actualizare: {legalUpdatedLabel()}
       </p>
 
       <h2>1. Ce poți face din Frizeo</h2>
@@ -108,8 +111,13 @@ export default function IntegrationDataDeletionPage() {
         deja create în calendarul Google.
       </p>
       <p>
-        Detaliile despre cont, programări și facturi rămân cele din{" "}
-        <a href="/privacy">Politica de confidențialitate</a>.
+        Detaliile despre cont, programări și facturi sunt pe pagina{" "}
+        {phase1Enabled() ? (
+          <a href="/stergere-cont">Ștergerea contului și a datelor</a>
+        ) : (
+          <a href="/privacy">Politica de confidențialitate</a>
+        )}
+        .
       </p>
 
       <h2>6. Drepturile privind datele</h2>

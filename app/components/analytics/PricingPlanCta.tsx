@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { hasAnalyticsConsent } from "@/lib/analytics/consent";
+import { hasAnalyticsConsent, hasAnyOptionalConsent } from "@/lib/analytics/consent";
 import { trackFirstPartyEvent } from "@/lib/analytics/firstParty";
 import { flushPendingTrackers, trackPlanSelected } from "@/lib/analytics/track";
 
@@ -23,13 +23,14 @@ export default function PricingPlanCta({
   trackSelection = false,
 }: Props) {
   function handleClick() {
-    if (!trackSelection || !hasAnalyticsConsent()) return;
+    if (!trackSelection || !hasAnyOptionalConsent()) return;
 
     trackPlanSelected({
       planName,
       value: planPrice,
       currency: "RON",
     });
+    if (!hasAnalyticsConsent()) return;
     void trackFirstPartyEvent("plan_selected", {
       plan_name: planName,
       plan_price: planPrice ?? null,

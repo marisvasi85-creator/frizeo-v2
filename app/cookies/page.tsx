@@ -1,6 +1,8 @@
 import LegalPageLayout from "@/app/components/LegalPageLayout";
 import CookiePreferencesButton from "@/app/components/CookiePreferencesButton";
-import { LEGAL_COMPANY } from "@/lib/legal/company";
+import LegalReviewNote from "@/app/components/LegalReviewNote";
+import { LEGAL_COMPANY, legalUpdatedLabel } from "@/lib/legal/company";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 
 export const metadata = createPageMetadata({
@@ -15,8 +17,9 @@ export default function CookiesPage() {
 
   return (
     <LegalPageLayout title="Politica cookies" path="/cookies">
+      <LegalReviewNote />
       <p className="text-sm text-gray-500 mb-8">
-        Ultima actualizare: {c.lastUpdated}
+        Ultima actualizare: {legalUpdatedLabel()}
       </p>
 
       <h2>1. Ce sunt cookie-urile</h2>
@@ -39,9 +42,25 @@ export default function CookiesPage() {
         </li>
       </ul>
 
-      <h3>Cookie-uri ne-esențiale (cu consimțământ)</h3>
+      <h3>Cookie-uri de analiză (cu consimțământ)</h3>
       <p>
-        Dacă accepți bannerul de cookies, putem folosi:
+        Pornesc numai dacă alegi analiza:
+      </p>
+      <ul>
+        <li>
+          <strong>Google Analytics 4</strong> — statistici de trafic (Google
+          Ireland Ltd.). Dacă este configurat Google Tag Manager, el poate
+          încărca această măsurare, tot doar după acordul pentru analiză.
+        </li>
+        <li>
+          <strong>Microsoft Clarity</strong> — statistici de utilizare și
+          înregistrări de sesiune (Microsoft Corporation)
+        </li>
+      </ul>
+
+      <h3>Cookie-uri de marketing (cu consimțământ)</h3>
+      <p>
+        Pornesc numai dacă alegi marketingul:
       </p>
       <ul>
         <li>
@@ -52,31 +71,24 @@ export default function CookiesPage() {
           <strong>TikTok Pixel</strong> — măsurare conversii din reclame TikTok
           (TikTok Technology Limited)
         </li>
-        <li>
-          <strong>Google Analytics 4</strong> — statistici de trafic (Google
-          Ireland Ltd.). Dacă este configurat Google Tag Manager, el poate
-          încărca această măsurare, tot doar după acceptare.
-        </li>
-        <li>
-          <strong>Microsoft Clarity</strong> — statistici de utilizare și
-          înregistrări de sesiune (Microsoft Corporation)
-        </li>
       </ul>
       <p>
-        Aceste cookie-uri se activează <strong>doar după consimțământ</strong>.
-        Poți refuza cu „Doar esențiale” — site-ul funcționează normal fără ele.
+        Analiza și marketingul se aleg separat. Butonul Accept le pornește pe
+        amândouă. Poți refuza cu „Doar esențiale” — site-ul funcționează normal
+        fără ele.
       </p>
 
       <h2>3. Alegerea salvată în browser</h2>
       <p>
-        Bannerul reține în browser dacă ai acceptat sau ai ales doar
-        cookie-urile esențiale. Nu este un cookie, dar are același rol: nu te
-        mai întrebăm la fiecare pagină.
+        Bannerul reține în browser acordul pentru analiză și acordul pentru
+        marketing. O alegere veche „accepted” înseamnă ambele acorduri. O
+        alegere veche „essential” înseamnă niciunul. Nu este un cookie, dar are
+        același rol: nu te mai întrebăm la fiecare pagină.
       </p>
       <p>
         Bannerul apare pe paginile publice. Nu apare pe login, resetarea
         parolei, acceptarea unei invitații sau în interiorul contului. Dacă ai
-        acceptat înainte, Clarity poate continua și în cont.
+        dat acordul pentru analiză, Clarity poate continua și în cont.
       </p>
 
       <h2>4. Cum controlezi cookie-urile</h2>
@@ -84,9 +96,10 @@ export default function CookiesPage() {
         <li>Poți șterge cookie-urile din setările browserului</li>
         <li>Poți bloca cookie-urile — dar nu vei putea folosi contul admin</li>
         <li>
-          Poți reseta preferința din site cu butonul{" "}
-          <CookiePreferencesButton label="Preferințe cookies" /> — bannerul
-          reapare și poți alege din nou
+          Poți schimba preferința din site cu butonul{" "}
+          <CookiePreferencesButton label="Preferințe cookies" /> — se deschid
+          cele două acorduri, analiză și marketing. Retragerea oprește
+          cookie-urile categoriei retrase pentru vizitele următoare.
         </li>
       </ul>
 
@@ -126,6 +139,15 @@ export default function CookiesPage() {
         </a>
         .
       </p>
+      {phase1Enabled() ? (
+        <p>
+          Pe staging, plata de test a unei programări te redirecționează tot
+          către Stripe Checkout, în contul Stripe Connect al salonului. Stripe
+          poate seta cookie-uri proprii pe domeniul său. Detaliile plății sunt
+          la{" "}
+          <a href="/anulare-rambursare">Anulare, avans și rambursare</a>.
+        </p>
+      ) : null}
 
       <h2>7. Contact</h2>
       <p>

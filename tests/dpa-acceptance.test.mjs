@@ -65,8 +65,25 @@ test("the public agreement hash matches the immutable version", () => {
   assert.equal(readFileSync(join(root, "docs/DPA_PROIECT.md"), "utf8"), file);
   assert.equal(DPA_VERSION, "dpa-2026-11-15");
   assert.equal(hash, createHash("sha256").update(file, "utf8").digest("hex"));
-  assert.equal(dpaVersionRecord(DPA_VERSION)?.text, file);
+  assert.equal(dpaVersionRecord("dpa-2026-11-15")?.text, file);
   assert.equal(dpaVersionRecord("missing"), null);
+  const previous = readFileSync(join(root, "docs/dpa/versions/dpa-2027-01-01.md"), "utf8");
+  assert.equal(dpaVersionRecord("dpa-2027-01-01")?.text, previous);
+  assert.equal(
+    createHash("sha256").update(previous, "utf8").digest("hex"),
+    "255aecc4202d9474c7860fa039fe97415f523d2d10de1adeb066ddb5576bdda8",
+  );
+  const staging = readFileSync(join(root, "docs/dpa/versions/dpa-2027-01-02.md"), "utf8");
+  assert.equal(dpaVersionRecord("dpa-2027-01-02")?.text, staging);
+  assert.match(staging, /SMS și WhatsApp|SMS se trimite numai/);
+  assert.match(staging, /Stripe Connect/);
+  assert.match(staging, /Frizeo Email/);
+  assert.match(staging, /audit sau o inspecție/);
+  assert.match(staging, /Copiile din backup-urile furnizorului/);
+  assert.match(staging, /nu este o declarație de conformitate juridică integrală/);
+  assert.match(staging, /nu sunt disponibile|WhatsApp nu este/);
+  assert.doesNotMatch(staging, /când planul salonului include SMS/);
+  assert.doesNotMatch(staging, /El îndeplinește art\. 28/);
   assert.match(file, /autorizare generală scrisă/);
   assert.match(file, /30 de zile/);
   assert.match(file, /legea română/);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { hasAnalyticsConsent, onConsentChange } from "@/lib/analytics/consent";
+import { hasAnyOptionalConsent, onConsentChange } from "@/lib/analytics/consent";
 import { trackFirstPartyEventOnce } from "@/lib/analytics/firstParty";
 import { flushPendingTrackers, trackViewContent } from "@/lib/analytics/track";
 
@@ -10,7 +10,7 @@ export default function PricingAnalytics() {
 
   useEffect(() => {
     function maybeTrack() {
-      if (sent.current || !hasAnalyticsConsent()) return;
+      if (sent.current || !hasAnyOptionalConsent()) return;
       sent.current = true;
       void trackFirstPartyEventOnce("pricing_view", "pricing");
       trackViewContent("Pricing");
