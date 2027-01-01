@@ -1,4 +1,8 @@
 import OpenAI from "openai";
+import { createHash } from "node:crypto";
+import { phase4Enabled } from "@/lib/billing/premium";
+import type { ProviderUsage } from "@/lib/billing/premiumUsage";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAssistantModel } from "./config";
 import { extractNeedsConfirmation } from "./extractConfirmation";
 import { buildAssistantSystemPrompt } from "./systemPrompt";
@@ -75,11 +79,12 @@ function confirmationReply(summary: string): string {
 async function runWithOpenAI(
   messages: AssistantChatMessage[],
   ctx: AssistantToolContext,
+  onUsage?: (usage: ProviderUsage) => void,
 ): Promise<AssistantRunResult> {
   const apiKey = getOpenAIKey();
   if (!apiKey) throw new Error("OPENAI_API_KEY lipsă");
 
-  const client = new OpenAI({ apiKey });
+  const client = new OpenAI(phase4Enabled() ? { apiKey, maxRetries: 0, timeout: 12_000 } : { apiKey });
   const model = getAssistantModel();
   const toolsUsed: string[] = [];
   let pendingConfirmation: AssistantPendingConfirmationPublic | null = null;
@@ -99,6 +104,11 @@ async function runWithOpenAI(
       messages: openaiMessages,
       tools: getOpenAIToolDefinitions(),
       tool_choice: "auto",
+      ...(phase4Enabled() ? { max_completion_tokens: 1200 } : {}),
+    });
+    onUsage?.({
+      provider: "openai", model: completion.model || model, outcome: "success",
+      inputTokens: completion.usage?.prompt_tokens, outputTokens: completion.usage?.completion_tokens,
     });
 
     const choice = completion.choices[0]?.message;
@@ -173,16 +183,19 @@ async function callGeminiJson(
   apiKey: string,
   model: string,
   prompt: string,
+  onUsage?: (usage: ProviderUsage) => void,
 ): Promise<string> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${apiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    signal: phase4Enabled() ? AbortSignal.timeout(12_000) : undefined,
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.3,
         responseMimeType: "application/json",
+        ...(phase4Enabled() ? { maxOutputTokens: 1200 } : {}),
       },
     }),
   });
@@ -190,6 +203,8 @@ async function callGeminiJson(
   const json = (await res.json()) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     error?: { message?: string };
+    modelVersion?: string;
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
   };
 
   if (!res.ok) {
@@ -200,6 +215,10 @@ async function callGeminiJson(
     ?.map((p) => p.text || "")
     .join("")
     .trim();
+  const usage = json.usageMetadata;
+  onUsage?.({ provider: "gemini", model: json.modelVersion || model, outcome: text ? "success" : "failed",
+    inputTokens: usage?.promptTokenCount, outputTokens: usage?.candidatesTokenCount == null ? null
+      : usage.candidatesTokenCount + (usage.thoughtsTokenCount ?? 0) });
 
   if (!text) throw new Error("Răspuns Gemini gol");
   return text;
@@ -241,6 +260,7 @@ function parseGeminiDecision(raw: string): GeminiToolDecision {
 async function runWithGemini(
   messages: AssistantChatMessage[],
   ctx: AssistantToolContext,
+  onUsage?: (usage: ProviderUsage) => void,
 ): Promise<AssistantRunResult> {
   const apiKey = getGeminiKey();
   if (!apiKey) throw new Error("GEMINI_API_KEY lipsă");
@@ -285,7 +305,7 @@ Dacă ai deja suficiente date în rezultatele tool, răspunde cu type=answer.
 Dacă ai nevoie de date, alege type=tools.
 Nu seta confirmed=true — confirmările se fac din butoanele din UI.`;
 
-    const raw = await callGeminiJson(apiKey, model, prompt);
+    const raw = await callGeminiJson(apiKey, model, prompt, onUsage);
     const decision = parseGeminiDecision(raw);
 
     if (decision.type === "answer") {
@@ -335,17 +355,18 @@ Nu seta confirmed=true — confirmările se fac din butoanele din UI.`;
 export async function runAssistantChat(
   messages: AssistantChatMessage[],
   ctx: AssistantToolContext,
+  onUsage?: (usage: ProviderUsage) => void,
 ): Promise<AssistantRunResult> {
   if (messages.length === 0) {
     throw new Error("Mesaj lipsă");
   }
 
   if (getOpenAIKey()) {
-    return runWithOpenAI(messages, ctx);
+    return runWithOpenAI(messages, ctx, onUsage);
   }
 
   if (getGeminiKey()) {
-    return runWithGemini(messages, ctx);
+    return runWithGemini(messages, ctx, onUsage);
   }
 
   throw new Error(
@@ -372,6 +393,17 @@ export async function confirmAssistantAction(
       toolsUsed: [],
       pendingConfirmation: null,
     };
+  }
+
+  if (phase4Enabled()) {
+    const digest = createHash("sha256").update(pending.id).digest("hex");
+    const { error } = await supabaseAdmin.from("frizeo3_assistant_confirmed").insert({
+      tenant_id: ctx.tenantId, digest, expires_at: new Date(pending.expiresAt).toISOString(),
+    });
+    if (error?.code === "23505") {
+      return { reply: "Confirmarea a fost deja folosită.", toolsUsed: [], pendingConfirmation: null };
+    }
+    if (error) throw new Error("Confirmarea nu poate fi verificată temporar.");
   }
 
   if (!accept) {

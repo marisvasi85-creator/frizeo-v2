@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { hasAnalyticsConsent } from "@/lib/analytics/consent";
+import { hasAnalyticsConsent, hasAnyOptionalConsent } from "@/lib/analytics/consent";
 import { trackFirstPartyEventOnce } from "@/lib/analytics/firstParty";
 import {
   flushPendingTrackers,
@@ -36,6 +36,8 @@ export default function UpgradeButton({
         plan_name: planName,
         plan_price: planPrice ?? null,
       });
+    }
+    if (hasAnyOptionalConsent()) {
       await waitForConfiguredTrackers();
       trackInitiateCheckout({
         planName,
@@ -55,7 +57,7 @@ export default function UpgradeButton({
       const data = await res.json();
 
       if (data.url) {
-        if (hasAnalyticsConsent()) {
+        if (hasAnyOptionalConsent()) {
           await settleTrackerRequests();
         }
         window.location.href = data.url;
@@ -63,7 +65,7 @@ export default function UpgradeButton({
       }
 
       if (data.success) {
-        if (hasAnalyticsConsent()) {
+        if (hasAnyOptionalConsent()) {
           await settleTrackerRequests();
         }
         window.location.href = "/admin/billing?checkout=success&updated=1";

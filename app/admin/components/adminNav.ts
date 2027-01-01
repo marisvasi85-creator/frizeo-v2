@@ -10,6 +10,8 @@ export type AdminNavItem = {
   requiresBarber?: boolean;
 };
 
+type PremiumNavOptions = { premiumSuiteEnabled?: boolean; premiumCostsEnabled?: boolean; paymentsEnabled?: boolean };
+
 /** Salon management — visible to every owner. */
 export const OWNER_ADMIN_ITEMS: AdminNavItem[] = [
   { href: "/admin/dashboard", label: "Dashboard", icon: "🏠" },
@@ -19,6 +21,9 @@ export const OWNER_ADMIN_ITEMS: AdminNavItem[] = [
   { href: "/admin/notifications", label: "Notificări", icon: "🔔" },
   { href: "/admin/barbers", label: "Frizeri", icon: "👥" },
   { href: "/admin/salon", label: "Salon", icon: "🏪" },
+  { href: "/admin/settings/integrations", label: "Integrări", icon: "🔌" },
+  { href: "/admin/marketing/publish", label: "Publicare", icon: "📣" },
+  { href: "/admin/integrations", label: "Integration Lab", icon: "🧪" },
   { href: "/admin/marketing-ai", label: "Marketing AI", icon: "✨" },
   { href: "/admin/assistant", label: "Assistant", icon: "🤖" },
   { href: "/admin/platform-assistant", label: "Growth AI", icon: "🛠️" },
@@ -28,6 +33,7 @@ export const OWNER_ADMIN_ITEMS: AdminNavItem[] = [
   { href: "/api/email/sso", label: "Frizeo Email", icon: "📧" },
   { href: "/admin/billing", label: "Abonament", icon: "💎" },
   { href: "/admin/accounting", label: "Contabilitate", icon: "📒" },
+  { href: "/admin/dpa", label: "Acord date", icon: "📄" },
   { href: "/admin/account", label: "Cont", icon: "🛡️" },
   { href: "/admin/account-deletions", label: "Ștergeri cont", icon: "🗑️" },
   { href: "/admin/billing-refunds", label: "Refund Stripe", icon: "↩️" },
@@ -78,7 +84,7 @@ export function canViewSalonReviews(role: string | null): boolean {
   return canManageSalonReviews(role);
 }
 
-export function buildAdminNavItems(options: {
+export function buildAdminNavItems(options: PremiumNavOptions & {
   role: string | null;
   actsAsBarber: boolean;
   assistantEnabled?: boolean;
@@ -89,6 +95,8 @@ export function buildAdminNavItems(options: {
   accountDeletionsEnabled?: boolean;
   accountingEnabled?: boolean;
   billingRefundsEnabled?: boolean;
+  integrationLabEnabled?: boolean;
+  marketplaceEnabled?: boolean;
 }): AdminNavItem[] {
   const {
     role,
@@ -101,6 +109,8 @@ export function buildAdminNavItems(options: {
     accountDeletionsEnabled = false,
     accountingEnabled = false,
     billingRefundsEnabled = false,
+    integrationLabEnabled = false,
+    marketplaceEnabled = false,
   } = options;
 
   let items: AdminNavItem[];
@@ -109,8 +119,29 @@ export function buildAdminNavItems(options: {
     items = actsAsBarber
       ? interleaveOwnerWithBarberTools()
       : [...OWNER_ADMIN_ITEMS];
+  } else if (role === "manager") {
+    items = [
+      ...INVITED_BARBER_ITEMS,
+      { href: "/admin/settings/integrations", label: "Integrări", icon: "🔌" },
+      { href: "/admin/marketing/publish", label: "Publicare", icon: "📣" },
+    ];
   } else {
     items = [...INVITED_BARBER_ITEMS];
+  }
+  if (marketplaceEnabled && (actsAsBarber || role === "owner")) {
+    items.push({ href: "/admin/professional", label: "Profil profesional", icon: "👤" });
+    if (actsAsBarber && !items.some((item) => item.href === "/admin/my-reviews")) {
+      items.push({ href: "/admin/my-reviews", label: "Evaluările mele", icon: "⭐" });
+    }
+  }
+  if (options.premiumSuiteEnabled && (role === "owner" || role === "manager")) {
+    items.push({ href: "/admin/premium/email", label: "Email salon", icon: "📧" });
+  }
+  if (options.premiumSuiteEnabled && options.premiumCostsEnabled) {
+    items.push({ href: "/admin/premium/costs", label: "Costuri premium", icon: "📊" });
+  }
+  if (options.paymentsEnabled && role === "owner") {
+    items.push({ href: "/admin/payments", label: "Plăți și avansuri", icon: "💳" });
   }
 
   return items.filter((item) => {
@@ -132,6 +163,7 @@ export function buildAdminNavItems(options: {
     if (item.href === "/admin/account-deletions") return accountDeletionsEnabled;
     if (item.href === "/admin/accounting") return accountingEnabled;
     if (item.href === "/admin/billing-refunds") return billingRefundsEnabled;
+    if (item.href === "/admin/integrations") return integrationLabEnabled;
     if (item.requiresBarber && !actsAsBarber) return false;
     return true;
   });
@@ -181,7 +213,7 @@ export function buildMobileMainItems(options: {
   ];
 }
 
-export function buildMobileMoreItems(options: {
+export function buildMobileMoreItems(options: PremiumNavOptions & {
   role: string | null;
   actsAsBarber: boolean;
   assistantEnabled?: boolean;
@@ -192,6 +224,8 @@ export function buildMobileMoreItems(options: {
   accountDeletionsEnabled?: boolean;
   accountingEnabled?: boolean;
   billingRefundsEnabled?: boolean;
+  integrationLabEnabled?: boolean;
+  marketplaceEnabled?: boolean;
 }): AdminNavItem[] {
   const mainHrefs = new Set(
     buildMobileMainItems(options).map((i) => i.href),

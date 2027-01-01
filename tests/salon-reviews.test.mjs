@@ -211,6 +211,8 @@ test("meniul Recenzii salon este pentru owner și manager, separat de testimonia
     accountingEnabled: true,
     billingRefundsEnabled: true,
     platformReviewReportsEnabled: true,
+    integrationLabEnabled: true,
+    marketplaceEnabled: true,
   });
 
   assert.equal(owner.some((item) => item.href === "/admin/reviews"), true);
@@ -235,12 +237,13 @@ test("meniul Recenzii salon este pentru owner și manager, separat de testimonia
   assert.equal(reports, testimonials + 1);
   assert.equal(
     creator.some((item) => item.href === "/admin/settings/integrations"),
-    false,
+    true,
   );
 
   const page = readRepo("app/admin/reviews/page.tsx");
   assert.match(page, /canViewSalonReviews\(session\.role\)/);
   assert.match(page, /listSalonReviewsForAdmin\(\s*session\.tenantId/);
+  assert.match(page, /session\.tenantId/);
   assert.doesNotMatch(page, /searchParams/);
   assert.doesNotMatch(page, /marketing-testimonials/);
   assert.doesNotMatch(readRepo("lib/reviews/salonReviews.ts"), /Math\.max\(limit,\s*50\)/);
@@ -299,6 +302,12 @@ test("doar owner și manager răspund sau raportează, iar ascunderea cere o rap
   assert.equal(canReactivateReportedReview("hidden"), true);
   assert.equal(canReactivateReportedReview("open"), false);
 
+  const creator = buildAdminNavItems({
+    role: "owner",
+    actsAsBarber: true,
+    platformTestimonialsEnabled: true,
+    platformReviewReportsEnabled: true,
+  });
   const manager = buildAdminNavItems({
     role: "manager",
     actsAsBarber: false,
@@ -310,7 +319,18 @@ test("doar owner și manager răspund sau raportează, iar ascunderea cere o rap
     actsAsBarber: true,
     platformReviewReportsEnabled: true,
   });
-  assert.equal(manager.some((item) => item.href === "/admin/review-reports"), false);
+  assert.equal(
+    creator.some((item) => item.href === "/admin/review-reports"),
+    true,
+  );
+  assert.equal(
+    creator.some((item) => item.label === "Recenzii"),
+    true,
+  );
+  assert.equal(
+    manager.some((item) => item.href === "/admin/review-reports"),
+    false,
+  );
   assert.equal(manager.some((item) => item.href === "/admin/reviews"), true);
   assert.equal(barber.some((item) => item.href === "/admin/reviews"), false);
   assert.equal(barber.some((item) => item.href === "/admin/review-reports"), false);
@@ -341,8 +361,11 @@ test("meniul mobil păstrează Recenzii salon lângă Recenzii și se poate deru
   });
   const labels = more.map((item) => item.label);
   const salon = labels.indexOf("Recenzii salon");
+
+  assert.ok(salon >= 0);
   assert.equal(labels[salon + 1], "Recenzii");
   assert.equal(labels[salon + 2], "Raportări recenzii");
+  assert.equal(labels.includes("Recenzii"), true);
 
   const mobile = readRepo("app/admin/components/MobileNav.tsx");
   assert.match(mobile, /max-h-\[85vh\]/);

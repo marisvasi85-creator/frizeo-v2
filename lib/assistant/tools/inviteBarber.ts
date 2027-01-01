@@ -2,7 +2,6 @@ import { getAppUrl } from "@/lib/app/getAppUrl";
 import { sendEmail } from "@/lib/email/email";
 import { barberInvitationTemplate } from "@/lib/email/templates/barber-invitation";
 import {
-  canInviteBarber,
   getBarberLimitState,
   inviteLimitReachedMessage,
   invitesNotAvailableOnPlanMessage,
@@ -65,7 +64,7 @@ export async function inviteBarberTool(
         ? `Poți invita frizeri pe ${state.planName || "planul actual"}. Îți mai rămân ${
             state.invitesLeft == null ? "nelimitat" : state.invitesLeft
           } loc(uri). Dă-mi numele și email-ul.`
-        : `Pe ${state.planName || "planul actual"} nu poți invita frizeri (doar Pro+ / trial salon / Custom). Vezi /admin/barbers și /admin/billing.`,
+        : invitesNotAvailableOnPlanMessage(state.planName),
       data: {
         invites_allowed: state.invitesAllowed,
         invites_left: state.invitesLeft,
@@ -82,7 +81,6 @@ export async function inviteBarberTool(
     .maybeSingle();
   const salonName = tenant?.name || "salonul";
 
-  const allowed = await canInviteBarber(ctx.tenantId);
   const { data: existingInvite } = await supabaseAdmin
     .from("barber_invitations")
     .select("id")
@@ -91,7 +89,7 @@ export async function inviteBarberTool(
     .eq("accepted", false)
     .maybeSingle();
 
-  if (!existingInvite && !allowed) {
+  if (!state.invitesAllowed || (!existingInvite && state.invitesLeft === 0)) {
     return {
       ok: false,
       summary: !state.invitesAllowed

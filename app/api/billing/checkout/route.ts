@@ -1,3 +1,4 @@
+import { seatCheckout } from "@/lib/billing/seatBilling";
 import { NextResponse } from "next/server";
 import { getCurrentRole } from "@/lib/auth/getCurrentRole";
 import {
@@ -15,6 +16,8 @@ import { stripeErrorMessage } from "@/lib/stripe";
 import { getActiveTenant } from "@/lib/tenant/getActiveTenant";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { phase1Enabled } from "@/lib/billing/phase1";
+import { CURRENT_CATALOG } from "@/lib/billing/catalog";
 import {
   BARBER_LIMIT_EXCEEDED_CODE,
   barberLimitExceededMessage,
@@ -81,7 +84,15 @@ export async function POST(req: Request) {
       );
     }
 
-    const fit = await planFitsActiveBarbers(
+    const phase1 = phase1Enabled();
+    if (phase1) {
+      if (planSlug !== PLAN_SLUGS.PRO) return NextResponse.json({error:"Oferta nu este disponibilă."},{status:400});
+      const owner=await supabaseAdmin.from("tenant_users").select("tenant_id").eq("tenant_id",tenant.tenant_id)
+        .eq("user_id",user.id).eq("role","owner").maybeSingle();
+      if (!owner.data || owner.error) return NextResponse.json({error:"Acces restricționat."},{status:403});
+      return NextResponse.json(await seatCheckout(tenant.tenant_id, tenant.name, user.email, targetPlan.id));
+    }
+    const fit = phase1 ? { ok: true as const } : await planFitsActiveBarbers(
       tenant.tenant_id,
       targetPlan.max_barbers ?? null
     );
@@ -245,7 +256,7 @@ export async function POST(req: Request) {
       customerEmail: user.email,
       successUrl,
       cancelUrl,
-      metadata,
+      metadata: phase1 ? { ...metadata, entitlement_catalog: CURRENT_CATALOG } : metadata,
     });
 
     if (!session.url) {

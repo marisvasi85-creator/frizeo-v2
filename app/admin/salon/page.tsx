@@ -13,6 +13,9 @@ import LocationFormFields from "@/app/components/location/LocationFormFields";
 import LocationMigrationBanner from "../components/LocationMigrationBanner";
 import { hasLocationMigration } from "@/lib/location/hasLocationMigration";
 import { isBookingLinkCustomizationEnabled } from "@/lib/slugs/bookingLinkCustomization";
+import { getCurrentPlan } from "@/lib/billing/getCurrentPlan";
+import { resolveEntitlements } from "@/lib/billing/entitlements";
+import { phase1Enabled } from "@/lib/billing/phase1";
 
 export default async function SalonPage() {
   const session = await getAdminSession();
@@ -32,25 +35,14 @@ export default async function SalonPage() {
 
   const [
     tenantRes,
-    subscriptionRes,
+    plan,
     galleryRes,
     activeBarbersRes,
     monthBookingsRes,
     locationMigrationReady,
   ] = await Promise.all([
     supabaseAdmin.from("tenants").select("*").eq("id", tenantId).single(),
-    supabaseAdmin
-      .from("subscriptions")
-      .select(
-        `
-      plans (
-        name,
-        max_barbers
-      )
-    `,
-      )
-      .eq("tenant_id", tenantId)
-      .single(),
+    getCurrentPlan(tenantId),
     supabaseAdmin
       .from("salon_gallery")
       .select("id, image_url, created_at")
@@ -71,7 +63,6 @@ export default async function SalonPage() {
   ]);
 
   const tenant = tenantRes.data;
-  const subscription = subscriptionRes.data;
   const gallery = galleryRes.data;
   const activeBarbers = activeBarbersRes.count;
   const monthBookings = monthBookingsRes.count;
@@ -79,10 +70,7 @@ export default async function SalonPage() {
   const tenantSlug = tenant ? await ensureTenantSlug(tenant) : "";
   const salonUrl = publicSalonUrl(tenantSlug, getAppUrl());
   const customizationEnabled = isBookingLinkCustomizationEnabled();
-  const plan = subscription?.plans as
-    | { name?: string; max_barbers?: number | null }
-    | null
-    | undefined;
+  const entitlements = resolveEntitlements(plan, phase1Enabled());
 
   return (
     <div className="space-y-6">
@@ -103,13 +91,13 @@ export default async function SalonPage() {
         <div className="grid md:grid-cols-3 gap-4">
           <div>
             <p className="text-sm text-frz-ink/60">Plan curent</p>
-            <p className="text-lg font-medium mt-1">💎 {plan?.name || "Free"}</p>
+            <p className="text-lg font-medium mt-1">{entitlements.slug === plan?.slug ? plan.name : "Free"}</p>
           </div>
 
           <div>
             <p className="text-sm text-frz-ink/60">Frizeri activi</p>
             <p className="text-lg font-medium mt-1">
-              {activeBarbers ?? 0} / {plan?.max_barbers ?? 1}
+              {activeBarbers ?? 0} / {entitlements.seatLimit ?? "∞"}
             </p>
           </div>
 

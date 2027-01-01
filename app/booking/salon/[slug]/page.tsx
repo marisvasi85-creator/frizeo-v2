@@ -29,6 +29,10 @@ import SalonReviewsPublic, {
 import RequestSalonReview from "@/app/booking/_components/RequestSalonReview";
 import { publicReviewerName } from "@/lib/reviews/displayName";
 import { getReviewSettings } from "@/lib/reviews/reviewSettings";
+import { phase3Enabled } from "@/lib/marketplace/phase3";
+import { authorReviewPath } from "@/lib/reviews/marketplaceReviews";
+import ProfileLinks from "@/app/booking/_components/ProfileLinks";
+import ProfileServices from "@/app/booking/_components/ProfileServices";
 
 export async function generateMetadata({
   params,
@@ -95,31 +99,34 @@ export default async function SalonPage({
 
   const salon = resolved.tenant;
   const salonLocation = resolveLocation(salon);
+  const marketplace = phase3Enabled();
+  const barberQuery = supabaseAdmin.from("barbers")
+    .select(`id, display_name, slug, active, avatar_url, bio, instagram_url${marketplace ? ", professional_id, online_booking_enabled" : ""}`)
+    .eq("tenant_id", salon.id).eq("active", true).order("display_name");
+  if (marketplace) barberQuery.eq("profile_public", true).is("professional_ended_at", null);
 
-  const [{ data: gallery }, { data: barbers }, seoExtras, reviewSummary] =
+  const [{ data: gallery }, { data: barbers }, seoExtras, reviewSummary, reviewSettings] =
     await Promise.all([
     supabaseAdmin
       .from("salon_gallery")
       .select("*")
       .eq("tenant_id", salon.id)
       .order("created_at"),
-    supabaseAdmin
-      .from("barbers")
-      .select(`
-      id,
-      display_name,
-      slug,
-      active,
-      avatar_url,
-      bio,
-      instagram_url
-    `)
-      .eq("tenant_id", salon.id)
-      .eq("active", true)
-      .order("display_name"),
+    barberQuery.overrideTypes<Array<{
+      id: string; display_name: string | null; slug: string; avatar_url: string | null;
+      bio: string | null; instagram_url: string | null; professional_id?: string; online_booking_enabled?: boolean;
+    }>, { merge: false }>(),
     fetchSalonSeoExtras(salon.id),
     getSalonReviewSummary(salon.id, 8),
+    getReviewSettings(salon.id),
   ]);
+  const ids = (barbers ?? []).flatMap((barber) => barber.professional_id ? [barber.professional_id as string] : []);
+  const professionals = marketplace && ids.length
+    ? (await supabaseAdmin.from("frizeo3_professionals").select("id, specialties, photo_url").in("id", ids)).data
+    : [];
+  const professionalById = new Map((professionals ?? []).map((professional) => [professional.id, professional]));
+  const hasOnlineBooking = salon.online_booking_enabled === true &&
+    (barbers ?? []).some((barber) => barber.online_booking_enabled === true);
 
   const streetAddress =
     (typeof salon.location_address_line === "string" &&
@@ -209,8 +216,10 @@ export default async function SalonPage({
               </p>
             )}
 
-          <SalonReviewScore summary={reviewSummary} />
-          {(await getReviewSettings(salon.id))?.publicRequestsEnabled ? (
+          <SalonReviewScore summary={reviewSummary} salonWide={marketplace} />
+          {marketplace && <ProfileLinks booking={hasOnlineBooking ? `/booking/salon/${salon.slug}#echipa` : undefined}
+            review={reviewSettings?.publicRequestsEnabled ? authorReviewPath(salon.slug) : undefined} />}
+          {reviewSettings?.publicRequestsEnabled ? (
             <RequestSalonReview slug={String(salon.slug)} />
           ) : null}
 
@@ -245,7 +254,9 @@ export default async function SalonPage({
           )}
         </div>
 
-        <div>
+        {marketplace && <SalonReviewsPublic summary={reviewSummary} salonSlug={String(salon.slug)} />}
+
+        <div id="echipa" className="scroll-mt-6">
           <h2 className="text-2xl font-semibold mb-4">Alege frizerul</h2>
 
           <div className="grid gap-4">
@@ -255,12 +266,15 @@ export default async function SalonPage({
                 salonName={String(salon.name)}
                 bookingHref={publicBookingPath(salon.slug, barber.slug)}
                 accessMode={accessModes[barber.id] ?? "open"}
+                marketplace={marketplace}
+                specialties={professionalById.get(barber.professional_id ?? "")?.specialties ?? []}
+                bookingEnabled={!marketplace || (salon.online_booking_enabled === true && barber.online_booking_enabled === true)}
                 reviewCount={barberRatings.get(barber.id)?.count ?? 0}
                 reviewAverage={barberRatings.get(barber.id)?.average ?? null}
                 barber={{
                   id: barber.id,
                   display_name: barber.display_name ?? null,
-                  avatar_url: barber.avatar_url ?? null,
+                  avatar_url: professionalById.get(barber.professional_id ?? "")?.photo_url ?? barber.avatar_url ?? null,
                   bio: barber.bio ?? null,
                   instagram_url: barber.instagram_url ?? null,
                 }}
@@ -268,6 +282,7 @@ export default async function SalonPage({
             ))}
           </div>
         </div>
+        {marketplace && <ProfileServices barbers={(barbers ?? []).map((barber) => barber.id)} />}
 
         {salonLocation && (
           <div className="max-w-xl mx-auto">
@@ -275,10 +290,10 @@ export default async function SalonPage({
           </div>
         )}
 
-        <SalonReviewsPublic
+        {!marketplace && <SalonReviewsPublic
           summary={reviewSummary}
           salonSlug={String(salon.slug)}
-        />
+        />}
       </div>
       <InstallAppPrompt
         variant="booking"

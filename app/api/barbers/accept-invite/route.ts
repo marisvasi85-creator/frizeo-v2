@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
   activeBarberLimitReachedMessage,
-  canCreateBarber,
   getBarberLimitState,
+  invitesNotAvailableOnPlanMessage,
 } from "@/lib/limits/checkBarberLimit";
 import { allocateBarberSlug } from "@/lib/barbers/allocateBarberSlug";
 import {
@@ -16,6 +16,8 @@ import {
   PASSWORD_REQUIREMENTS_MESSAGE,
 } from "@/lib/auth/credentials";
 import { enforceRateLimit } from "@/lib/security/rateLimit";
+import { getAuthUser } from "@/lib/auth/getAuthUser";
+import { phase3Enabled, transferError } from "@/lib/marketplace/phase3";
 
 // ===================================
 // GET INVITATION
@@ -69,6 +71,7 @@ export async function GET(req: Request) {
     }
 
     return NextResponse.json({
+      existingAccountAllowed: phase3Enabled(),
       invitation: {
         id: invitation.id,
         full_name: invitation.full_name,
@@ -96,6 +99,7 @@ export async function POST(req: Request) {
     const {
       token,
       password,
+      useExistingAccount,
     } = await req.json();
     const limited = await enforceRateLimit(req, {
       bucket: "accept-invite",
@@ -104,6 +108,22 @@ export async function POST(req: Request) {
       windowSeconds: 60 * 60,
     });
     if (limited) return limited;
+
+    if (useExistingAccount === true && phase3Enabled()) {
+      const user = await getAuthUser();
+      if (!user?.email_confirmed_at || !user.email) {
+        return NextResponse.json({ error: "Autentifică-te cu contul care are adresa confirmată din invitație." }, { status: 401 });
+      }
+      if (typeof token !== "string" || !token || token.length > 200) {
+        return NextResponse.json({ error: "Invitație invalidă." }, { status: 400 });
+      }
+      const { error } = await supabaseAdmin.rpc("frizeo3_move_professional", {
+        p_user: user.id, p_verified_email: user.email, p_invite_token: token,
+        p_salon_name: null, p_slug: null,
+      });
+      if (error) return NextResponse.json({ error: transferError(error.message) }, { status: 409 });
+      return NextResponse.json({ success: true });
+    }
 
     if (!token || !password) {
       return NextResponse.json(
@@ -141,14 +161,14 @@ export async function POST(req: Request) {
       );
     }
 
-    const allowed = await canCreateBarber(invitation.tenant_id);
-
-    if (!allowed) {
-      const state = await getBarberLimitState(invitation.tenant_id);
-      const limit = state?.limit ?? 0;
+    const state = await getBarberLimitState(invitation.tenant_id);
+    if (!state?.invitesAllowed) {
+      return NextResponse.json({ error: invitesNotAvailableOnPlanMessage(state?.planName) }, { status: 403 });
+    }
+    if (state.limit !== null && state.activeCount >= state.limit) {
       return NextResponse.json(
         {
-          error: activeBarberLimitReachedMessage(limit),
+          error: activeBarberLimitReachedMessage(state.limit),
           code: "BARBER_LIMIT_EXCEEDED",
         },
         { status: 403 }
@@ -234,6 +254,15 @@ export async function POST(req: Request) {
   .single();
 
     if (barberError || !barber) {
+      if (barberError?.code === "23514" && barberError.message === "BARBER_LIMIT_EXCEEDED") {
+        const { error: rollbackError } = await supabaseAdmin.auth.admin.deleteUser(userId);
+        if (rollbackError) throw rollbackError;
+        const state = await getBarberLimitState(invitation.tenant_id);
+        return NextResponse.json({
+          error: activeBarberLimitReachedMessage(state?.limit ?? 0),
+          code: "BARBER_LIMIT_EXCEEDED",
+        }, { status: 409 });
+      }
       throw barberError ?? new Error("Nu s-a putut crea profilul frizerului.");
     }
 

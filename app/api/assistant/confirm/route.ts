@@ -9,6 +9,7 @@ import {
 } from "@/lib/assistant/config";
 import { buildAssistantToolContext } from "@/lib/assistant/buildToolContext";
 import { confirmAssistantAction } from "@/lib/assistant/runChat";
+import { getPremiumAccess, premiumDenialResponse } from "@/lib/billing/premium";
 
 export async function POST(req: Request) {
   if (!isFrizeoAssistantEnabled()) {
@@ -20,6 +21,7 @@ export async function POST(req: Request) {
 
   const auth = await requireTenantAccess(["owner", "manager", "barber"]);
   if (isAuthError(auth)) return auth;
+  if (!(await getPremiumAccess(auth.tenantId, "assistant_ai")).allowed) return premiumDenialResponse("assistant_ai");
 
   if (!isAssistantLlmConfigured()) {
     return NextResponse.json(

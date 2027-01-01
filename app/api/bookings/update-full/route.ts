@@ -7,7 +7,7 @@ import {
   serviceBelongsToTenant,
 } from "@/lib/auth/requireTenantAccess";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { addMinutesToTime, timesOverlap } from "@/lib/schedule/time";
+import { addMinutesToTime, timesOverlap, timeToMinutes } from "@/lib/schedule/time";
 import { getActiveBookings } from "@/lib/schedule/bookings";
 import { normalizeClientNotes } from "@/lib/bookings/normalizeClientNotes";
 import { assertBookingLeadTimeForBarber } from "@/lib/bookings/bookingLeadTime";
@@ -67,7 +67,7 @@ export async function POST(req: Request) {
 
     const { data: booking } = await supabaseAdmin
       .from("bookings")
-      .select("barber_id, barber_service_id")
+      .select("*")
       .eq("id", id)
       .single();
 
@@ -88,7 +88,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Serviciu invalid" }, { status: 400 });
     }
 
-    const duration = service?.duration || 30;
+    if (booking?.frizeo5_payment_required && barber_service_id && barber_service_id !== booking.barber_service_id) {
+      return NextResponse.json({ error: "Serviciul poate fi schimbat prin anulare și o programare nouă." }, { status: 409 });
+    }
+    const duration = booking?.frizeo5_payment_required
+      ? timeToMinutes(booking.end_time) - timeToMinutes(booking.start_time) : service?.duration || 30;
     const end_time = addMinutesToTime(start_time, duration);
 
     const { data: existing } = await supabaseAdmin
@@ -126,7 +130,7 @@ export async function POST(req: Request) {
         client_phone,
         client_email: client_email ?? null,
         client_notes: normalizeClientNotes(client_notes),
-        barber_service_id,
+        barber_service_id: booking?.frizeo5_payment_required ? booking.barber_service_id : barber_service_id,
         date,
         start_time,
         end_time,

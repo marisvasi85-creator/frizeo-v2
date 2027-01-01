@@ -6,6 +6,9 @@ import { isPlatformCreatorEmail } from "@/lib/auth/requirePlatformCreator";
 import { formatReviewDate } from "@/lib/reviews/eligibility";
 import { listReviewReportsForCreator } from "@/lib/reviews/salonReviewModeration";
 import ReportDecisionForm from "./ReportDecisionForm";
+import { phase3Enabled } from "@/lib/marketplace/phase3";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { resolveProfessionalReport } from "./actions";
 
 export default async function ReviewReportsPage() {
   const user = await getAuthUser();
@@ -16,6 +19,9 @@ export default async function ReviewReportsPage() {
   const reports = await listReviewReportsForCreator();
   const open = reports?.filter((report) => report.status === "open") ?? [];
   const hidden = reports?.filter((report) => report.status === "hidden") ?? [];
+  const individual = phase3Enabled() ? await supabaseAdmin.from("barber_review_reports")
+    .select("id, reason, status, barber_reviews!inner(rating,comment,barbers!inner(display_name))")
+    .in("status", ["open", "hidden"]).order("created_at", { ascending: false }).limit(100) : null;
 
   return (
     <div className="space-y-6 min-w-0">
@@ -34,6 +40,32 @@ export default async function ReviewReportsPage() {
           <ReportSection title="De analizat" reports={open} />
           <ReportSection title="Ascunse după raportare" reports={hidden} />
         </div>
+      )}
+      {individual && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Raportări pentru recenziile individuale</h2>
+          {individual.error && <p>Raportările individuale nu au putut fi încărcate.</p>}
+          {individual.data?.length === 0 && <p>Nu sunt raportări individuale de analizat.</p>}
+          {individual.data?.map((report) => {
+            const review = report.barber_reviews as unknown as { rating: number; comment: string | null; barbers: { display_name: string } };
+            return (
+              <article key={report.id} className="space-y-3 rounded-2xl border border-frz-line bg-frz-card p-4">
+                <p className="font-semibold">{review.barbers.display_name} · {review.rating}/5</p>
+                {review.comment && <p className="break-words">{review.comment}</p>}
+                <p className="text-sm break-words">Motivul raportării · {report.reason}</p>
+                <form action={resolveProfessionalReport} className="flex flex-wrap gap-3">
+                  <input type="hidden" name="reportId" value={report.id} />
+                  {report.status === "hidden" ? <button name="action" value="reactivated" className="underline">Reactivează</button> : (
+                    <>
+                      <button name="action" value="hidden" className="underline">Ascunde</button>
+                      <button name="action" value="dismissed" className="underline">Respinge raportarea</button>
+                    </>
+                  )}
+                </form>
+              </article>
+            );
+          })}
+        </section>
       )}
     </div>
   );

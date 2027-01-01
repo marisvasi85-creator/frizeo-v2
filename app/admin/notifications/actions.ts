@@ -5,7 +5,8 @@ import { getCurrentBarberInTenant } from "@/lib/supabase/getCurrentBarberInTenan
 import { getCurrentRole } from "@/lib/auth/getCurrentRole";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getCurrentPlan } from "@/lib/billing/getCurrentPlan";
-import { planAllowsExtendedSms, planAllowsSms } from "@/lib/billing/plans";
+import { phase1Enabled } from "@/lib/billing/phase1";
+import { resolveEntitlements } from "@/lib/billing/entitlements";
 import type { SaveFormState } from "../components/saveFormState";
 
 function smsField(
@@ -34,8 +35,8 @@ export async function updateNotifications(
     }
 
     const plan = await getCurrentPlan(barber.tenant_id);
-    const reminderSmsAllowed = planAllowsSms(plan);
-    const extendedSmsAllowed = planAllowsExtendedSms(plan);
+    const { smsReminder: reminderSmsAllowed, smsExtended: extendedSmsAllowed } =
+      resolveEntitlements(plan, phase1Enabled());
 
     const { error } = await supabaseAdmin.from("notification_settings").upsert(
       {

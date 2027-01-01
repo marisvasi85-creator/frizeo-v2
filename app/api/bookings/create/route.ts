@@ -39,6 +39,10 @@ import {
   publicAccessMessage,
 } from "@/lib/barber-access/server";
 import { enforceRateLimit } from "@/lib/security/rateLimit";
+import { isIsolatedStaging } from "@/lib/billing/phase1";
+import { getPaymentQuotes, type PaymentQuote } from "@/lib/payments/quotes";
+import { beginBookingPayment, checkoutLocation, isPaymentUuid, paymentForRetry } from "@/lib/payments/bookingPayments";
+import { refundPolicyVersion } from "@/lib/payments/display";
 
 export async function POST(req: Request) {
   try {
@@ -84,6 +88,11 @@ export async function POST(req: Request) {
     let settings: Awaited<ReturnType<typeof getNotificationSettings>> | null =
       null;
     let smsAllowed = false;
+    let paymentQuote: PaymentQuote | undefined;
+    const requestId = isPaymentUuid(body.paymentRequestId) ? body.paymentRequestId : null;
+    const acceptQuote = (quote: PaymentQuote) => quote.ready && quote.amount_minor != null && requestId &&
+      body.paymentConsent?.refundPolicy === refundPolicyVersion && body.paymentConsent?.version === quote.version &&
+      body.paymentConsent?.amountMinor === quote.amount_minor;
 
     if (isOneShot) {
       const limited = await enforceRateLimit(req, {
@@ -103,6 +112,22 @@ export async function POST(req: Request) {
         bypassMinNotice = true;
         isDashboardBooking = true;
         dashboardActorId = dashboardContext.auth.user.id;
+      }
+
+      if (!isDashboardBooking && isIsolatedStaging()) {
+        if (requestId && [barber_id, barber_service_id].every(isPaymentUuid) &&
+          typeof date === "string" && typeof start_time === "string" && typeof client_phone === "string") {
+          const previous = await paymentForRetry({
+            requestId, barberId: barber_id, serviceId: barber_service_id, date, start: start_time, phone: client_phone,
+          });
+          if (previous) return NextResponse.json({ requiresPayment: true, ...await checkoutLocation(previous) }, { status: 202 });
+        }
+        paymentQuote = (await getPaymentQuotes(barber_id)).find((quote) => quote.service_id === barber_service_id);
+        if (paymentQuote && !acceptQuote(paymentQuote)) {
+          return NextResponse.json({
+            error: paymentQuote.ready ? "Verifică avansul și acceptă condițiile de plată." : "Plata online pentru acest serviciu nu este momentan disponibilă.",
+          }, { status: paymentQuote.ready ? 409 : 503 });
+        }
       }
 
       const reserved = await reservePendingHold({
@@ -290,6 +315,29 @@ if (!limit.allowed) {
 
     const confirmId = String(bookingId || booking.id);
     const notes = normalizeClientNotes(client_notes);
+    if (!isDashboardBooking && isIsolatedStaging()) {
+      paymentQuote ??= (await getPaymentQuotes(booking.barber_id)).find((quote) => quote.service_id === booking.barber_service_id);
+      if (paymentQuote || booking.frizeo5_payment_required) {
+        if (!paymentQuote || !acceptQuote(paymentQuote) || typeof client_name !== "string" || typeof client_phone !== "string") {
+          return NextResponse.json({ error: "Pentru acest serviciu, confirmarea se face după plata online." }, { status: 409 });
+        }
+        const payment = await beginBookingPayment({
+          bookingId: confirmId, requestId, version: paymentQuote.version, amount: paymentQuote.amount_minor!,
+          clientName: client_name.trim().slice(0, 150), phone: client_phone.trim().slice(0, 32),
+          email: typeof client_email === "string" ? client_email.trim().slice(0, 254) : null, notes,
+        }).catch(async () => {
+          if (slotAlreadyReserved) await supabase.from("bookings").update({ status: "cancelled" })
+            .eq("id", confirmId).eq("status", "pending").eq("frizeo5_payment_required", false);
+          return null;
+        });
+        if (!payment) return NextResponse.json({ error: "Intervalul sau tariful s-a schimbat. Verifică disponibilitatea." }, { status: 409 });
+        try {
+          return NextResponse.json({ requiresPayment: true, ...await checkoutLocation(payment) }, { status: 202 });
+        } catch {
+          return NextResponse.json({ error: "Plata nu a putut fi deschisă. Încearcă din nou cât timp intervalul este rezervat." }, { status: 503 });
+        }
+      }
+    }
     const useNotificationOutbox =
       !isDashboardBooking && isBookingNotificationOutboxEnabled();
     let notificationOutboxActive = useNotificationOutbox;

@@ -8,6 +8,9 @@ import {
 import { interpretQuotaReservation, type QuotaReservation } from "./quota";
 import type { GenerateMarketingResult } from "./types";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getPremiumAccess, premiumDailyLimit } from "@/lib/billing/premium";
+import { consumablesEnabled } from "@/lib/billing/consumables/config";
+import { creditBalances } from "@/lib/billing/consumables/ledger";
 
 let usageTableReady: boolean | null = null;
 let countedColumnReady: boolean | null = null;
@@ -54,6 +57,8 @@ export type MarketingAIUsageStatus = {
   unlimited: boolean;
   countsTowardLimit: boolean;
   migrationReady: boolean;
+  period?: string;
+  walletAvailable?: number | null;
 };
 
 async function countUsageForToday(tenantId: string): Promise<number> {
@@ -77,6 +82,29 @@ async function countUsageForToday(tenantId: string): Promise<number> {
 export async function getMarketingAIUsageStatus(
   tenantId: string,
 ): Promise<MarketingAIUsageStatus> {
+  const entitlement = await getPremiumAccess(tenantId, "marketing_ai");
+  if (entitlement.enabled && entitlement.source !== "legacy") {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const query = () => supabaseAdmin.from("frizeo3_premium_operations")
+      .select("tenant_id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("capability", "marketing_ai");
+    const wallet = entitlement.source === "subscription" && getMarketingAIProviderConfig().provider !== "template";
+    const [day, demo, balances] = await Promise.all([
+      query().gte("created_at", today.toISOString()),
+      entitlement.demoStart ? query().eq("demo_started_at", entitlement.demoStart) : null,
+      wallet && consumablesEnabled() ? creditBalances(tenantId).catch(() => null) : null,
+    ]);
+    const dailyCap = premiumDailyLimit("marketing_ai");
+    const useDemo = demo && entitlement.limit != null && entitlement.limit - (demo.count ?? 0) <= dailyCap - (day.count ?? 0);
+    const used = useDemo ? demo.count ?? 0 : day.count ?? 0;
+    const limit = useDemo ? entitlement.limit! : dailyCap;
+    return {
+      used, limit, remaining: Math.max(0, limit - used), unlimited: false, countsTowardLimit: true,
+      planLabel: entitlement.source === "demo" ? "Demo" : "Premium",
+      migrationReady: !day.error && !demo?.error, period: useDemo ? "în demo" : "azi",
+      walletAvailable: wallet ? balances?.find((balance) => balance.wallet === "marketing_ai")?.available ?? null : undefined,
+    };
+  }
   const [plan, migrationReady] = await Promise.all([
     getCurrentPlan(tenantId),
     hasMarketingAIUsageTable(),

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import FrizeoMark from "@/app/components/FrizeoMark";
 import { buildAdminNavItems } from "./adminNav";
 
 export default function Sidebar({
@@ -15,6 +16,11 @@ export default function Sidebar({
   accountDeletionsEnabled = false,
   accountingEnabled = false,
   billingRefundsEnabled = false,
+  integrationLabEnabled = false,
+  marketplaceEnabled = false,
+  premiumSuiteEnabled = false,
+  premiumCostsEnabled = false,
+  paymentsEnabled = false,
 }: {
   role: string | null;
   actsAsBarber?: boolean;
@@ -26,6 +32,11 @@ export default function Sidebar({
   accountDeletionsEnabled?: boolean;
   accountingEnabled?: boolean;
   billingRefundsEnabled?: boolean;
+  integrationLabEnabled?: boolean;
+  marketplaceEnabled?: boolean;
+  premiumSuiteEnabled?: boolean;
+  premiumCostsEnabled?: boolean;
+  paymentsEnabled?: boolean;
 }) {
   const pathname = usePathname();
   const navItems = buildAdminNavItems({
@@ -39,13 +50,18 @@ export default function Sidebar({
     accountDeletionsEnabled,
     accountingEnabled,
     billingRefundsEnabled,
+    integrationLabEnabled,
+    marketplaceEnabled,
+    premiumSuiteEnabled,
+    premiumCostsEnabled,
+    paymentsEnabled,
   });
 
   return (
     <aside className="hidden md:flex w-64 border-r border-frz-line p-6 flex-col justify-between bg-frz-card">
       <div>
         <h2 className="text-xl font-semibold mb-8 tracking-wide text-frz-ink">
-          Frizeo
+          <FrizeoMark />
         </h2>
 
         <nav className="flex flex-col gap-2">

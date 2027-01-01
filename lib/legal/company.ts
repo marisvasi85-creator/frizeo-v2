@@ -1,3 +1,5 @@
+import { phase1Enabled } from "@/lib/billing/phase1";
+
 export const LEGAL_COMPANY = {
   name: "Electricsmart.Co SRL",
   cui: "47684690",
@@ -12,8 +14,12 @@ export const LEGAL_COMPANY = {
   /** E.164 for `tel:` links, schema.org and WhatsApp. */
   phoneE164: "+40753332181",
   website: "https://www.frizeo.ro",
-  lastUpdated: "15 septembrie 2026",
+  lastUpdated: "15 noiembrie 2026",
 };
+
+export function legalUpdatedLabel(): string {
+  return phase1Enabled() ? "1 ianuarie 2027" : LEGAL_COMPANY.lastUpdated;
+}
 
 export function companyTelHref(): string {
   return `tel:${LEGAL_COMPANY.phoneE164}`;

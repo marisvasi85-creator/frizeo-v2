@@ -18,9 +18,12 @@ import {
   requireTenantAccess,
 } from "@/lib/auth/requireTenantAccess";
 import { assertBookingLeadTimeForBarber } from "@/lib/bookings/bookingLeadTime";
-import { addMinutesToTime } from "@/lib/schedule/time";
+import { addMinutesToTime, timeToMinutes } from "@/lib/schedule/time";
 import { enforceRateLimit } from "@/lib/security/rateLimit";
 import { allowBarberScheduling } from "@/lib/barbers/requireActiveBarberForBooking";
+import { isIsolatedStaging } from "@/lib/billing/phase1";
+import { parseBookingDateTime } from "@/lib/bookings/bookingTimezone";
+import { isStagingBackgroundJobsEnabled } from "@/lib/app/environment";
 
 export async function POST(req: Request) {
   try {
@@ -80,9 +83,9 @@ export async function POST(req: Request) {
     }
 
     // 🔥 BLOCK 2H
-    const bookingTime = new Date(
-      `${oldBooking.date}T${oldBooking.start_time}`
-    );
+    const paidFlow = isIsolatedStaging() && oldBooking.frizeo5_payment_required === true;
+    const bookingTime = paidFlow ? parseBookingDateTime(oldBooking.date, oldBooking.start_time)
+      : new Date(`${oldBooking.date}T${oldBooking.start_time}`);
 
     if (bookingTime <= new Date(Date.now() + 2 * 60 * 60 * 1000)) {
       return NextResponse.json(
@@ -127,10 +130,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const calculatedEndTime = addMinutesToTime(
-      new_start_time,
-      selectedService.duration,
-    );
+    const duration = paidFlow ? timeToMinutes(oldBooking.end_time) - timeToMinutes(oldBooking.start_time) : selectedService.duration;
+    const calculatedEndTime = addMinutesToTime(new_start_time, duration);
 
     let bypassMinNotice = false;
     const auth = await requireTenantAccess(["owner", "manager", "barber"]);
@@ -170,11 +171,11 @@ export async function POST(req: Request) {
     }
 
     // 🔥 FOLOSIM DATELE NOI SAU FALLBACK
-    const finalName = client_name ?? oldBooking.client_name;
-    const finalPhone = client_phone ?? oldBooking.client_phone;
-    const finalEmail = client_email ?? oldBooking.client_email;
+    const finalName = paidFlow ? oldBooking.client_name : client_name ?? oldBooking.client_name;
+    const finalPhone = paidFlow ? oldBooking.client_phone : client_phone ?? oldBooking.client_phone;
+    const finalEmail = paidFlow ? oldBooking.client_email : client_email ?? oldBooking.client_email;
     const finalNotes =
-      client_notes !== undefined
+      !paidFlow && client_notes !== undefined
         ? normalizeClientNotes(client_notes)
         : oldBooking.client_notes ?? null;
     const settings =
@@ -184,7 +185,9 @@ export async function POST(req: Request) {
     const smsAllowed = await extendedSmsAllowedForTenant(oldBooking.tenant_id);
     // Atomic create + cancel (DB transaction) — avoids double booking on crash mid-flow.
     const { data: newBooking, error: rpcError } =
-      await supabase.rpc("reschedule_booking_safe", {
+      paidFlow ? await supabase.rpc("frizeo5_reschedule_paid", {
+        p_booking: oldBooking.id, p_token: token, p_date: new_date, p_start: new_start_time,
+      }) : await supabase.rpc("reschedule_booking_safe", {
         p_old_booking_id: oldBooking.id,
         p_date: new_date,
         p_start: new_start_time,
@@ -207,6 +210,10 @@ export async function POST(req: Request) {
     { status: 400 }
   );
 }
+
+    if (paidFlow && !isStagingBackgroundJobsEnabled()) {
+      return NextResponse.json({ success: true, bookingId: newBooking.id, cancelToken: newBooking.cancel_token });
+    }
 
     // 🔥 EMAIL BARBER
     let barberEmail: string | null = null;

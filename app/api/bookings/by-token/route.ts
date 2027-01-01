@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/security/rateLimit";
+import { isIsolatedStaging } from "@/lib/billing/phase1";
+import { paymentForBooking } from "@/lib/payments/bookingPayments";
 
 export async function POST(req: Request) {
   const limited = await enforceRateLimit(req, {
@@ -34,5 +36,13 @@ export async function POST(req: Request) {
     );
   }
 
+  if (isIsolatedStaging()) {
+    const payment = await paymentForBooking(data.id);
+    if (payment) return NextResponse.json({
+      ...data,
+      refundableMinor: payment.disputed ? null : payment.amount_minor - payment.refunded_minor,
+      paidMinor: payment.amount_minor,
+    });
+  }
   return NextResponse.json(data);
 }

@@ -1,8 +1,9 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { planHasActiveEntitlements } from "./entitlements";
+import { decideEntitlement, planHasActiveEntitlements, resolveEntitlements } from "./entitlements";
 import { getCurrentPlan } from "./getCurrentPlan";
 import { getPlanIdBySlug } from "./getPlanIdBySlug";
 import { PLAN_SLUGS } from "./plans";
+import { freeBookingEnabled } from "./phase1";
 
 async function resolveFreeBookingLimit(): Promise<number | null> {
   const freePlanId = await getPlanIdBySlug(PLAN_SLUGS.FREE);
@@ -20,6 +21,9 @@ async function resolveFreeBookingLimit(): Promise<number | null> {
 }
 
 export async function checkBookingLimit(tenantId: string) {
+  if (freeBookingEnabled()) {
+    return decideEntitlement(resolveEntitlements(null, true), "booking");
+  }
   const plan = await getCurrentPlan(tenantId);
 
   if (!plan) {

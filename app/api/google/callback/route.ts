@@ -1,3 +1,4 @@
+import {calendarAccess} from "@/lib/billing/calendarAccess";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getCurrentBarberInTenant } from "@/lib/supabase/getCurrentBarberInTenant";
@@ -71,6 +72,8 @@ export async function GET(req: NextRequest) {
   if (!barber) {
     return redirectToProfile(appUrl, { google: "no_barber" });
   }
+
+  if (!(await calendarAccess(barber.tenant_id))) return NextResponse.json({error:"Google Calendar necesită Pro."},{status:403});
 
   let googleEmail: string | null = null;
 

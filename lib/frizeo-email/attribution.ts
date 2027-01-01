@@ -284,6 +284,7 @@ export async function recordSignupAndTrialConversions(input: {
   tenantId: string;
   email: string;
   analyticsContext?: FirstPartyAnalyticsContext | null;
+  trialStarted?: boolean;
 }): Promise<void> {
   try {
     const token = await readAttributionCookieToken();
@@ -321,11 +322,13 @@ export async function recordSignupAndTrialConversions(input: {
       conversion_type: "signup",
       idempotency_key: `signup:user:${input.userId}`,
     });
-    await insertConversion({
-      ...common,
-      conversion_type: "trial_started",
-      idempotency_key: `trial_started:tenant:${input.tenantId}`,
-    });
+    if (input.trialStarted !== false) {
+      await insertConversion({
+        ...common,
+        conversion_type: "trial_started",
+        idempotency_key: `trial_started:tenant:${input.tenantId}`,
+      });
+    }
   } catch (error) {
     console.error("[marketing-attribution] signup capture failed", error);
   }

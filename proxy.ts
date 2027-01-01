@@ -4,6 +4,7 @@ import { getAuthCookieOptions } from "@/lib/supabase/cookieOptions";
 import { hostnameFromRequest } from "@/lib/app/environment";
 import { getFrizeoAppUrl, isEmailHost } from "@/lib/frizeo-email/config";
 import { isPlatformAdminEmail } from "@/lib/auth/requirePlatformAdmin";
+import { recoveryCallbackUrl } from "@/lib/auth/recoveryRedirect";
 import {
   emailHostPathAction,
   isPublicEmailPath,
@@ -28,6 +29,14 @@ function rewriteEmailHostPath(req: NextRequest): NextResponse | null {
 
 export async function proxy(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
+
+  const recoveryRedirect = recoveryCallbackUrl(
+    req.url,
+    req.nextUrl.searchParams.get("code"),
+  );
+  if (recoveryRedirect && !isEmailHost(req.headers.get("host"))) {
+    return NextResponse.redirect(recoveryRedirect);
+  }
 
   // Cron / webhooks / internal workers auth with secrets, not cookies.
   // Must not 307 to /login when cron-job.org hits email.frizeo.ro/api/internal/*.
@@ -101,6 +110,7 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
     "/admin",
     "/admin/:path*",
     "/email",

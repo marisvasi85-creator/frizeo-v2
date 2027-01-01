@@ -1,4 +1,5 @@
 import { recordSmsSend, type SmsType } from "@/lib/sms/usage";
+import { assertStagingPhoneRecipient } from "@/lib/notifications/stagingRecipientGuard";
 
 export type SendSmsResult =
   | { ok: true; data: unknown }
@@ -21,6 +22,8 @@ export async function sendSms({
   /** Required for usage tracking (Platform AI). */
   meta?: SendSmsMeta;
 }): Promise<SendSmsResult> {
+  assertStagingPhoneRecipient(phone);
+
   const formattedPhone = phone.replace(/\s/g, "").replace(/^0/, "40");
 
   const logAttempt = async (

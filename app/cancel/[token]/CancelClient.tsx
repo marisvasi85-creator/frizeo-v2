@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatPaymentAmount } from "@/lib/payments/display";
 
 export default function CancelClient({ token }: { token: string }) {
   const [loading, setLoading] = useState(false);
@@ -55,7 +56,7 @@ export default function CancelClient({ token }: { token: string }) {
     }
 
     // 🔥 redirect frumos
-    window.location.href = "/cancel/confirmed";
+    window.location.href = data.refundRequested ? "/cancel/confirmed?refund=1" : "/cancel/confirmed";
   };
 
   // 🔴 ERROR
@@ -94,6 +95,8 @@ export default function CancelClient({ token }: { token: string }) {
           <p><b>📅</b> {booking.date}</p>
           <p><b>⏰</b> {booking.start_time}</p>
           <p><b>👤</b> {booking.client_name}</p>
+          {typeof booking.paidMinor === "number" && <p>Plătit în Test Mode · {formatPaymentAmount(booking.paidMinor)}</p>}
+          {typeof booking.refundableMinor === "number" && <p>De rambursat în Test Mode · {formatPaymentAmount(booking.refundableMinor)}. Stripe va confirma rezultatul.</p>}
         </div>
       </div>
 

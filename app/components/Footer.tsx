@@ -7,6 +7,7 @@ import {
   LEGAL_LINKS,
 } from "@/lib/legal/company";
 import CookiePreferencesButton from "./CookiePreferencesButton";
+import { phase1Enabled } from "@/lib/billing/phase1";
 
 export default function Footer() {
   const companyLine = companyFooterLine();
@@ -94,6 +95,30 @@ export default function Footer() {
             <li>
               <Link href="/cookies" className="hover:text-black">
                 Politica cookies
+              </Link>
+            </li>
+            <li>
+              <Link href="/stergere-date" className="hover:text-black">
+                Ștergerea datelor din integrări
+              </Link>
+            </li>
+            {phase1Enabled() ? (
+              <>
+                <li>
+                  <Link href="/stergere-cont" className="hover:text-black">
+                    Ștergerea contului și a datelor
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/anulare-rambursare" className="hover:text-black">
+                    Anulare, avans și rambursare
+                  </Link>
+                </li>
+              </>
+            ) : null}
+            <li>
+              <Link href="/dpa" className="hover:text-black">
+                Acord de prelucrare
               </Link>
             </li>
             <li>

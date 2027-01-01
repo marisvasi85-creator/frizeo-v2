@@ -1,3 +1,4 @@
+import {calendarAccess} from "@/lib/billing/calendarAccess";
 import { NextResponse } from "next/server";
 import { getCurrentBarberInTenant } from "@/lib/supabase/getCurrentBarberInTenant";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -9,6 +10,8 @@ export async function POST() {
   if (!barber) {
     return NextResponse.json({ error: "Nu ești autentificat." }, { status: 401 });
   }
+
+  if (!(await calendarAccess(barber.tenant_id))) return NextResponse.json({error:"Google Calendar necesită Pro."},{status:403});
 
   const { data: googleAccount } = await supabaseAdmin
     .from("barber_google_accounts")

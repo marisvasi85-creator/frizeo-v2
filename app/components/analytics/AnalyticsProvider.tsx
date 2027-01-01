@@ -4,7 +4,12 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import Script from "next/script";
 import { getAnalyticsConfig } from "@/lib/analytics/config";
-import { hasAnalyticsConsent, onConsentChange } from "@/lib/analytics/consent";
+import {
+  hasAnalyticsConsent,
+  hasAnyOptionalConsent,
+  hasMarketingConsent,
+  onConsentChange,
+} from "@/lib/analytics/consent";
 import {
   isAcquisitionPath,
   trackFirstPartyEvent,
@@ -20,7 +25,9 @@ function AnalyticsInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const config = getAnalyticsConfig();
-  const [consent, setConsent] = useState(false);
+  const [analyticsConsent, setAnalyticsConsent] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
+  const consent = analyticsConsent || marketingConsent;
   const [ready, setReady] = useState(false);
   const skipInitialPageView = useRef(true);
   const lastFirstPartyPage = useRef("");
@@ -31,11 +38,15 @@ function AnalyticsInner() {
   useLayoutEffect(() => {
     // Read localStorage after mount to avoid SSR mismatch.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- consent lives in localStorage
-    setConsent(hasAnalyticsConsent());
+    setAnalyticsConsent(hasAnalyticsConsent());
+    setMarketingConsent(hasMarketingConsent());
   }, []);
 
   useEffect(() => {
-    return onConsentChange(() => setConsent(hasAnalyticsConsent()));
+    return onConsentChange(() => {
+      setAnalyticsConsent(hasAnalyticsConsent());
+      setMarketingConsent(hasMarketingConsent());
+    });
   }, []);
 
   useEffect(() => {
@@ -64,12 +75,12 @@ function AnalyticsInner() {
   }, [consent, isSensitiveRoute]);
 
   useEffect(() => {
-    if (isSensitiveRoute || !consent || !isAcquisitionPath(pathname)) return;
+    if (isSensitiveRoute || !analyticsConsent || !isAcquisitionPath(pathname)) return;
     const pageKey = `${pathname}?${searchParams.toString()}`;
     if (lastFirstPartyPage.current === pageKey) return;
     lastFirstPartyPage.current = pageKey;
     void trackFirstPartyEvent("page_view");
-  }, [pathname, searchParams, consent, isSensitiveRoute]);
+  }, [pathname, searchParams, analyticsConsent, isSensitiveRoute]);
 
   useEffect(() => {
     if (isAdminRoute || isSensitiveRoute || !consent || !ready) return;
@@ -82,20 +93,20 @@ function AnalyticsInner() {
 
   // Keep Clarity session cookies active once Frizeo consent is granted (EEA).
   useEffect(() => {
-    if (!consent || isSensitiveRoute || !config.clarityProjectId) return;
+    if (!analyticsConsent || isSensitiveRoute || !config.clarityProjectId) return;
     grantClarityConsent();
-  }, [consent, isSensitiveRoute, config.clarityProjectId, ready]);
+  }, [analyticsConsent, isSensitiveRoute, config.clarityProjectId, ready]);
 
   function onScriptLoaded() {
     markAnalyticsReady();
     setReady(true);
   }
 
-  if (isSensitiveRoute || !consent || !config.isConfigured) return null;
+  if (isSensitiveRoute || !hasAnyOptionalConsent() || !config.isConfigured) return null;
 
   // Keep Clarity mounted across routes (including /admin) so SPA sessions
   // are not torn down on soft navigation. Init only once via boot guard.
-  const usesClarity = Boolean(config.clarityProjectId);
+  const usesClarity = analyticsConsent && Boolean(config.clarityProjectId);
   const clarityScript = usesClarity ? (
     <Script
       id="microsoft-clarity"
@@ -106,7 +117,7 @@ function AnalyticsInner() {
         (function(c,l,a,r,i,t,y){
           if (c.__frizeoClarityBooted) {
             if (typeof c[a] === 'function') {
-              c[a]('consentv2', { ad_Storage: 'granted', analytics_Storage: 'granted' });
+              c[a]('consentv2', { ad_Storage: ${marketingConsent ? "'granted'" : "'denied'"}, analytics_Storage: 'granted' });
             }
             return;
           }
@@ -114,44 +125,42 @@ function AnalyticsInner() {
           c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
           t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
           y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-          c[a]('consentv2', { ad_Storage: 'granted', analytics_Storage: 'granted' });
+          c[a]('consentv2', { ad_Storage: ${marketingConsent ? "'granted'" : "'denied'"}, analytics_Storage: 'granted' });
         })(window, document, "clarity", "script", ${JSON.stringify(config.clarityProjectId)});
       `}
     </Script>
   ) : null;
 
-  if (config.gtmId) {
-    return (
-      <>
-        <Script id="gtm-loader" strategy="afterInteractive" onLoad={onScriptLoaded}>
-          {`
-            (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-            new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-            j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-            'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-            })(window,document,'script','dataLayer','${config.gtmId}');
-          `}
-        </Script>
-        <noscript>
-          <iframe
-            src={`https://www.googletagmanager.com/ns.html?id=${config.gtmId}`}
-            height="0"
-            width="0"
-            style={{ display: "none", visibility: "hidden" }}
-            title="Google Tag Manager"
-          />
-        </noscript>
-        {clarityScript}
-      </>
-    );
-  }
-
-  const usesMeta = Boolean(config.metaPixelId);
-  const usesGa = Boolean(config.gaMeasurementId);
-  const usesTikTok = Boolean(config.tiktokPixelId);
+  const usesGtm = analyticsConsent && Boolean(config.gtmId);
+  const usesMeta = marketingConsent && Boolean(config.metaPixelId);
+  const usesGa = analyticsConsent && !usesGtm && Boolean(config.gaMeasurementId);
+  const usesTikTok = marketingConsent && Boolean(config.tiktokPixelId);
 
   return (
     <>
+      {usesGtm && (
+        <>
+          <Script id="gtm-loader" strategy="afterInteractive" onLoad={onScriptLoaded}>
+            {`
+              (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+              new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+              j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+              'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+              })(window,document,'script','dataLayer','${config.gtmId}');
+            `}
+          </Script>
+          <noscript>
+            <iframe
+              src={`https://www.googletagmanager.com/ns.html?id=${config.gtmId}`}
+              height="0"
+              width="0"
+              style={{ display: "none", visibility: "hidden" }}
+              title="Google Tag Manager"
+            />
+          </noscript>
+        </>
+      )}
+
       {usesMeta && (
         <>
           <Script id="meta-pixel" strategy="afterInteractive" onLoad={onScriptLoaded}>

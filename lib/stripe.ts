@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { isStaging } from "@/lib/app/environment";
 
 let stripeClient: Stripe | null = null;
 
@@ -7,6 +8,9 @@ export function getStripe(): Stripe {
 
   if (!key) {
     throw new Error("STRIPE_SECRET_KEY lipsește din configurare.");
+  }
+  if (isStaging() && !/^(sk|rk)_test_/.test(key)) {
+    throw new Error("Stripe pe staging necesită o cheie Test Mode.");
   }
 
   if (!stripeClient) {

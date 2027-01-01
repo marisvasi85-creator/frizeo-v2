@@ -1,6 +1,9 @@
 import LegalPageLayout from "@/app/components/LegalPageLayout";
-import { LEGAL_COMPANY } from "@/lib/legal/company";
+import LegalReviewNote from "@/app/components/LegalReviewNote";
+import { LEGAL_COMPANY, legalUpdatedLabel } from "@/lib/legal/company";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
+import { phase1Enabled } from "@/lib/billing/phase1";
+import { commercial } from "@/lib/billing/commercial";
 
 export const metadata = createPageMetadata({
   title: "Termeni și condiții",
@@ -28,8 +31,9 @@ export default function TermsPage() {
 
   return (
     <LegalPageLayout title="Termeni și condiții" path="/terms">
+      <LegalReviewNote />
       <p className="text-sm text-gray-500 mb-8">
-        Ultima actualizare: {c.lastUpdated}
+        Ultima actualizare: {legalUpdatedLabel()}
       </p>
 
       <h2>1. Părțile contractului</h2>
@@ -68,7 +72,14 @@ export default function TermsPage() {
         <li>gestionarea serviciilor;</li>
         <li>link public de programare;</li>
         <li>notificări prin email;</li>
-        <li>notificări SMS (unde sunt incluse în plan);</li>
+        {phase1Enabled() ? (
+          <li>
+            SMS numai pentru abonamentele legacy care l-au contractat. Pe oferta
+            nouă, SMS și WhatsApp nu sunt disponibile comercial;
+          </li>
+        ) : (
+          <li>notificări SMS (unde sunt incluse în plan);</li>
+        )}
         <li>administrarea frizerilor;</li>
         <li>program de lucru;</li>
         <li>zile speciale;</li>
@@ -121,6 +132,88 @@ export default function TermsPage() {
         </li>
       </ul>
 
+      <h3>2.2 Facebook, Instagram, TikTok și Google Business Profile</h3>
+      <p>
+        Salonul poate conecta opțional o pagină Facebook, un cont Instagram
+        profesional, un cont TikTok sau o locație Google Business Profile.
+        Conectarea pornește din Integrări și cere autorizarea pe platforma
+        respectivă.
+      </p>
+      <p>
+        Salonul este responsabil pentru conținutul pe care îl trimite și pentru
+        dreptul de a folosi pagina, contul sau locația. Conținutul publicat
+        rămâne supus regulilor acelei platforme. Deconectarea din Frizeo nu
+        șterge o postare deja publicată acolo.
+      </p>
+      <p>
+        Datele folosite și retragerea accesului sunt descrise în{" "}
+        <a href="/privacy">Politica de confidențialitate</a> și pe pagina{" "}
+        <a href="/stergere-date">Ștergerea datelor din integrări</a>.
+        Autorizarea de pe platformă nu înlocuiește consimțământul pentru
+        cookie-urile de analiză și de marketing.
+      </p>
+      <p>
+        Pentru programările clienților, salonul este operator, iar Frizeo este
+        persoană împuternicită. Acordul este publicat la <a href="/dpa">/dpa</a>.
+        Acești termeni nu îl înlocuiesc. Acceptarea lui nu este cerută pentru
+        programările saloanelor care nu l-au acceptat.
+      </p>
+
+      {phase1Enabled() ? (
+        <>
+          <h3>2.3 Director, profiluri publice și recenzii</h3>
+          <p>
+            Pe staging, un salon poate alege să apară în directorul public.
+            Lista arată numai saloanele care au bifat această opțiune, au un
+            oraș și cel puțin un frizer activ cu profil public. Ordinea este
+            alfabetică după numele salonului. Nota medie poate fi afișată, dar
+            nu schimbă ordinea. Nu există o poziție plătită în această listă.
+          </p>
+          <p>
+            Profilul unui frizer apare pe pagina salonului și în director numai
+            dacă este marcat ca public. Salonul și frizerul răspund pentru
+            datele pe care le publică.
+          </p>
+          <p>
+            O recenzie poate fi marcată „Programare verificată” sau „Autor
+            verificat”, după regula din aplicație. Ownerul sau managerul
+            salonului poate răspunde public. Răspunsul nu schimbă nota. Salonul
+            poate raporta un abuz. O notă mică nu este motiv de ascundere.
+            Recenzia rămâne publică până la o decizie. Creatorul platformei
+            poate ascunde sau reactiva o recenzie raportată. Recenziile nu se
+            șterg.
+          </p>
+          <p>
+            Aplicația nu are un formular separat de contestare pentru autorul
+            recenziei. O cerere despre o recenzie se poate trimite la{" "}
+            <a href={`mailto:${c.email}`}>{c.email}</a>. Raportarea din contul
+            salonului este calea din aplicație.
+          </p>
+          <p>
+            Directorul și profilurile publice pot intra sub Regulamentul (UE)
+            2019/1150, pentru că Frizeo intermediază între salon și client și
+            permite începerea unei programări. Condițiile de listare și ordinea
+            folosite acum sunt cele de mai sus. Acest text nu declară că Frizeo
+            îndeplinește integral acel regulament.
+          </p>
+
+          <h3>2.4 Frizeo Email</h3>
+          <p>
+            Frizeo Email este o funcție Pro pe staging. Salonul poate adăuga un
+            contact numai cu email, dovada consimțământului și bifa că persoana
+            a acceptat mesajele de marketing ale salonului. Campaniile nu
+            trimit către un contact dezabonat. Fiecare campanie include un link
+            de dezabonare. Salonul poate dezabona și din cont.
+          </p>
+          <p>
+            Emailurile de marketing ale Frizeo către un utilizator pornesc
+            numai dacă acesta bifează, la înregistrare, acordul separat pentru
+            noutăți, sfaturi și oferte. Bifa este nebifată implicit. Dezabonarea
+            se face din linkul mesajului.
+          </p>
+        </>
+      ) : null}
+
       <h2>3. Cont și eligibilitate</h2>
       <p>Pentru utilizarea platformei trebuie:</p>
       <ul>
@@ -138,6 +231,49 @@ export default function TermsPage() {
       </p>
 
       <h2>4. Planuri și prețuri</h2>
+      {phase1Enabled() ? (
+        <>
+          <p>La data actualizării sunt disponibile:</p>
+          <ul>
+            <li>
+              Free: 0 lei / lună, până la {commercial.freeSeats} frizeri,
+              programări nelimitate;
+            </li>
+            <li>
+              Pro: {commercial.base} lei / lună pentru primul frizer, plus{" "}
+              {commercial.extra} lei / lună pentru fiecare frizer suplimentar.
+            </li>
+          </ul>
+          <p>Programările sunt gratuite și nelimitate.</p>
+          <p>
+            Conturile noi încep pe Free. Nu există trial automat de 30 de zile.
+          </p>
+          <p>
+            Pro include Marketing AI, Asistent AI și Frizeo Email, în cotele
+            lunare din cont. Marketing AI folosește credite: un credit generează
+            trei variante. Pro include {commercial.monthly.marketing_ai[0]}{" "}
+            generări lunar și {commercial.monthly.marketing_ai[1]} pentru
+            fiecare loc suplimentar. Pachetele suplimentare de Marketing AI sunt{" "}
+            {commercial.packs.marketing_ai
+              .map(([credits, price]) => `${credits} credite pentru ${price} lei`)
+              .join(", ")}
+            .
+          </p>
+          <p>
+            SMS și WhatsApp nu sunt disponibile comercial pe oferta nouă. SMS nu
+            se cumpără în pachete pe această ofertă. Abonații care au deja SMS
+            inclus pe oferta veche își păstrează beneficiul contractat.
+          </p>
+          <p>
+            Plata programării de către client, când salonul o activează pe
+            staging, este descrisă la{" "}
+            <a href="/anulare-rambursare">Anulare, avans și rambursare</a>.
+          </p>
+          <p>
+            Detaliile ofertei publice sunt și la <a href="/pricing">Prețuri</a>.
+          </p>
+        </>
+      ) : <>
       <p>
         La data actualizării prezentului document sunt disponibile următoarele
         planuri:
@@ -195,6 +331,7 @@ export default function TermsPage() {
         contul este trecut automat pe planul Free (1 frizer activ). Frizerii
         peste limită sunt dezactivați; datele nu se șterg.
       </p>
+      </>}
 
       <h3>4.1 Plata abonamentului</h3>
       <p>Plățile sunt procesate prin Stripe.</p>
@@ -261,19 +398,34 @@ export default function TermsPage() {
       </p>
 
       <h3>SMS și notificări</h3>
-      <p>
-        Toate notificările sunt incluse în planurile care le prevăd. Fără
-        credite. Fără reîncărcări. Fără costuri ascunse.
-      </p>
-      <p>
-        Pe planurile Pro, Pro+ și în perioada Trial, SMS-ul este destinat
-        reminder-elor. Confirmările, anulările și reprogramările se trimit, de
-        regulă, prin email.
-      </p>
-      <p>
-        SMS-ul pentru confirmare, anulare sau reprogramare poate fi disponibil
-        pe planul Custom, în condiții negociate separat.
-      </p>
+      {phase1Enabled() ? (
+        <>
+          <p>
+            Pe oferta nouă, notificările de programare se trimit prin email.
+            SMS și WhatsApp nu sunt disponibile comercial pe Free și Pro.
+          </p>
+          <p>
+            Abonamentele legacy își păstrează SMS-ul contractat. Pentru acele
+            abonamente, SMS-ul rămâne destinat utilizării normale a salonului.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            Toate notificările sunt incluse în planurile care le prevăd. Fără
+            credite. Fără reîncărcări. Fără costuri ascunse.
+          </p>
+          <p>
+            Pe planurile Pro, Pro+ și în perioada Trial, SMS-ul este destinat
+            reminder-elor. Confirmările, anulările și reprogramările se trimit, de
+            regulă, prin email.
+          </p>
+          <p>
+            SMS-ul pentru confirmare, anulare sau reprogramare poate fi disponibil
+            pe planul Custom, în condiții negociate separat.
+          </p>
+        </>
+      )}
 
       <h3>Plan Custom</h3>
       <p>Planurile Custom sunt stabilite individual.</p>
@@ -305,8 +457,9 @@ export default function TermsPage() {
 
       <h3>4.3 Politica de utilizare rezonabilă (Fair Use)</h3>
       <p>
-        Notificările SMS incluse în abonament sunt destinate utilizării normale
-        a unui salon (programări reale ale clienților salonului).
+        {phase1Enabled()
+          ? "Notificările SMS rămase pe un abonament legacy sunt destinate utilizării normale a unui salon (programări reale ale clienților salonului)."
+          : "Notificările SMS incluse în abonament sunt destinate utilizării normale a unui salon (programări reale ale clienților salonului)."}
       </p>
       <p>
         Dacă un cont are un consum neobișnuit de SMS pe lună (de exemplu mii de
@@ -446,7 +599,15 @@ export default function TermsPage() {
       </ul>
       <p>
         Datele vor fi tratate conform{" "}
-        <a href="/privacy">Politicii de confidențialitate</a>.
+        <a href="/privacy">Politicii de confidențialitate</a>
+        {phase1Enabled() ? (
+          <>
+            {" "}
+            și paginii{" "}
+            <a href="/stergere-cont">Ștergerea contului și a datelor</a>
+          </>
+        ) : null}
+        .
       </p>
 
       <h2>11. Modificări</h2>

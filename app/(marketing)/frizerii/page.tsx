@@ -3,8 +3,10 @@ import { listDirectoryCities } from "@/lib/seo/directorySalons";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 import JsonLd from "@/app/components/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/site/jsonLd";
+import { phase3Enabled } from "@/lib/marketplace/phase3";
+import MarketplaceDirectory from "./MarketplaceDirectory";
 
-export const metadata = createPageMetadata({
+const legacyMetadata = createPageMetadata({
   title: "Frizerii și barbershop-uri — programări online",
   description:
     "Găsește frizerii și barbershop-uri din România cu programare online pe Frizeo. Alege orașul și rezervă direct.",
@@ -17,7 +19,18 @@ export const metadata = createPageMetadata({
   ],
 });
 
-export default async function FrizeriiIndexPage() {
+export function generateMetadata() {
+  return phase3Enabled() ? createPageMetadata({
+    title: "Frizerii și frizeri în România",
+    description: "Găsește saloane și frizeri după localitate, servicii și recenzii. Consultă profilurile și programează-te online unde este disponibil.",
+    path: "/frizerii",
+  }) : legacyMetadata;
+}
+
+export default async function FrizeriiIndexPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  if (phase3Enabled()) return <MarketplaceDirectory search={await searchParams} />;
   const cities = await listDirectoryCities();
 
   return (

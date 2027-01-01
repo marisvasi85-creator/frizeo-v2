@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import AdminButton from "../components/AdminButton";
 import AdminCard from "../components/AdminCard";
 import { AdminSelect } from "../components/AdminInput";
-import type { BrandedCardBranding } from "@/lib/marketing-ai/brandedCard";
+import { renderBrandedCardToBlob, type BrandedCardBranding } from "@/lib/marketing-ai/brandedCard";
 import {
   MARKETING_CHANNEL_LABELS,
   MARKETING_CHANNELS,
@@ -14,6 +15,9 @@ import type { MarketingAIHistoryBatch } from "@/lib/marketing-ai/historyTypes";
 import { historyItemToResult } from "@/lib/marketing-ai/historyTypes";
 import { formatOpenSlotDayHeading } from "@/lib/marketing-ai/openSlotCopy";
 import { getSeasonalActions } from "@/lib/marketing-ai/seasonal";
+import { publishCaption, publishImageCopy } from "@/lib/marketing-ai/publishCardCopy";
+import { tikTokDraftReviewMessage } from "@/lib/integrations/tiktok/draftReview";
+import { saveMarketingPublishHandoff } from "@/lib/marketing-ai/publishHandoff";
 import { copyTextToClipboard } from "@/lib/marketing-ai/share";
 import { applyTextAction, type MarketingDraft } from "@/lib/marketing-ai/textActions";
 import { withMarketingTracking } from "@/lib/marketing-ai/tracking";
@@ -44,6 +48,8 @@ type UsageStatus = {
   unlimited: boolean;
   countsTowardLimit: boolean;
   migrationReady: boolean;
+  period?: string;
+  walletAvailable?: number | null;
 };
 
 const GOALS: { id: Goal; label: string; hint: string }[] = [
@@ -97,6 +103,8 @@ export default function MarketingAIClient({
   usage: initialUsage,
   initialSocialLinks,
   initialHistory,
+  googleBusinessConnected,
+  tikTokDraft = false,
 }: {
   role: string | null;
   barbers: BarberOption[];
@@ -106,7 +114,10 @@ export default function MarketingAIClient({
   usage: UsageStatus;
   initialSocialLinks: SocialLinks;
   initialHistory: MarketingAIHistoryBatch[];
+  googleBusinessConnected: boolean;
+  tikTokDraft?: boolean;
 }) {
+  const router = useRouter();
   const seasonal = useMemo(() => getSeasonalActions(), []);
   const [usage, setUsage] = useState(initialUsage);
   const [goal, setGoal] = useState<Goal>("post");
@@ -137,9 +148,14 @@ export default function MarketingAIClient({
   const [socialLinks, setSocialLinks] = useState<SocialLinks>(initialSocialLinks);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [preparingPublish, setPreparingPublish] = useState(false);
+  const [sendingTikTok, setSendingTikTok] = useState(false);
+  const [tikTokNotice, setTikTokNotice] = useState("");
+  const tikTokAttempt = useRef<{ signature: string; key: string; path: string } | null>(null);
 
   const canPickBarber =
     (role === "owner" || role === "manager") && barbers.length > 1;
+  const canPreparePublish = role === "owner" || role === "manager";
   const draft = drafts[activeVariantIndex] || null;
   const quotaBlocked =
     !usage.unlimited && usage.remaining !== null && usage.remaining <= 0;
@@ -331,6 +347,179 @@ export default function MarketingAIClient({
     window.setTimeout(() => setCopied(false), 2000);
   }
 
+  async function ensureBranding(): Promise<BrandedCardBranding | null> {
+    if (branding?.salonName) return branding;
+    try {
+      const res = await fetch(`/api/marketing-ai/branding?barberId=${selectedBarberId}`);
+      const data = await res.json();
+      if (!data?.salonName) return null;
+      const next: BrandedCardBranding = {
+        salonName: data.salonName,
+        barberName: data.barberName,
+        logoUrl: data.logoUrl,
+        bookingUrl: data.bookingUrl,
+      };
+      setBranding(next);
+      return next;
+    } catch {
+      return null;
+    }
+  }
+
+  async function jpegBlob(blob: Blob): Promise<Blob | null> {
+    try {
+      const bitmap = await createImageBitmap(blob);
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext("2d");
+      if (!context) return null;
+      context.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      return await new Promise((resolve) => {
+        canvas.toBlob((next) => resolve(next), "image/jpeg", 0.85);
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  async function sendTikTokDraft() {
+    if (!tikTokDraft || !draft || sendingTikTok) return;
+    const caption = publishCaption({
+      content: draft.content,
+      callToAction: draft.callToAction,
+      hashtags: draft.hashtags,
+      bookingUrl: trackedLinks.instagram || null,
+    }).slice(0, 4000);
+    const signature = `${draft.title}\n${caption}`;
+    if (!caption.trim()) {
+      setTikTokNotice(tikTokDraftReviewMessage({ error: "invalid" }));
+      return;
+    }
+    setSendingTikTok(true);
+    setTikTokNotice("");
+    try {
+      const cardBranding = await ensureBranding();
+      if (!cardBranding) {
+        setTikTokNotice(tikTokDraftReviewMessage({ error: "invalid_image" }));
+        return;
+      }
+      const card = await renderBrandedCardToBlob({
+        ...cardBranding,
+        format: "square",
+        title: draft.title,
+        content: draft.content,
+        callToAction: draft.callToAction,
+        photoUrl: goal === "work" ? photoUrl : null,
+      });
+      const jpeg = await jpegBlob(card);
+      if (!jpeg) {
+        setTikTokNotice(tikTokDraftReviewMessage({ error: "invalid_image" }));
+        return;
+      }
+      if (!tikTokAttempt.current || tikTokAttempt.current.signature !== signature) {
+        tikTokAttempt.current = { signature, key: crypto.randomUUID(), path: "" };
+      }
+      const attempt = tikTokAttempt.current;
+      if (!attempt.path) {
+        const body = new FormData();
+        body.set("image", new File([jpeg], "marketing-ai.jpg", { type: "image/jpeg" }));
+        const uploaded = await fetch("/api/integrations/tiktok/draft-image", { method: "POST", body });
+        const stored = await uploaded.json().catch(() => ({})) as {
+          mediaObjectPath?: string;
+          error?: string;
+        };
+        if (!uploaded.ok || !stored.mediaObjectPath) {
+          setTikTokNotice(tikTokDraftReviewMessage({ error: stored.error }));
+          return;
+        }
+        attempt.path = stored.mediaObjectPath;
+      }
+      const response = await fetch("/api/integrations/tiktok/draft", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          idempotencyKey: attempt.key,
+          caption,
+          mediaObjectPath: attempt.path,
+        }),
+      });
+      const result = await response.json().catch(() => ({})) as {
+        outcome?: string;
+        error?: string;
+      };
+      setTikTokNotice(tikTokDraftReviewMessage(result));
+    } catch {
+      setTikTokNotice(tikTokDraftReviewMessage({}));
+    } finally {
+      setSendingTikTok(false);
+    }
+  }
+
+  async function preparePublish() {
+    if (!draft || preparingPublish || !canPreparePublish) return;
+    setError("");
+    setPreparingPublish(true);
+    try {
+      const cardBranding = await ensureBranding();
+      if (!cardBranding) {
+        setError("Nu am putut pregăti imaginea pentru publicare.");
+        return;
+      }
+      const googleBusiness = exportChannel === "google_business";
+      const bookingUrl = trackedLinks.instagram || cardBranding.bookingUrl;
+      const copy = publishImageCopy({
+        title: draft.title,
+        content: draft.content,
+        callToAction: draft.callToAction,
+        bookingUrl,
+      });
+      const card = await renderBrandedCardToBlob({
+        salonName: cardBranding.salonName,
+        barberName: cardBranding.barberName,
+        logoUrl: cardBranding.logoUrl,
+        title: copy.title,
+        content: copy.content,
+        callToAction: copy.callToAction,
+        bookingUrl: copy.bookingUrl,
+        photoUrl: goal === "work" ? photoUrl : null,
+        format: "square",
+      });
+      const jpeg = await jpegBlob(card);
+      const image = jpeg ?? card;
+      const mimeType = jpeg ? "image/jpeg" : "image/png";
+      const saved = saveMarketingPublishHandoff({
+        caption: (googleBusiness
+          ? publishCaption({
+            content: draft.content,
+            callToAction: draft.callToAction,
+            hashtags: [],
+            bookingUrl: null,
+          })
+          : publishCaption({
+            content: draft.content,
+            callToAction: draft.callToAction,
+            hashtags: draft.hashtags,
+            bookingUrl,
+          })).slice(0, googleBusiness ? 1500 : undefined),
+        bytes: new Uint8Array(await image.arrayBuffer()),
+        mimeType,
+        bookingUrl,
+        ...(googleBusiness ? { publishDestination: "google_business_location" as const } : {}),
+      });
+      if (!saved) {
+        setError("Imaginea nu a putut fi transferată. Publicarea nu a pornit.");
+        return;
+      }
+      router.push("/admin/marketing/publish");
+    } catch {
+      setError("Nu am putut pregăti imaginea pentru publicare.");
+    } finally {
+      setPreparingPublish(false);
+    }
+  }
+
   const occasions: { type: MarketingContentType; label: string }[] = [
     { type: "birthday_offer", label: "Aniversarea salonului" },
     ...seasonal.map((action) => ({ type: action.type, label: action.label })),
@@ -356,10 +545,14 @@ export default function MarketingAIClient({
         )}
         {usage.countsTowardLimit && usage.limit !== null && (
           <p className="text-xs text-frz-ink/60 mt-3">
-            {usage.used}/{usage.limit} generări azi · plan {usage.planLabel}
+            {usage.used}/{usage.limit} generări {usage.period ?? "azi"} · {usage.planLabel}
             {usage.remaining === 0 ? " · limită atinsă" : ""}
             {" · "}1 click = 1 generare, chiar dacă primești 3 variante
           </p>
+        )}
+        {usage.walletAvailable != null && (
+          <p className="mt-2 text-sm text-frz-muted">Credite Marketing AI disponibile: {usage.walletAvailable}{" "}
+            <a className="underline" href="/admin/billing/consumables">Vezi soldul</a></p>
         )}
       </AdminCard>
 
@@ -489,6 +682,19 @@ export default function MarketingAIClient({
               </button>
             ))}
           </div>
+          {channel === "google_business" && (
+            <div className="space-y-2 text-sm text-frz-ink">
+              <p>Textul pentru Google Business are maximum 1500 de caractere, cu ton profesional și îndemn la programare.</p>
+              {!googleBusinessConnected && (
+                <p>
+                  Google Business nu este conectat pentru acest salon.{" "}
+                  <AdminButton href="/admin/settings/integrations" size="sm" variant="secondary">
+                    Deschide Integrări
+                  </AdminButton>
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -600,6 +806,7 @@ export default function MarketingAIClient({
             value={draft.content}
             onChange={(event) => updateDraft({ content: event.target.value })}
             rows={8}
+            maxLength={exportChannel === "google_business" ? 1500 : undefined}
             className="w-full bg-frz-fog border border-frz-line rounded-lg px-4 py-3 text-sm"
           />
           <textarea
@@ -643,6 +850,41 @@ export default function MarketingAIClient({
             photoUrl={goal === "work" ? photoUrl : null}
             onBrandingNeeded={async () => branding}
           />
+          {canPreparePublish && (
+            <div className="space-y-2">
+              <AdminButton
+                type="button"
+                variant="secondary"
+                loading={preparingPublish}
+                loadingLabel="Se pregătește..."
+                onClick={preparePublish}
+              >
+                Pregătește pentru publicare
+              </AdminButton>
+              <p className="text-xs text-frz-muted">
+                Transferă imaginea pătrată și textul în Publicare. Nu se publică automat.
+              </p>
+            </div>
+          )}
+          {tikTokDraft && canPreparePublish && (
+            <div className="space-y-2">
+              <AdminButton
+                type="button"
+                variant="primary"
+                loading={sendingTikTok}
+                loadingLabel="Se trimite draftul..."
+                onClick={() => void sendTikTokDraft()}
+              >
+                Trimite ca draft în TikTok
+              </AdminButton>
+              <p className="text-xs text-frz-muted">
+                Trimite imaginea pătrată în inbox-ul TikTok. Nu publică postarea.
+              </p>
+              {tikTokNotice && (
+                <p className="text-sm text-frz-ink" role="status">{tikTokNotice}</p>
+              )}
+            </div>
+          )}
         </AdminCard>
       )}
     </div>

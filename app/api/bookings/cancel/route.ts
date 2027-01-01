@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import {
   bookingAccessibleByUser,
   getCurrentBarberId,
@@ -12,6 +12,9 @@ import { releaseGoogleEventForBarber } from "@/lib/google/releaseCancelledBookin
 import { sendSms } from "@/lib/sms/sendSms";
 import { getNotificationSettings } from "@/lib/notifications/getNotificationSettings";
 import { extendedSmsAllowedForTenant } from "@/lib/billing/smsAllowedForTenant";
+import { isIsolatedStaging } from "@/lib/billing/phase1";
+import { refundAfterCancellation } from "@/lib/payments/bookingPayments";
+import { isStagingBackgroundJobsEnabled } from "@/lib/app/environment";
 
 export async function POST(req: NextRequest) {
   try {
@@ -77,6 +80,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const paidFlow = isIsolatedStaging() && booking.frizeo5_payment_required === true;
+    if (paidFlow) {
+      const { data, error } = await supabaseAdmin.from("bookings").update({ status: "cancelled" })
+        .eq("id", booking.id).eq("tenant_id", booking.tenant_id).eq("status", booking.status).select("id").maybeSingle();
+      if (error || !data) return NextResponse.json({ error: "Programarea s-a modificat. Reîncarcă pagina." }, { status: 409 });
+      after(async () => {
+        await refundAfterCancellation(booking.id, booking.tenant_id).catch(() => console.error("[booking-connect] cancellation reconciliation failed"));
+      });
+      if (booking.status === "pending" || !isStagingBackgroundJobsEnabled()) {
+        return NextResponse.json({ success: true, ...(booking.status !== "pending" ? { refundRequested: true } : {}) });
+      }
+    }
+
     const settings = await getNotificationSettings(booking.tenant_id);
     const smsAllowed = await extendedSmsAllowedForTenant(booking.tenant_id);
 
@@ -89,7 +105,7 @@ export async function POST(req: NextRequest) {
     const { error: cancelError } = await supabaseAdmin
       .from("bookings")
       .update({
-        status: "cancelled",
+        ...(!paidFlow ? { status: "cancelled" } : {}),
         google_event_id: googleReleased ? null : booking.google_event_id,
       })
       .eq("id", booking.id);
@@ -144,7 +160,7 @@ a fost anulata.`,
       }
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, ...(paidFlow ? { refundRequested: true } : {}) });
   } catch (err) {
     console.error(err);
 
