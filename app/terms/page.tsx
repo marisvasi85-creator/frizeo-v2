@@ -150,7 +150,7 @@ export default function TermsPage() {
         <a href="/privacy">Politica de confidențialitate</a> și pe pagina{" "}
         <a href="/stergere-date">Ștergerea datelor din integrări</a>.
         Autorizarea de pe platformă nu înlocuiește consimțământul pentru
-        cookie-urile de analiză.
+        cookie-urile de analiză și de marketing.
       </p>
       <p>
         Pentru programările clienților, salonul este operator, iar Frizeo este
@@ -158,6 +158,61 @@ export default function TermsPage() {
         Acești termeni nu îl înlocuiesc. Acceptarea lui nu este cerută pentru
         programările saloanelor care nu l-au acceptat.
       </p>
+
+      {phase1Enabled() ? (
+        <>
+          <h3>2.3 Director, profiluri publice și recenzii</h3>
+          <p>
+            Pe staging, un salon poate alege să apară în directorul public.
+            Lista arată numai saloanele care au bifat această opțiune, au un
+            oraș și cel puțin un frizer activ cu profil public. Ordinea este
+            alfabetică după numele salonului. Nota medie poate fi afișată, dar
+            nu schimbă ordinea. Nu există o poziție plătită în această listă.
+          </p>
+          <p>
+            Profilul unui frizer apare pe pagina salonului și în director numai
+            dacă este marcat ca public. Salonul și frizerul răspund pentru
+            datele pe care le publică.
+          </p>
+          <p>
+            O recenzie poate fi marcată „Programare verificată” sau „Autor
+            verificat”, după regula din aplicație. Ownerul sau managerul
+            salonului poate răspunde public. Răspunsul nu schimbă nota. Salonul
+            poate raporta un abuz. O notă mică nu este motiv de ascundere.
+            Recenzia rămâne publică până la o decizie. Creatorul platformei
+            poate ascunde sau reactiva o recenzie raportată. Recenziile nu se
+            șterg.
+          </p>
+          <p>
+            Aplicația nu are un formular separat de contestare pentru autorul
+            recenziei. O cerere despre o recenzie se poate trimite la{" "}
+            <a href={`mailto:${c.email}`}>{c.email}</a>. Raportarea din contul
+            salonului este calea din aplicație.
+          </p>
+          <p>
+            Directorul și profilurile publice pot intra sub Regulamentul (UE)
+            2019/1150, pentru că Frizeo intermediază între salon și client și
+            permite începerea unei programări. Condițiile de listare și ordinea
+            folosite acum sunt cele de mai sus. Acest text nu declară că Frizeo
+            îndeplinește integral acel regulament.
+          </p>
+
+          <h3>2.4 Frizeo Email</h3>
+          <p>
+            Frizeo Email este o funcție Pro pe staging. Salonul poate adăuga un
+            contact numai cu email, dovada consimțământului și bifa că persoana
+            a acceptat mesajele de marketing ale salonului. Campaniile nu
+            trimit către un contact dezabonat. Fiecare campanie include un link
+            de dezabonare. Salonul poate dezabona și din cont.
+          </p>
+          <p>
+            Emailurile de marketing ale Frizeo către un utilizator pornesc
+            numai dacă acesta bifează, la înregistrare, acordul separat pentru
+            noutăți, sfaturi și oferte. Bifa este nebifată implicit. Dezabonarea
+            se face din linkul mesajului.
+          </p>
+        </>
+      ) : null}
 
       <h2>3. Cont și eligibilitate</h2>
       <p>Pentru utilizarea platformei trebuie:</p>

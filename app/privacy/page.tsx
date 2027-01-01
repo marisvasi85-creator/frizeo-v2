@@ -128,6 +128,21 @@ export default function PrivacyPage() {
           token-uri securizate pentru anulare și reprogramare.
         </li>
       </ul>
+      {phase1Enabled() ? (
+        <>
+          <p>
+            Pe staging, o recenzie poate păstra nota, textul, data și marcajul
+            de verificare. Răspunsul salonului este public. O recenzie
+            raportată rămâne salvată chiar dacă este ascunsă.
+          </p>
+          <p>
+            Dacă salonul folosește Frizeo Email, se păstrează emailul
+            contactului, segmentul opțional, dovada consimțământului, data
+            acordului și starea de dezabonare. Mesajele de marketing ale
+            salonului se trimit numai contactelor cu acord și nedezabonate.
+          </p>
+        </>
+      ) : null}
 
       <h3>3.3 Plăți și facturare (Stripe)</h3>
       <p>
@@ -397,11 +412,31 @@ export default function PrivacyPage() {
 
       <h3>Vizitatori și tehnologii de analiză</h3>
       <p>
-        Cookie-ul de autentificare este necesar pentru cont. Meta Pixel,
-        TikTok Pixel, Google Analytics și Microsoft Clarity pornesc doar după
-        acceptarea din banner, pe baza consimțământului, art. 6 alin. (1) lit.
-        a. Refuzul lasă site-ul utilizabil.
+        Cookie-ul de autentificare este necesar pentru cont. Google Analytics
+        și Microsoft Clarity pornesc numai după acordul pentru analiză. Meta
+        Pixel și TikTok Pixel pornesc numai după acordul pentru marketing.
+        Temeiul este consimțământul, art. 6 alin. (1) lit. a. Cele două
+        acorduri se pot da separat. Refuzul lasă site-ul utilizabil.
       </p>
+
+      {phase1Enabled() ? (
+        <>
+          <h3>Emailuri de marketing</h3>
+          <p>
+            La înregistrare, acordul pentru noutățile Frizeo este o bifă
+            separată, nebifată implicit. Temeiul este consimțământul. Persoana
+            se poate dezabona din linkul mesajului, la{" "}
+            <code>/email/unsubscribe/…</code>. Dezabonarea oprește emailurile
+            de marketing. Emailurile despre programări și cont rămân.
+          </p>
+          <p>
+            Pentru contactele Frizeo Email, salonul este operator. Frizeo
+            trimite mesajul cerut de salon și păstrează dovada acordului și
+            dezabonarea. Linkul de dezabonare al salonului este{" "}
+            <code>/email/unsubscribe/salon/…</code>.
+          </p>
+        </>
+      ) : null}
 
       <h3>Obligație legală</h3>
       <p>Pentru facturile și evidențele contabile ale Frizeo.</p>

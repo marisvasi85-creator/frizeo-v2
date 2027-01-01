@@ -31,6 +31,16 @@ test("Frizeo 3.0 legal copy follows the staging catalog and implemented payments
   assert.match(privacy, /\/anulare-rambursare/);
   assert.match(cookies, /Stripe Connect/);
   assert.match(cookies, /Preferințe cookies/);
+  assert.match(cookies, /Cookie-uri de analiză/);
+  assert.match(cookies, /Cookie-uri de marketing/);
+  assert.match(terms, /2019\/1150/);
+  assert.match(terms, /alfabetică/);
+  assert.match(terms, /Programare verificată/);
+  assert.match(terms, /formular separat de contestare/);
+  assert.match(terms, /Frizeo Email/);
+  assert.match(privacy, /Frizeo Email/);
+  assert.match(privacy, /acordul pentru marketing/);
+  assert.match(privacy, /\/email\/unsubscribe/);
   assert.match(account, /7 zile de grație/);
   assert.match(account, /nu se șterg din baza de date/);
   assert.match(refund, /Stripe Test Mode/);

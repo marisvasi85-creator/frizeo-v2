@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { hasAnalyticsConsent } from "@/lib/analytics/consent";
+import { hasAnyOptionalConsent } from "@/lib/analytics/consent";
 import { trackCheckoutSuccessOnce } from "@/lib/analytics/track";
 
 type Props = {
@@ -18,7 +18,7 @@ export default function BillingConversionTracker({
   planPrice,
 }: Props) {
   useEffect(() => {
-    if (checkoutStatus !== "success" || !hasAnalyticsConsent()) return;
+    if (checkoutStatus !== "success" || !hasAnyOptionalConsent()) return;
 
     void trackCheckoutSuccessOnce({
       planName: planName ?? "Paid plan",

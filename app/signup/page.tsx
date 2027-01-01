@@ -10,7 +10,7 @@ import {
   isValidPassword,
   PASSWORD_REQUIREMENTS_MESSAGE,
 } from "@/lib/auth/credentials";
-import { hasAnalyticsConsent } from "@/lib/analytics/consent";
+import { hasAnyOptionalConsent } from "@/lib/analytics/consent";
 import {
   getFirstPartyAnalyticsContext,
   trackFirstPartyEventOnce,
@@ -201,7 +201,7 @@ export default function SignupPage() {
         return;
       }
 
-      if (hasAnalyticsConsent()) {
+      if (hasAnyOptionalConsent()) {
         await trackRegistrationOnce();
       }
 
