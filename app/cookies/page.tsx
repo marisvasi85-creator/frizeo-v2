@@ -2,7 +2,7 @@ import LegalPageLayout from "@/app/components/LegalPageLayout";
 import CookiePreferencesButton from "@/app/components/CookiePreferencesButton";
 import LegalReviewNote from "@/app/components/LegalReviewNote";
 import { LEGAL_COMPANY, legalUpdatedLabel } from "@/lib/legal/company";
-import { phase1Enabled } from "@/lib/billing/phase1";
+import { isIsolatedStaging, phase1Enabled } from "@/lib/billing/phase1";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 
 export const metadata = createPageMetadata({
@@ -139,13 +139,19 @@ export default function CookiesPage() {
         </a>
         .
       </p>
-      {phase1Enabled() ? (
+      {phase1Enabled() && isIsolatedStaging() ? (
         <p>
           Pe staging, plata de test a unei programări te redirecționează tot
           către Stripe Checkout, în contul Stripe Connect al salonului. Stripe
           poate seta cookie-uri proprii pe domeniul său. Detaliile plății sunt
           la{" "}
           <a href="/anulare-rambursare">Anulare, avans și rambursare</a>.
+        </p>
+      ) : null}
+      {phase1Enabled() && !isIsolatedStaging() ? (
+        <p>
+          Plata programării prin Stripe Connect nu este activă pe producție.
+          Checkout-ul Stripe rămâne folosit pentru abonamentul salonului.
         </p>
       ) : null}
 

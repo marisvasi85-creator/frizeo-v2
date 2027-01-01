@@ -1,14 +1,14 @@
 import LegalPageLayout from "@/app/components/LegalPageLayout";
 import LegalReviewNote from "@/app/components/LegalReviewNote";
 import { LEGAL_COMPANY, legalUpdatedLabel } from "@/lib/legal/company";
-import { phase1Enabled } from "@/lib/billing/phase1";
+import { isIsolatedStaging, phase1Enabled } from "@/lib/billing/phase1";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 import { notFound } from "next/navigation";
 
 export const metadata = createPageMetadata({
   title: "Anulare, avans și rambursare",
   description:
-    "Cum se anulează o programare Frizeo și, pe staging, cum funcționează avansul și rambursarea de test prin Stripe Connect.",
+    "Cum se anulează o programare Frizeo. Plata prin Stripe Connect rămâne oprită pe producție.",
   path: "/anulare-rambursare",
 });
 
@@ -35,7 +35,8 @@ export default function CancellationRefundPage() {
         <a href="/terms">Termeni și condiții</a>.
       </p>
 
-      <h2>2. Avansul și plata programării pe staging</h2>
+      <h2>2. Avansul și plata programării</h2>
+      {isIsolatedStaging() ? (
       <p>
         Pe staging, un salon Pro poate conecta propriul cont Stripe și poate
         cere, pentru un serviciu, un avans fix, un procent sau plata integrală.
@@ -43,6 +44,15 @@ export default function CancellationRefundPage() {
         Stripe Test Mode, în contul Stripe Connect al salonului. Nu este o plată
         live și nu este activă pe producție.
       </p>
+      ) : (
+      <p>
+        Pe producție, plata programării de către client prin Stripe Connect nu
+        este activă. Programarea se confirmă fără avans și fără plată online
+        către salon. Regulile de test de pe staging nu se aplică aici.
+      </p>
+      )}
+      {isIsolatedStaging() ? (
+        <>
       <p>
         Intervalul este rezervat 10 minute. Programarea se confirmă numai după
         ce Stripe confirmă plata. Dacă plata nu este confirmată în acest
@@ -84,11 +94,23 @@ export default function CancellationRefundPage() {
         Reprogramarea nu rambursează automat plata deja confirmată. Plata rămâne
         legată de programare.
       </p>
-
-      <h2>5. Contact</h2>
+        </>
+      ) : (
+        <>
+      <h2>3. Rambursarea plății de programare</h2>
       <p>
-        Pentru o plată de test care nu se închide, salonul verifică mai întâi
-        Plăți și avansuri. Întrebările pot fi trimise la{" "}
+        Cât timp plata programării nu este activă pe producție, nu există o
+        sumă încasată de la client pentru programare și nu există o rambursare
+        de făcut pentru un avans.
+      </p>
+        </>
+      )}
+
+      <h2>{isIsolatedStaging() ? "5. Contact" : "4. Contact"}</h2>
+      <p>
+        {isIsolatedStaging()
+          ? "Pentru o plată de test care nu se închide, salonul verifică mai întâi Plăți și avansuri. Întrebările pot fi trimise la "
+          : "Întrebările despre anularea unei programări pot fi trimise la "}
         <a href={`mailto:${c.email}`}>{c.email}</a>.
       </p>
     </LegalPageLayout>

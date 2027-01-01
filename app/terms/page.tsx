@@ -2,7 +2,7 @@ import LegalPageLayout from "@/app/components/LegalPageLayout";
 import LegalReviewNote from "@/app/components/LegalReviewNote";
 import { LEGAL_COMPANY, legalUpdatedLabel } from "@/lib/legal/company";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
-import { phase1Enabled } from "@/lib/billing/phase1";
+import { isIsolatedStaging, phase1Enabled } from "@/lib/billing/phase1";
 import { commercial } from "@/lib/billing/commercial";
 
 export const metadata = createPageMetadata({
@@ -163,16 +163,17 @@ export default function TermsPage() {
         <>
           <h3>2.3 Director, profiluri publice și recenzii</h3>
           <p>
-            Pe staging, un salon poate alege să apară în directorul public.
-            Lista arată numai saloanele care au bifat această opțiune, au un
-            oraș și cel puțin un frizer activ cu profil public. Ordinea este
-            alfabetică după numele salonului. Nota medie poate fi afișată, dar
-            nu schimbă ordinea. Nu există o poziție plătită în această listă.
+            {isIsolatedStaging()
+              ? "Pe staging, un salon poate alege să apară în directorul public. Lista arată numai saloanele care au bifat această opțiune, au un oraș și cel puțin un frizer activ cu profil public."
+              : "Pe producție, directorul public păstrează regula actuală de listare a saloanelor. Profilurile publice de marketplace nu sunt activate la această lansare."}{" "}
+            Ordinea este alfabetică după numele salonului. Nota medie poate fi
+            afișată, dar nu schimbă ordinea. Nu există o poziție plătită în
+            această listă.
           </p>
           <p>
-            Profilul unui frizer apare pe pagina salonului și în director numai
-            dacă este marcat ca public. Salonul și frizerul răspund pentru
-            datele pe care le publică.
+            {isIsolatedStaging()
+              ? "Profilul unui frizer apare pe pagina salonului și în director numai dacă este marcat ca public. Salonul și frizerul răspund pentru datele pe care le publică."
+              : "Paginile publice de programare arată datele salonului și ale frizerului deja folosite pentru programare. Salonul răspunde pentru datele pe care le publică."}
           </p>
           <p>
             O recenzie poate fi marcată „Programare verificată” sau „Autor
@@ -199,7 +200,7 @@ export default function TermsPage() {
 
           <h3>2.4 Frizeo Email</h3>
           <p>
-            Frizeo Email este o funcție Pro pe staging. Salonul poate adăuga un
+            Frizeo Email este o funcție Pro. Salonul poate adăuga un
             contact numai cu email, dovada consimțământului și bifa că persoana
             a acceptat mesajele de marketing ale salonului. Campaniile nu
             trimit către un contact dezabonat. Fiecare campanie include un link
@@ -253,11 +254,12 @@ export default function TermsPage() {
             lunare din cont. Marketing AI folosește credite: un credit generează
             trei variante. Pro include {commercial.monthly.marketing_ai[0]}{" "}
             generări lunar și {commercial.monthly.marketing_ai[1]} pentru
-            fiecare loc suplimentar. Pachetele suplimentare de Marketing AI sunt{" "}
-            {commercial.packs.marketing_ai
-              .map(([credits, price]) => `${credits} credite pentru ${price} lei`)
-              .join(", ")}
-            .
+            fiecare loc suplimentar.{" "}
+            {isIsolatedStaging()
+              ? `Pachetele suplimentare de Marketing AI sunt ${commercial.packs.marketing_ai
+                  .map(([credits, price]) => `${credits} credite pentru ${price} lei`)
+                  .join(", ")}.`
+              : "Pachetele suplimentare de Marketing AI nu se vând pe producție până la configurarea Stripe Live dedicată."}
           </p>
           <p>
             SMS și WhatsApp nu sunt disponibile comercial pe oferta nouă. SMS nu
@@ -265,8 +267,9 @@ export default function TermsPage() {
             inclus pe oferta veche își păstrează beneficiul contractat.
           </p>
           <p>
-            Plata programării de către client, când salonul o activează pe
-            staging, este descrisă la{" "}
+            {isIsolatedStaging()
+              ? "Plata programării de către client, când salonul o activează pe staging, este descrisă la "
+              : "Plata programării de către client prin Stripe Connect nu este activă pe producție. Anularea programării este descrisă la "}
             <a href="/anulare-rambursare">Anulare, avans și rambursare</a>.
           </p>
           <p>

@@ -17,7 +17,11 @@ function connectKey() {
 }
 
 export function connectEnabled() {
-  return phase1Enabled() && process.env.FRIZEO_3_CONNECT_PAYMENTS === "true";
+  return (
+    isIsolatedStaging() &&
+    phase1Enabled() &&
+    process.env.FRIZEO_3_CONNECT_PAYMENTS === "true"
+  );
 }
 
 export function connectConfigured() {

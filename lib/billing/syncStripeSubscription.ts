@@ -11,8 +11,8 @@ import { getPlanIdBySlug } from "./getPlanIdBySlug";
 import { isCanonicalPlanSlug, PLAN_SLUGS, type PlanSlug } from "./plans";
 import { shouldApplyPlanFromStripeSubscription } from "./shouldApplyPlanFromStripe";
 import { getPlanSlugFromStripePriceId } from "./stripePrices";
-import { isIsolatedStaging, phase1Enabled } from "./phase1";
-import { CURRENT_CATALOG } from "./catalog";
+import { isIsolatedStaging, isProductionRelease, phase1Enabled } from "./phase1";
+import { CURRENT_CATALOG, OFFER } from "./catalog";
 
 async function disableSmsForTenant(tenantId: string) {
   await supabaseAdmin
@@ -51,7 +51,7 @@ export async function downgradeTenantToFree(tenantId: string, stripeSubscription
   if (error) throw error;
   if (!isIsolatedStaging()) {
     await disableSmsForTenant(tenantId);
-    await enforcePlanSeatLimits(tenantId, 1, { clearPendingInvites: true });
+    await enforcePlanSeatLimits(tenantId, phase1Enabled() ? OFFER.free.seats : 1, { clearPendingInvites: true });
   }
 }
 
@@ -130,8 +130,11 @@ export async function syncStripeSubscription(
   }
 
   const mappedStatus = mapStripeStatus(stripeSub.status);
-  if (phase1 && stripeSub.livemode) {
+  if (phase1 && isIsolatedStaging() && stripeSub.livemode) {
     throw new Error("Evenimentele Stripe Live nu sunt acceptate pe staging.");
+  }
+  if (phase1 && isProductionRelease() && !stripeSub.livemode) {
+    throw new Error("Evenimentele Stripe Test nu sunt acceptate pe producție.");
   }
 
   if (

@@ -2,7 +2,7 @@ import LegalPageLayout from "@/app/components/LegalPageLayout";
 import { GOOGLE_POLICY_LINKS } from "@/lib/legal/googleCalendar";
 import LegalReviewNote from "@/app/components/LegalReviewNote";
 import { LEGAL_COMPANY, legalUpdatedLabel } from "@/lib/legal/company";
-import { phase1Enabled } from "@/lib/billing/phase1";
+import { isIsolatedStaging, phase1Enabled } from "@/lib/billing/phase1";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 
 export const metadata = createPageMetadata({
@@ -131,7 +131,7 @@ export default function PrivacyPage() {
       {phase1Enabled() ? (
         <>
           <p>
-            Pe staging, o recenzie poate păstra nota, textul, data și marcajul
+            O recenzie poate păstra nota, textul, data și, pe staging, marcajul
             de verificare. Răspunsul salonului este public. O recenzie
             raportată rămâne salvată chiar dacă este ascunsă.
           </p>
@@ -175,11 +175,10 @@ export default function PrivacyPage() {
       {phase1Enabled() ? (
         <>
           <p>
-            Pe staging, dacă salonul activează plata programării, clientul
-            plătește avansul sau prețul întreg în contul Stripe Connect al
-            salonului, în Stripe Test Mode. Frizeo păstrează suma, starea
-            plății și identificatorii Stripe. Nu păstrează numărul complet al
-            cardului. Regulile de anulare și rambursare sunt la{" "}
+            {isIsolatedStaging()
+              ? "Pe staging, dacă salonul activează plata programării, clientul plătește avansul sau prețul întreg în contul Stripe Connect al salonului, în Stripe Test Mode. Frizeo păstrează suma, starea plății și identificatorii Stripe. Nu păstrează numărul complet al cardului."
+              : "Plata programării prin Stripe Connect nu este activă pe producție. Frizeo nu cere clientului plata avansului sau a prețului întreg la programare."}{" "}
+            Regulile de anulare și rambursare sunt la{" "}
             <a href="/anulare-rambursare">Anulare, avans și rambursare</a>.
           </p>
         </>
@@ -460,7 +459,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           Stripe, pentru plata abonamentului
-          {phase1Enabled()
+          {phase1Enabled() && isIsolatedStaging()
             ? " și, pe staging, pentru plata de test a programării în contul Stripe Connect al salonului"
             : ""}
           ;

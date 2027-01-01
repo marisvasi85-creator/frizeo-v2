@@ -75,6 +75,16 @@ test("the public agreement hash matches the immutable version", () => {
   );
   const staging = readFileSync(join(root, "docs/dpa/versions/dpa-2027-01-02.md"), "utf8");
   assert.equal(dpaVersionRecord("dpa-2027-01-02")?.text, staging);
+  const production = readFileSync(join(root, "docs/dpa/versions/dpa-2027-01-03.md"), "utf8");
+  assert.equal(dpaVersionRecord("dpa-2027-01-03")?.text, production);
+  assert.equal(
+    createHash("sha256").update(production, "utf8").digest("hex"),
+    "45567a6364ccd3d7d9bd21433e1cf3676c1a160e77de6fcc9d38e1f1f3e47247",
+  );
+  assert.match(production, /pregătită pentru producție/);
+  assert.doesNotMatch(production, /Nu este publicată pe producție/);
+  assert.doesNotMatch(production, /Stripe Test Mode/);
+  assert.match(production, /Stripe Connect nu este activă pe producție/);
   assert.match(staging, /SMS și WhatsApp|SMS se trimite numai/);
   assert.match(staging, /Stripe Connect/);
   assert.match(staging, /Frizeo Email/);

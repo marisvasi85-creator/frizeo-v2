@@ -6,7 +6,7 @@ import { getPlanIdBySlug } from "@/lib/billing/getPlanIdBySlug";
 import { enforcePlanSeatLimits } from "@/lib/billing/enforcePlanSeatLimits";
 import { PLAN_SLUGS } from "@/lib/billing/plans";
 import { isIsolatedStaging, phase1Enabled } from "@/lib/billing/phase1";
-import { CURRENT_CATALOG } from "@/lib/billing/catalog";
+import { CURRENT_CATALOG, OFFER } from "@/lib/billing/catalog";
 
 export async function GET(req: Request) {
   if (!isAuthorizedCron(req)) {
@@ -70,7 +70,7 @@ export async function GET(req: Request) {
     let deactivated = 0;
     let invitesDeleted = 0;
     for (const tenantId of tenantIds) {
-      const result = await enforcePlanSeatLimits(tenantId, 1, {
+      const result = await enforcePlanSeatLimits(tenantId, phase1 ? OFFER.free.seats : 1, {
         clearPendingInvites: true,
       });
       deactivated += result.deactivatedBarberIds.length;

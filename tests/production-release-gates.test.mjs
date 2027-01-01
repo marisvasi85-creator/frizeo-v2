@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (path) => readFileSync(join(root, path), "utf8");
+
+test("production release stays gated and keeps unvalidated modules off", () => {
+  const phase1 = read("lib/billing/phase1.ts");
+  const connect = read("lib/payments/testMode.ts");
+  const marketplace = read("lib/marketplace/phase3.ts");
+  const consumables = read("lib/billing/consumables/config.ts");
+  const seats = read("lib/billing/seatBilling.ts");
+  const sync = read("lib/billing/syncStripeSubscription.ts");
+  const meta = read("lib/integrations/meta/publish/flags.ts");
+
+  assert.match(phase1, /FRIZEO_3_RELEASE/);
+  assert.match(phase1, /shsompeyazrvswnjmlmw/);
+  assert.match(phase1, /isProductionRelease/);
+  assert.match(connect, /isIsolatedStaging\(\)/);
+  assert.match(connect, /connectEnabled\(\)[\s\S]*isIsolatedStaging\(\)/);
+  assert.match(connect, /sk\|rk\)_test_/);
+  assert.match(marketplace, /isIsolatedStaging\(\)/);
+  assert.match(consumables, /isIsolatedStaging\(\)/);
+  assert.match(seats, /STRIPE_PRICE_PRO_BASE/);
+  assert.match(seats, /STRIPE_PRICE_EXTRA_BARBER/);
+  assert.match(seats, /price_1UqUMoCbCZEPbUud517FSduJ/);
+  assert.match(sync, /Evenimentele Stripe Test nu sunt acceptate pe producție/);
+  assert.match(meta, /input\.production \|\| !input\.hostIsStaging/);
+});
+
+test("legacy catalog backfill stays in the entitlements migration", () => {
+  const sql = read("supabase/migrations/20261219051410_frizeo_3_entitlements.sql");
+  assert.match(sql, /legacy_v1/);
+  assert.match(sql, /p\.slug = 'free' then 'frizeo_3_v1' else 'legacy_v1'/);
+});

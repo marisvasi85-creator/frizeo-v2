@@ -2,25 +2,61 @@ import "server-only";
 import { getStripe } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getBarberLimitState } from "@/lib/limits/checkBarberLimit";
+import { getAppUrl } from "@/lib/app/getAppUrl";
 import { subscriptionItems, commercial } from "./commercial";
 import { matchesBillingCustomer, purchasedSeats, validPrice } from "./seatPolicy";
-import { phase1Enabled } from "./phase1";
+import { isIsolatedStaging, isProductionRelease, phase1Enabled } from "./phase1";
 import { stripeTestConfigured } from "./consumables/config";
 import { resolveStripeCustomer } from "./stripeCheckout";
 import { CURRENT_CATALOG } from "./catalog";
 
+const TEST_BASE_PRICE = "price_1UqUMoCbCZEPbUud517FSduJ";
+const TEST_EXTRA_PRICE = "price_1UqUMuCbCZEPbUuducXcPkmi";
+
+function stripeLiveConfigured() {
+  return /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY?.trim() ?? "");
+}
+
+function livePriceId(name: "STRIPE_PRICE_PRO_BASE" | "STRIPE_PRICE_EXTRA_BARBER") {
+  const value = process.env[name]?.trim() ?? "";
+  if (!/^price_[A-Za-z0-9]+$/.test(value)) return null;
+  if (value === TEST_BASE_PRICE || value === TEST_EXTRA_PRICE) return null;
+  return value;
+}
+
 export function seatPrices() {
-  const base = process.env.STRIPE_PRICE_PRO_BASE_TEST?.trim();
-  const extra = process.env.STRIPE_PRICE_EXTRA_BARBER_TEST?.trim();
-  if (!phase1Enabled() || !stripeTestConfigured() || base !== "price_1UqUMoCbCZEPbUud517FSduJ" || extra !== "price_1UqUMuCbCZEPbUuducXcPkmi")
-    throw Error("Prețurile Stripe Test pentru Pro nu sunt configurate.");
+  if (isIsolatedStaging()) {
+    const base = process.env.STRIPE_PRICE_PRO_BASE_TEST?.trim();
+    const extra = process.env.STRIPE_PRICE_EXTRA_BARBER_TEST?.trim();
+    if (!phase1Enabled() || !stripeTestConfigured() || base !== TEST_BASE_PRICE || extra !== TEST_EXTRA_PRICE)
+      throw Error("Prețurile Stripe Test pentru Pro nu sunt configurate.");
+    return { base, extra };
+  }
+  const base = livePriceId("STRIPE_PRICE_PRO_BASE");
+  const extra = livePriceId("STRIPE_PRICE_EXTRA_BARBER");
+  if (!isProductionRelease() || !phase1Enabled() || !stripeLiveConfigured() || !base || !extra || base === extra)
+    throw Error("Prețurile Stripe Live pentru Pro nu sunt configurate.");
   return { base, extra };
 }
 
 export async function requireBillingSandbox() {
-  if (!phase1Enabled() || !stripeTestConfigured()) throw Error("sandbox_required");
-  const account=await getStripe().accounts.retrieveCurrent();
-  if (account.id!=="acct_1TllXKCbCZEPbUud") throw Error("sandbox_mismatch");
+  if (isIsolatedStaging()) {
+    if (!phase1Enabled() || !stripeTestConfigured()) throw Error("sandbox_required");
+    const account = await getStripe().accounts.retrieveCurrent();
+    if (account.id !== "acct_1TllXKCbCZEPbUud") throw Error("sandbox_mismatch");
+    return;
+  }
+  if (!isProductionRelease() || !phase1Enabled() || !stripeLiveConfigured())
+    throw Error("live_billing_required");
+}
+
+function billingReturnUrl() {
+  if (isIsolatedStaging()) return "https://staging.frizeo.ro/admin/billing";
+  return `${getAppUrl().replace(/\/$/, "")}/admin/billing`;
+}
+
+function billingModeAllowed(livemode: boolean) {
+  return isIsolatedStaging() ? !livemode : isProductionRelease() && livemode;
 }
 
 export async function seatCheckout(tenantId:string, name:string, email:string, planId:string) {
@@ -63,13 +99,13 @@ export async function seatCheckout(tenantId:string, name:string, email:string, p
   if (saved.error) throw Error("checkout_conflict");
   const metadata={tenant_id:tenantId,plan_id:planId,plan_slug:"pro",entitlement_catalog:CURRENT_CATALOG,
     commercial:commercial.version,checkout_lock:lock};
-  const url="https://staging.frizeo.ro/admin/billing";
+  const url=billingReturnUrl();
   const session=await stripe.checkout.sessions.create({customer:customerId,mode:"subscription",locale:"ro",
     line_items:items,metadata,subscription_data:{metadata},billing_address_collection:"required",
     customer_update:{name:"auto",address:"auto"},tax_id_collection:{enabled:true},
     success_url:url+"?checkout=success&session_id={CHECKOUT_SESSION_ID}",cancel_url:url+"?checkout=canceled",
     expires_at:Math.floor(now/1000)+32*60},{idempotencyKey:"p6-"+lock});
-  if (session.livemode || !session.url) throw Error("checkout_unavailable");
+  if (!billingModeAllowed(session.livemode) || !session.url) throw Error("checkout_unavailable");
   return {url:session.url};
 }
 
@@ -80,7 +116,7 @@ export async function adjustSeats(tenantId:string, action:"add"|"reduce"|"cancel
   await requireBillingSandbox();
   const stripe=getStripe();
   const sub=await stripe.subscriptions.retrieve(db.data.stripe_subscription_id);
-  if (sub.livemode || sub.metadata.tenant_id!==tenantId || sub.metadata.commercial!==commercial.version ||
+  if (!billingModeAllowed(sub.livemode) || sub.metadata.tenant_id!==tenantId || sub.metadata.commercial!==commercial.version ||
     sub.customer!==db.data.stripe_customer_id || sub.status!=="active" || sub.pending_update || sub.schedule ||
     sub.cancel_at_period_end || sub.items.has_more) throw Error("subscription_unavailable");
   const current=purchasedSeats(sub.items.data,base,extra);
