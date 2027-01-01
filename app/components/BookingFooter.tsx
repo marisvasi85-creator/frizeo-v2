@@ -7,6 +7,7 @@ import {
   LEGAL_LINKS,
 } from "@/lib/legal/company";
 import CookiePreferencesButton from "./CookiePreferencesButton";
+import { phase1Enabled } from "@/lib/billing/phase1";
 
 /** Footer minimal pentru paginile publice de programări — fără signup/login. */
 export default function BookingFooter() {
@@ -38,6 +39,25 @@ export default function BookingFooter() {
                 Ștergerea datelor din integrări
               </Link>
             </li>
+            {phase1Enabled() ? (
+              <>
+                <li>
+                  <Link href="/stergere-cont" className="hover:text-frz-ink">
+                    Ștergerea contului și a datelor
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/anulare-rambursare" className="hover:text-frz-ink">
+                    Anulare, avans și rambursare
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/dpa" className="hover:text-frz-ink">
+                    Acord de prelucrare
+                  </Link>
+                </li>
+              </>
+            ) : null}
             <li>
               <CookiePreferencesButton />
             </li>

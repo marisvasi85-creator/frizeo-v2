@@ -6,7 +6,7 @@ import { createPageMetadata } from "@/lib/site/pageMetadata";
 import { notFound } from "next/navigation";
 
 export function generateStaticParams() {
-  return [{ version: "dpa-2026-11-15" }];
+  return [{ version: "dpa-2026-11-15" }, { version: "dpa-2027-01-01" }];
 }
 
 export async function generateMetadata({

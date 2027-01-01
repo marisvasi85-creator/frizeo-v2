@@ -1,8 +1,8 @@
 # Current tasks
 
-Updated 31 Dec 2026 after merging the Frizeo 3.0 email launch drafts on staging. Do not invent status. Unverified items stay marked.
+Updated 1 Jan 2027 while preparing the Frizeo 3.0 legal documents for staging review. Do not invent status. Unverified items stay marked.
 
-Base for new staging work: `staging` `27c06e1` (PR 173).
+Base for new staging work: `staging` `7f52b66` (PR 174).
 Do not edit another agent's open branch.
 
 ## Active
@@ -14,6 +14,7 @@ Do not edit another agent's open branch.
 | Main public UI fixes | `cursor/main-public-ui-fixes-3b88` | 164, base `main` | Cursor | Keep open until the admin booking layout is checked in the browser. Do not merge without approval. |
 | Recovered PR materials | `cursor/recover-pr-materials-3b88` | base `main` | Cursor | Unique files from PRs 46, 48, and 64. Keep those three PRs open until this recovery is reviewed. |
 | Legal copy proposals | `cursor/legal-copy-proposals-3b88` | 166, base `main` | Cursor | Proposal only. Do not publish and do not change this PR. |
+| Frizeo 3.0 legal documents | `cursor/frizeo-3-legal-docs-3b88` | open PR, base `staging` | Cursor | Staging texts for terms, privacy, cookies, account deletion, DPA `dpa-2027-01-01`, and cancellation/refund. Awaiting owner approval and legal validation. Do not merge and do not publish to production. |
 
 Older open PRs toward `main` or `staging` (29, 41, 46, 48, 64, 75, 81, 87) stay open until the owner approves a close. PRs 46, 48, and 64 stay open until the recovered materials are reviewed.
 

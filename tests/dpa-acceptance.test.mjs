@@ -65,8 +65,14 @@ test("the public agreement hash matches the immutable version", () => {
   assert.equal(readFileSync(join(root, "docs/DPA_PROIECT.md"), "utf8"), file);
   assert.equal(DPA_VERSION, "dpa-2026-11-15");
   assert.equal(hash, createHash("sha256").update(file, "utf8").digest("hex"));
-  assert.equal(dpaVersionRecord(DPA_VERSION)?.text, file);
+  assert.equal(dpaVersionRecord("dpa-2026-11-15")?.text, file);
   assert.equal(dpaVersionRecord("missing"), null);
+  const staging = readFileSync(join(root, "docs/dpa/versions/dpa-2027-01-01.md"), "utf8");
+  assert.equal(dpaVersionRecord("dpa-2027-01-01")?.text, staging);
+  assert.match(staging, /SMS și WhatsApp|SMS se trimite numai/);
+  assert.match(staging, /Stripe Connect/);
+  assert.match(staging, /nu sunt disponibile|WhatsApp nu este/);
+  assert.doesNotMatch(staging, /când planul salonului include SMS/);
   assert.match(file, /autorizare generală scrisă/);
   assert.match(file, /30 de zile/);
   assert.match(file, /legea română/);

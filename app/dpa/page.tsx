@@ -1,4 +1,5 @@
 import LegalPageLayout from "@/app/components/LegalPageLayout";
+import LegalReviewNote from "@/app/components/LegalReviewNote";
 import DpaText from "@/app/dpa/DpaText";
 import { DPA_CANONICAL_TEXT, DPA_VERSION, DPA_VERSION_DATE, dpaDocumentHash } from "@/lib/dpa/document";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
@@ -16,6 +17,7 @@ export default function DpaPage() {
 
   return (
     <LegalPageLayout title="Acord de prelucrare" path="/dpa">
+      <LegalReviewNote />
       <p className="text-sm text-gray-500 mb-8 break-all">
         Versiune: {DPA_VERSION}
         <br />
@@ -27,6 +29,13 @@ export default function DpaPage() {
       <p>
         Textul acestei versiuni rămâne disponibil la{" "}
         <Link href={`/dpa/v/${DPA_VERSION}`}>/dpa/v/{DPA_VERSION}</Link>.
+        {DPA_VERSION !== "dpa-2026-11-15" ? (
+          <>
+            {" "}
+            Versiunea anterioară rămâne la{" "}
+            <Link href="/dpa/v/dpa-2026-11-15">/dpa/v/dpa-2026-11-15</Link>.
+          </>
+        ) : null}
       </p>
     </LegalPageLayout>
   );

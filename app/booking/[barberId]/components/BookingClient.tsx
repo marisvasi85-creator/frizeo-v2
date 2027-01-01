@@ -652,7 +652,13 @@ export default function BookingClient({
                 ? `${payment.mode === "full" ? "Plată integrală" : "Avans de plătit"} · ${formatPaymentAmount(payment.amountMinor)}`
                 : "Plata online nu este momentan disponibilă pentru acest serviciu."}</p>
               {payment.ready && <>
-                <p>{refundPolicyText} Intervalul este rezervat 10 minute.</p>
+                <p>
+                  {refundPolicyText} Intervalul este rezervat 10 minute.{" "}
+                  <a href="/anulare-rambursare" className="underline">
+                    Anulare, avans și rambursare
+                  </a>
+                  .
+                </p>
                 <label className="flex items-start gap-2">
                   <input className="mt-1" type="checkbox" checked={paymentAccepted}
                     onChange={(event) => setAcceptedPayment(event.target.checked ? paymentSelection : null)} />

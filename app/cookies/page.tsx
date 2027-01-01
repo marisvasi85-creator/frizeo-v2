@@ -1,6 +1,8 @@
 import LegalPageLayout from "@/app/components/LegalPageLayout";
 import CookiePreferencesButton from "@/app/components/CookiePreferencesButton";
-import { LEGAL_COMPANY } from "@/lib/legal/company";
+import LegalReviewNote from "@/app/components/LegalReviewNote";
+import { LEGAL_COMPANY, legalUpdatedLabel } from "@/lib/legal/company";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 
 export const metadata = createPageMetadata({
@@ -15,8 +17,9 @@ export default function CookiesPage() {
 
   return (
     <LegalPageLayout title="Politica cookies" path="/cookies">
+      <LegalReviewNote />
       <p className="text-sm text-gray-500 mb-8">
-        Ultima actualizare: {c.lastUpdated}
+        Ultima actualizare: {legalUpdatedLabel()}
       </p>
 
       <h2>1. Ce sunt cookie-urile</h2>
@@ -86,7 +89,8 @@ export default function CookiesPage() {
         <li>
           Poți reseta preferința din site cu butonul{" "}
           <CookiePreferencesButton label="Preferințe cookies" /> — bannerul
-          reapare și poți alege din nou
+          reapare și poți alege din nou Accept sau Doar esențiale. Retragerea
+          oprește cookie-urile neesențiale pentru vizitele următoare.
         </li>
       </ul>
 
@@ -126,6 +130,15 @@ export default function CookiesPage() {
         </a>
         .
       </p>
+      {phase1Enabled() ? (
+        <p>
+          Pe staging, plata de test a unei programări te redirecționează tot
+          către Stripe Checkout, în contul Stripe Connect al salonului. Stripe
+          poate seta cookie-uri proprii pe domeniul său. Detaliile plății sunt
+          la{" "}
+          <a href="/anulare-rambursare">Anulare, avans și rambursare</a>.
+        </p>
+      ) : null}
 
       <h2>7. Contact</h2>
       <p>

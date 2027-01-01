@@ -76,7 +76,8 @@ export default function CookieBanner() {
           Folosim cookie-uri esențiale pentru autentificare. Dacă accepți,
           încărcăm Meta Pixel, TikTok Pixel, Google Analytics și Microsoft
           Clarity, pentru măsurarea vizitelor și, la Clarity, pentru modul de
-          utilizare.{" "}
+          utilizare. Poți refuza cu Doar esențiale. Site-ul funcționează și
+          fără ele. Poți schimba alegerea oricând din Preferințe cookies.{" "}
           <Link href="/cookies" className="text-blue-400 underline">
             Politica cookies
           </Link>

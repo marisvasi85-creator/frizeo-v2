@@ -1,7 +1,9 @@
 import LegalPageLayout from "@/app/components/LegalPageLayout";
-import { LEGAL_COMPANY } from "@/lib/legal/company";
+import LegalReviewNote from "@/app/components/LegalReviewNote";
+import { LEGAL_COMPANY, legalUpdatedLabel } from "@/lib/legal/company";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
 import { phase1Enabled } from "@/lib/billing/phase1";
+import { commercial } from "@/lib/billing/commercial";
 
 export const metadata = createPageMetadata({
   title: "Termeni și condiții",
@@ -29,8 +31,9 @@ export default function TermsPage() {
 
   return (
     <LegalPageLayout title="Termeni și condiții" path="/terms">
+      <LegalReviewNote />
       <p className="text-sm text-gray-500 mb-8">
-        Ultima actualizare: {c.lastUpdated}
+        Ultima actualizare: {legalUpdatedLabel()}
       </p>
 
       <h2>1. Părțile contractului</h2>
@@ -69,7 +72,14 @@ export default function TermsPage() {
         <li>gestionarea serviciilor;</li>
         <li>link public de programare;</li>
         <li>notificări prin email;</li>
-        <li>notificări SMS (unde sunt incluse în plan);</li>
+        {phase1Enabled() ? (
+          <li>
+            SMS numai pentru abonamentele legacy care l-au contractat. Pe oferta
+            nouă, SMS și WhatsApp nu sunt disponibile comercial;
+          </li>
+        ) : (
+          <li>notificări SMS (unde sunt incluse în plan);</li>
+        )}
         <li>administrarea frizerilor;</li>
         <li>program de lucru;</li>
         <li>zile speciale;</li>
@@ -167,8 +177,47 @@ export default function TermsPage() {
 
       <h2>4. Planuri și prețuri</h2>
       {phase1Enabled() ? (
-        <p>Oferta disponibilă în acest mediu este descrisă la <a href="/pricing">Prețuri</a>.
-          Beneficiile contractate ale abonamentelor existente se păstrează conform ofertei acceptate.</p>
+        <>
+          <p>La data actualizării sunt disponibile:</p>
+          <ul>
+            <li>
+              Free: 0 lei / lună, până la {commercial.freeSeats} frizeri,
+              programări nelimitate;
+            </li>
+            <li>
+              Pro: {commercial.base} lei / lună pentru primul frizer, plus{" "}
+              {commercial.extra} lei / lună pentru fiecare frizer suplimentar.
+            </li>
+          </ul>
+          <p>Programările sunt gratuite și nelimitate.</p>
+          <p>
+            Conturile noi încep pe Free. Nu există trial automat de 30 de zile.
+          </p>
+          <p>
+            Pro include Marketing AI, Asistent AI și Frizeo Email, în cotele
+            lunare din cont. Marketing AI folosește credite: un credit generează
+            trei variante. Pro include {commercial.monthly.marketing_ai[0]}{" "}
+            generări lunar și {commercial.monthly.marketing_ai[1]} pentru
+            fiecare loc suplimentar. Pachetele suplimentare de Marketing AI sunt{" "}
+            {commercial.packs.marketing_ai
+              .map(([credits, price]) => `${credits} credite pentru ${price} lei`)
+              .join(", ")}
+            .
+          </p>
+          <p>
+            SMS și WhatsApp nu sunt disponibile comercial pe oferta nouă. SMS nu
+            se cumpără în pachete pe această ofertă. Abonații care au deja SMS
+            inclus pe oferta veche își păstrează beneficiul contractat.
+          </p>
+          <p>
+            Plata programării de către client, când salonul o activează pe
+            staging, este descrisă la{" "}
+            <a href="/anulare-rambursare">Anulare, avans și rambursare</a>.
+          </p>
+          <p>
+            Detaliile ofertei publice sunt și la <a href="/pricing">Prețuri</a>.
+          </p>
+        </>
       ) : <>
       <p>
         La data actualizării prezentului document sunt disponibile următoarele
@@ -294,19 +343,34 @@ export default function TermsPage() {
       </p>
 
       <h3>SMS și notificări</h3>
-      <p>
-        Toate notificările sunt incluse în planurile care le prevăd. Fără
-        credite. Fără reîncărcări. Fără costuri ascunse.
-      </p>
-      <p>
-        Pe planurile Pro, Pro+ și în perioada Trial, SMS-ul este destinat
-        reminder-elor. Confirmările, anulările și reprogramările se trimit, de
-        regulă, prin email.
-      </p>
-      <p>
-        SMS-ul pentru confirmare, anulare sau reprogramare poate fi disponibil
-        pe planul Custom, în condiții negociate separat.
-      </p>
+      {phase1Enabled() ? (
+        <>
+          <p>
+            Pe oferta nouă, notificările de programare se trimit prin email.
+            SMS și WhatsApp nu sunt disponibile comercial pe Free și Pro.
+          </p>
+          <p>
+            Abonamentele legacy își păstrează SMS-ul contractat. Pentru acele
+            abonamente, SMS-ul rămâne destinat utilizării normale a salonului.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            Toate notificările sunt incluse în planurile care le prevăd. Fără
+            credite. Fără reîncărcări. Fără costuri ascunse.
+          </p>
+          <p>
+            Pe planurile Pro, Pro+ și în perioada Trial, SMS-ul este destinat
+            reminder-elor. Confirmările, anulările și reprogramările se trimit, de
+            regulă, prin email.
+          </p>
+          <p>
+            SMS-ul pentru confirmare, anulare sau reprogramare poate fi disponibil
+            pe planul Custom, în condiții negociate separat.
+          </p>
+        </>
+      )}
 
       <h3>Plan Custom</h3>
       <p>Planurile Custom sunt stabilite individual.</p>
@@ -338,8 +402,9 @@ export default function TermsPage() {
 
       <h3>4.3 Politica de utilizare rezonabilă (Fair Use)</h3>
       <p>
-        Notificările SMS incluse în abonament sunt destinate utilizării normale
-        a unui salon (programări reale ale clienților salonului).
+        {phase1Enabled()
+          ? "Notificările SMS rămase pe un abonament legacy sunt destinate utilizării normale a unui salon (programări reale ale clienților salonului)."
+          : "Notificările SMS incluse în abonament sunt destinate utilizării normale a unui salon (programări reale ale clienților salonului)."}
       </p>
       <p>
         Dacă un cont are un consum neobișnuit de SMS pe lună (de exemplu mii de
@@ -479,7 +544,15 @@ export default function TermsPage() {
       </ul>
       <p>
         Datele vor fi tratate conform{" "}
-        <a href="/privacy">Politicii de confidențialitate</a>.
+        <a href="/privacy">Politicii de confidențialitate</a>
+        {phase1Enabled() ? (
+          <>
+            {" "}
+            și paginii{" "}
+            <a href="/stergere-cont">Ștergerea contului și a datelor</a>
+          </>
+        ) : null}
+        .
       </p>
 
       <h2>11. Modificări</h2>
