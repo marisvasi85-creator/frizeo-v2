@@ -35,14 +35,18 @@ export async function GET(req: Request) {
     let debug=await batch(appId+"|"+secret);
     if(!debug?.data)debug=await batch(token);
     const read=async(path:string)=>(await fetch(base+path,{...options,headers:{Authorization:"Bearer "+token}})).json();
-    const [me,phones,phone,apps]=await Promise.all([read("me?fields=id"),read(c.waba+"/phone_numbers?fields=id"),
+    const [me,phones,phone,apps]=await Promise.all([read("me?fields=id,name"),read(c.waba+"/phone_numbers?fields=id"),
       read(c.phone_id+"?fields=id"),read(c.waba+"/subscribed_apps")]);
     const d=debug?.data;
     const id=(v:unknown)=>typeof v==="string" && /^\d{6,22}$/.test(v)?v:null;
     const scope=(v:unknown)=>typeof v==="string" && /^[a-z_]{3,48}$/.test(v)?v:null;
     const code=(v:unknown)=>Number.isSafeInteger(v)?v:null;
     return reply({debug_error:code(debug?.error?.code),is_valid:d?.is_valid===true,app_id:id(d?.app_id),
-      user_id:id(d?.user_id),me:id(me?.id),expires_at:code(d?.expires_at),data_access_expires_at:code(d?.data_access_expires_at),
+      user_id:id(d?.user_id),me:id(me?.id),
+      qa_name_match:["Frizeo Messaging QA","Frizeo WhatsApp QA"].includes(me?.name),
+      admin_name_match:me?.name==="Frizeo Messaging",
+      type:["SYSTEM_USER","USER","APP"].includes(d?.type)?d.type:null,
+      issued_at:code(d?.issued_at),expires_at:code(d?.expires_at),data_access_expires_at:code(d?.data_access_expires_at),
       scopes:Array.isArray(d?.scopes)?d.scopes.map(scope):null,
       granular_scopes:Array.isArray(d?.granular_scopes)?d.granular_scopes.map((g:{scope:string;target_ids?:string[]})=>({
         scope:scope(g.scope),targets:g.target_ids?.map(v=>v===c.waba?"test_waba":v===c.phone_id?"test_phone":"other")??null})):null,
