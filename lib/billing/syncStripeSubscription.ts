@@ -11,7 +11,7 @@ import { getPlanIdBySlug } from "./getPlanIdBySlug";
 import { isCanonicalPlanSlug, PLAN_SLUGS, type PlanSlug } from "./plans";
 import { shouldApplyPlanFromStripeSubscription } from "./shouldApplyPlanFromStripe";
 import { getPlanSlugFromStripePriceId } from "./stripePrices";
-import { isIsolatedStaging, isProductionRelease, phase1Enabled } from "./phase1";
+import { isIsolatedStaging, isProductionRelease, phase1Enabled, usesSandboxBilling } from "./phase1";
 import { CURRENT_CATALOG, OFFER } from "./catalog";
 
 async function disableSmsForTenant(tenantId: string) {
@@ -130,7 +130,7 @@ export async function syncStripeSubscription(
   }
 
   const mappedStatus = mapStripeStatus(stripeSub.status);
-  if (phase1 && isIsolatedStaging() && stripeSub.livemode) {
+  if (phase1 && usesSandboxBilling() && stripeSub.livemode) {
     throw new Error("Evenimentele Stripe Live nu sunt acceptate pe staging.");
   }
   if (phase1 && isProductionRelease() && !stripeSub.livemode) {

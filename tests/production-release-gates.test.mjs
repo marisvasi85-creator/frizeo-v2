@@ -19,6 +19,11 @@ test("production release stays gated and keeps unvalidated modules off", () => {
   assert.match(phase1, /FRIZEO_3_RELEASE/);
   assert.match(phase1, /shsompeyazrvswnjmlmw/);
   assert.match(phase1, /isProductionRelease/);
+  assert.match(phase1, /FRIZEO_3_LOCAL/);
+  assert.match(phase1, /127\.0\.0\.1:54321/);
+  assert.match(phase1, /isIsolatedLocal/);
+  const ignore = read("scripts/vercel-skip-review-branches.sh");
+  assert.match(ignore, /only main deploys automatically/);
   assert.match(connect, /isIsolatedStaging\(\)/);
   assert.match(connect, /connectEnabled\(\)[\s\S]*isIsolatedStaging\(\)/);
   assert.match(connect, /sk\|rk\)_test_/);

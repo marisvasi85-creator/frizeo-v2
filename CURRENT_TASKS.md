@@ -1,6 +1,6 @@
 # Current tasks
 
-Updated 1 Jan 2027 while preparing the Frizeo 3.0 production release. Do not invent status. Unverified items stay marked.
+Updated 2 Jan 2027 while stabilizing production and preparing the Frizeo 3.0 launch. Do not invent status. Unverified items stay marked.
 
 Base for this release branch: `main` `e5d6ed9`. Staging integrated: `d9895e8`.
 Do not edit another agent's open branch.
@@ -9,7 +9,7 @@ Do not edit another agent's open branch.
 
 | Task | Branch | PR | Agent | Blocker / next |
 |---|---|---|---|---|
-| Frizeo 3.0 production release prep | `cursor/frizeo-3-production-release-3b88` | 176, base `main` | Cursor | PR only. Do not merge, deploy production, apply Production migrations, or change Stripe Live without owner approval. |
+| Frizeo 3.0 production release prep | `cursor/frizeo-3-production-release-3b88` | 176, base `main` | Cursor | NOT READY. Production booking is up. Do not merge, apply Production migrations, or change Stripe Live without owner approval. |
 | WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` | draft 155, base `codex/phase6-commercial` | Codex | Leave this PR alone. WhatsApp is not commercially available. |
 | Legal copy proposals | `cursor/legal-copy-proposals-3b88` | 166, base `main` | Cursor | Proposal only. Do not publish and do not change this PR. |
 
@@ -30,8 +30,9 @@ Do not edit another agent's open branch.
 1. Wait for owner approval before merging the release PR or launching production.
 2. After approval: backup Production, apply the prepared migrations, create Stripe Live prices 69/39, then set `FRIZEO_3_RELEASE=true`.
 3. Keep WhatsApp, new SMS, Stripe Connect, and unvalidated live integrations off.
-4. Replace `SENTRY_AUTH_TOKEN` before turning source-map upload back on. The release branch keeps upload off and does not send the rejected token. Live production and staging builds still use the previous config until this PR is merged.
-5. Do not send the launch campaigns.
+4. Finish local MacBook setup: this cloud environment cannot reuse the owner's machine or its uncommitted files.
+5. Replace `SENTRY_AUTH_TOKEN` before turning source-map upload back on.
+6. Do not send the launch campaigns.
 
 ## Out of scope until approved
 

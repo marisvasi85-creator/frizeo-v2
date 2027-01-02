@@ -10,16 +10,10 @@ case "$ref" in
     exit 0
     ;;
 esac
-# Preview builds for documentation-only commits waste Function Storage.
-# main and staging still build so production and staging stay current.
-if [[ "$ref" != "main" && "$ref" != "staging" ]]; then
-  if git rev-parse --verify HEAD^ >/dev/null 2>&1; then
-    changed="$(git diff --name-only HEAD^ HEAD || true)"
-    if [[ -n "$changed" ]] && ! grep -Evq '\.(md|txt)$' <<<"$changed"; then
-      echo "Skipping Vercel build for documentation-only preview ${ref}"
-      exit 0
-    fi
-  fi
+# Staging and development now run locally. Only main keeps automatic deploys.
+if [[ "$ref" != "main" ]]; then
+  echo "Skipping Vercel build for ${ref:-unknown}; only main deploys automatically"
+  exit 0
 fi
-echo "Vercel build continues for ${ref:-unknown}"
+echo "Vercel build continues for ${ref}"
 exit 1

@@ -67,3 +67,5 @@ Deploymentul curent de producție este `dpl_65tQtVm2ecYNEVxKQC4XpeBcETpz`, commi
 Build-urile de producție și staging apelau Sentry cu `SENTRY_AUTH_TOKEN` și primeau HTTP 401, Invalid token, la `releases new` și `releases deploys`. Pluginul reia tokenul din mediu dacă `authToken` lipsește, deci tokenul de build este scos cât timp upload-ul este oprit. Crearea release-ului și upload-ul de source maps rămân oprite până când `SENTRY_UPLOAD=true` și tokenul este înlocuit. DSN-ul de runtime nu a fost schimbat.
 
 Preview-urile doar cu documentație nu se mai compilează. `archive/`, `docs/`, `tests/` și `scripts/` sunt excluse din trace-ul funcțiilor. Nu s-a șters niciun deployment.
+
+Dezvoltarea Frizeo 3.0 trece pe local. `FRIZEO_3_LOCAL=true` pornește catalogul numai cu `next dev` și Supabase local pe portul 54321. Staging și branch-urile de dezvoltare nu mai trebuie să compileze pe Vercel. `main` rămâne singurul deploy automat.

@@ -5,7 +5,7 @@ import { getBarberLimitState } from "@/lib/limits/checkBarberLimit";
 import { getAppUrl } from "@/lib/app/getAppUrl";
 import { subscriptionItems, commercial } from "./commercial";
 import { matchesBillingCustomer, purchasedSeats, validPrice } from "./seatPolicy";
-import { isIsolatedStaging, isProductionRelease, phase1Enabled } from "./phase1";
+import { isIsolatedStaging, isProductionRelease, phase1Enabled, usesSandboxBilling } from "./phase1";
 import { stripeTestConfigured } from "./consumables/config";
 import { resolveStripeCustomer } from "./stripeCheckout";
 import { CURRENT_CATALOG } from "./catalog";
@@ -25,7 +25,7 @@ function livePriceId(name: "STRIPE_PRICE_PRO_BASE" | "STRIPE_PRICE_EXTRA_BARBER"
 }
 
 export function seatPrices() {
-  if (isIsolatedStaging()) {
+  if (usesSandboxBilling()) {
     const base = process.env.STRIPE_PRICE_PRO_BASE_TEST?.trim();
     const extra = process.env.STRIPE_PRICE_EXTRA_BARBER_TEST?.trim();
     if (!phase1Enabled() || !stripeTestConfigured() || base !== TEST_BASE_PRICE || extra !== TEST_EXTRA_PRICE)
@@ -40,7 +40,7 @@ export function seatPrices() {
 }
 
 export async function requireBillingSandbox() {
-  if (isIsolatedStaging()) {
+  if (usesSandboxBilling()) {
     if (!phase1Enabled() || !stripeTestConfigured()) throw Error("sandbox_required");
     const account = await getStripe().accounts.retrieveCurrent();
     if (account.id !== "acct_1TllXKCbCZEPbUud") throw Error("sandbox_mismatch");
@@ -56,7 +56,7 @@ function billingReturnUrl() {
 }
 
 function billingModeAllowed(livemode: boolean) {
-  return isIsolatedStaging() ? !livemode : isProductionRelease() && livemode;
+  return usesSandboxBilling() ? !livemode : isProductionRelease() && livemode;
 }
 
 export async function seatCheckout(tenantId:string, name:string, email:string, planId:string) {
