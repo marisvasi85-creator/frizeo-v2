@@ -1,10 +1,10 @@
 import "server-only";
-import { isIsolatedStaging } from "@/lib/billing/phase1";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { publicBookingPath, stableBookingPath } from "@/lib/booking/publicBookingPath";
 
 export function phase3Enabled() {
-  return isIsolatedStaging() && process.env.FRIZEO_3_MARKETPLACE !== "false";
+  return phase1Enabled() && process.env.FRIZEO_3_MARKETPLACE !== "false";
 }
 
 export async function onlineBookingAvailable(barberId: string) {

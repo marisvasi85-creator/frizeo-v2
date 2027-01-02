@@ -19,6 +19,7 @@ import { SITE_NAME } from "@/lib/site/metadata";
 import { phase3Enabled } from "@/lib/marketplace/phase3";
 import { getPremiumAccess, phase4Enabled } from "@/lib/billing/premium";
 import { connectEnabled } from "@/lib/payments/testMode";
+import { isIsolatedStaging } from "@/lib/billing/phase1";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -66,7 +67,7 @@ export default async function AdminLayout({
   const accountDeletionsEnabled = isPlatformCreatorEmail(session.user.email);
   const accountingEnabled = isPlatformCreatorEmail(session.user.email);
   const billingRefundsEnabled = accountDeletionsEnabled;
-  const integrationLabEnabled = accountDeletionsEnabled;
+  const integrationLabEnabled = accountDeletionsEnabled && isIsolatedStaging();
 
   return (
     <div className="frz-admin flex min-h-screen min-w-0 max-w-[100vw] overflow-x-clip bg-frz-fog text-frz-ink">

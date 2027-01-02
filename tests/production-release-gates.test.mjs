@@ -19,6 +19,8 @@ test("production release stays gated and keeps unvalidated modules off", () => {
   assert.match(phase1, /FRIZEO_3_RELEASE/);
   assert.match(phase1, /shsompeyazrvswnjmlmw/);
   assert.match(phase1, /isProductionRelease/);
+  assert.match(phase1, /vercelEnv !== "production"/);
+  assert.match(phase1, /www\.frizeo\.ro/);
   assert.match(phase1, /FRIZEO_3_LOCAL/);
   assert.match(phase1, /127\.0\.0\.1:54321/);
   assert.match(phase1, /isIsolatedLocal/);
@@ -27,7 +29,8 @@ test("production release stays gated and keeps unvalidated modules off", () => {
   assert.match(connect, /isIsolatedStaging\(\)/);
   assert.match(connect, /connectEnabled\(\)[\s\S]*isIsolatedStaging\(\)/);
   assert.match(connect, /sk\|rk\)_test_/);
-  assert.match(marketplace, /isIsolatedStaging\(\)/);
+  assert.match(marketplace, /phase1Enabled\(\)/);
+  assert.match(marketplace, /FRIZEO_3_MARKETPLACE/);
   assert.match(consumables, /isIsolatedStaging\(\)/);
   assert.match(seats, /STRIPE_PRICE_PRO_BASE/);
   assert.match(seats, /STRIPE_PRICE_EXTRA_BARBER/);

@@ -36,12 +36,32 @@ export function usesSandboxBilling(): boolean {
   return isIsolatedStaging() || isIsolatedLocal();
 }
 
-// Production stays on the current catalog until the owner sets the release
-// flag after approving launch. The flag alone is not enough: the database
-// must be Production, and a staging database never qualifies.
+function productionHostnameConfigured(): boolean {
+  const raw = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.VERCEL_URL ||
+    process.env.NEXT_PUBLIC_VERCEL_URL ||
+    ""
+  ).trim();
+  if (!raw) return false;
+  try {
+    const host = new URL(raw.includes("://") ? raw : `https://${raw}`).hostname.toLowerCase();
+    return host === "www.frizeo.ro" || host === "frizeo.ro";
+  } catch {
+    return false;
+  }
+}
+
+// Launch is possible only on the real Production runtime: Vercel production,
+// the production hostname, and the Production database. Preview, staging,
+// and every local process stay on the current catalog even if the flag is set.
 export function isProductionRelease(): boolean {
   if (process.env.FRIZEO_3_RELEASE?.trim() !== "true") return false;
-  if (isStaging() || isIsolatedStaging() || isIsolatedLocal()) return false;
+  const vercelEnv = (process.env.VERCEL_ENV || process.env.NEXT_PUBLIC_VERCEL_ENV || "").trim();
+  if (vercelEnv !== "production") return false;
+  if (!isProduction() || isStaging() || isPreview() || isDevelopment()) return false;
+  if (isIsolatedStaging() || isIsolatedLocal()) return false;
+  if (!productionHostnameConfigured()) return false;
   return supabaseOrigin() === PRODUCTION_SUPABASE_ORIGIN;
 }
 
