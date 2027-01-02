@@ -41,16 +41,6 @@ export default function DpaPage() {
             {" "}și{" "}
             <Link href="/dpa/v/dpa-2026-11-15">/dpa/v/dpa-2026-11-15</Link>.
           </>
-        ) : DPA_VERSION === "dpa-2027-01-03" ? (
-          <>
-            {" "}
-            Versiunile anterioare rămân la{" "}
-            <Link href="/dpa/v/dpa-2027-01-02">/dpa/v/dpa-2027-01-02</Link>
-            {", "}
-            <Link href="/dpa/v/dpa-2027-01-01">/dpa/v/dpa-2027-01-01</Link>
-            {" "}și{" "}
-            <Link href="/dpa/v/dpa-2026-11-15">/dpa/v/dpa-2026-11-15</Link>.
-          </>
         ) : DPA_VERSION !== "dpa-2026-11-15" ? (
           <>
             {" "}
