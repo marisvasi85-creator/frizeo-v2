@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const phase1 = await import("../lib/billing/phase1.ts");
+const consumables = await import("../lib/billing/consumables/config.ts");
 
 function productionEnv() {
   process.env.NODE_ENV = "production";
@@ -39,8 +40,13 @@ test("production release requires the production runtime, host, and database", (
   assert.equal(phase1.isProductionRelease(), false);
 
   productionEnv();
+  assert.equal(consumables.consumablesEnabled(), false);
+  assert.equal(consumables.monthlyCreditsEnabled(), true);
+
+  productionEnv();
   process.env.FRIZEO_3_RELEASE = "";
   assert.equal(phase1.isProductionRelease(), false);
+  assert.equal(consumables.monthlyCreditsEnabled(), false);
 
   process.env.NODE_ENV = "development";
   delete process.env.VERCEL_ENV;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ProEstimate from "@/app/admin/billing/consumables/ProEstimate";
-import { topupPacks, WALLET_LABELS, WALLETS } from "@/lib/billing/consumables/config";
+import { consumablesEnabled, topupPacks, WALLET_LABELS, WALLETS } from "@/lib/billing/consumables/config";
 import JsonLd from "@/app/components/JsonLd";
 import PricingAnalytics from "@/app/components/analytics/PricingAnalytics";
 import PricingPlanCta from "@/app/components/analytics/PricingPlanCta";
@@ -37,7 +37,7 @@ export const metadata = createPageMetadata({
 export default function PricingPage() {
   const pricing = getPricingOffer();
   const phase1 = phase1Enabled();
-  const packs = phase1 ? topupPacks() : [];
+  const packs = consumablesEnabled() ? topupPacks() : [];
   return (
     <>
       <JsonLd
@@ -129,7 +129,7 @@ export default function PricingPage() {
             </div>
           )}
 
-          {phase1 && (
+          {packs.length > 0 && (
             <div className="mt-12">
               <h2 className="text-2xl font-semibold text-center">Pachete suplimentare</h2>
               <p className="mt-3 text-center text-sm text-gray-600">

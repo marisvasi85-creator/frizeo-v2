@@ -9,7 +9,7 @@ import { interpretQuotaReservation, type QuotaReservation } from "./quota";
 import type { GenerateMarketingResult } from "./types";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPremiumAccess, premiumDailyLimit } from "@/lib/billing/premium";
-import { consumablesEnabled } from "@/lib/billing/consumables/config";
+import { monthlyCreditsEnabled } from "@/lib/billing/consumables/config";
 import { creditBalances } from "@/lib/billing/consumables/ledger";
 
 let usageTableReady: boolean | null = null;
@@ -92,7 +92,7 @@ export async function getMarketingAIUsageStatus(
     const [day, demo, balances] = await Promise.all([
       query().gte("created_at", today.toISOString()),
       entitlement.demoStart ? query().eq("demo_started_at", entitlement.demoStart) : null,
-      wallet && consumablesEnabled() ? creditBalances(tenantId).catch(() => null) : null,
+      wallet && monthlyCreditsEnabled() ? creditBalances(tenantId).catch(() => null) : null,
     ]);
     const dailyCap = premiumDailyLimit("marketing_ai");
     const useDemo = demo && entitlement.limit != null && entitlement.limit - (demo.count ?? 0) <= dailyCap - (day.count ?? 0);
