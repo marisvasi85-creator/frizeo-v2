@@ -5,7 +5,7 @@ import { getBarberLimitState } from "@/lib/limits/checkBarberLimit";
 import { getAppUrl } from "@/lib/app/getAppUrl";
 import { subscriptionItems, commercial } from "./commercial";
 import { matchesBillingCustomer, purchasedSeats, validPrice } from "./seatPolicy";
-import { isIsolatedStaging, isProductionRelease, phase1Enabled, usesSandboxBilling } from "./phase1";
+import { expectedStripeLivemode, isIsolatedStaging, isProductionRelease, phase1Enabled, usesSandboxBilling } from "./phase1";
 import { stripeTestConfigured } from "./consumables/config";
 import { resolveStripeCustomer } from "./stripeCheckout";
 import { CURRENT_CATALOG } from "./catalog";
@@ -65,8 +65,11 @@ export async function seatCheckout(tenantId:string, name:string, email:string, p
   const stripe = getStripe();
   const [a,b, team, local] = await Promise.all([stripe.prices.retrieve(base),stripe.prices.retrieve(extra),
     getBarberLimitState(tenantId),supabaseAdmin.from("subscriptions").select("*").eq("tenant_id",tenantId).single()]);
-  if (!validPrice(a,"base") || !validPrice(b,"extra") || !team || !local.data || local.error)
+  const livemode = expectedStripeLivemode() === true;
+  if (!validPrice(a,"base",livemode) || !validPrice(b,"extra",livemode) || !team || !local.data || local.error)
     throw Error("Configurația sau echipa nu poate fi verificată.");
+  if (local.data.entitlement_catalog !== CURRENT_CATALOG)
+    throw Error("Oferta anterioară se păstrează.");
   if (local.data.stripe_subscription_id) throw Error("Gestionează abonamentul existent.");
   const seats = Math.max(1, team.slotsUsed);
   if (seats>99999) throw Error("invalid_team_size");
@@ -90,7 +93,7 @@ export async function seatCheckout(tenantId:string, name:string, email:string, p
   if (!lease.data || lease.error) throw Error("Există deja o plată în curs sau accesul este indisponibil.");
   const { customerId } = await resolveStripeCustomer({customerId:local.data.stripe_customer_id,email,name,tenantId});
   const owner=await stripe.customers.retrieve(customerId);
-  if (!matchesBillingCustomer(owner, tenantId)) throw Error("customer_mismatch");
+  if (!matchesBillingCustomer(owner, tenantId, livemode)) throw Error("customer_mismatch");
   const existing = await stripe.subscriptions.list({customer:customerId,status:"all",limit:100});
   if (existing.has_more || existing.data.some(s=>!["canceled","incomplete_expired"].includes(s.status)))
     throw Error("Abonamentul existent necesită reconciliere.");
@@ -130,7 +133,7 @@ export async function adjustSeats(tenantId:string, action:"add"|"reduce"|"cancel
   } else if (action==="add") {
     if (current.seats>=99999) throw Error("seat_limit");
     const price=await stripe.prices.retrieve(extra);
-    if (!validPrice(price,"extra")) throw Error("invalid_price");
+    if (!validPrice(price,"extra", expectedStripeLivemode() === true)) throw Error("invalid_price");
     const updated=await stripe.subscriptions.update(sub.id,{payment_behavior:"pending_if_incomplete",
       proration_behavior:"always_invoice",items:[{...(item?{id:item.id}:{price:extra}),quantity:current.seats}]},
       {idempotencyKey:key});

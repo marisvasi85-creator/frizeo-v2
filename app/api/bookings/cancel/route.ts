@@ -122,15 +122,19 @@ export async function POST(req: NextRequest) {
       booking.client_email &&
       settings?.cancel_email_enabled
     ) {
-      await sendEmail({
-        to: booking.client_email,
-        subject: "Programare anulată",
-        html: cancelBookingTemplate({
-          clientName: booking.client_name,
-          date: booking.date,
-          time: `${booking.start_time} - ${booking.end_time}`,
-        }),
-      });
+      try {
+        await sendEmail({
+          to: booking.client_email,
+          subject: "Programare anulată",
+          html: cancelBookingTemplate({
+            clientName: booking.client_name,
+            date: booking.date,
+            time: `${booking.start_time} - ${booking.end_time}`,
+          }),
+        });
+      } catch (e) {
+        console.error("CANCEL EMAIL ERROR:", e);
+      }
     }
 
     if (

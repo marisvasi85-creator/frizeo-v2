@@ -244,12 +244,16 @@ export async function POST(req: Request) {
     );
 
     if (barberEmail) {
-      await sendEmail({
-        to: barberEmail,
-        subject: "Programare reprogramată",
-        html: `Programare modificată:
+      try {
+        await sendEmail({
+          to: barberEmail,
+          subject: "Programare reprogramată",
+          html: `Programare modificată:
         ${new_date} ${new_start_time}`,
-      });
+        });
+      } catch (e) {
+        console.error("BARBER RESCHEDULE EMAIL ERROR:", e);
+      }
     }
 
     // 🔥 GOOGLE CALENDAR RESCHEDULE

@@ -8,7 +8,7 @@ import { syncStripeSubscription } from "@/lib/billing/syncStripeSubscription";
 import { syncTenantBillingFromStripeCustomer } from "@/lib/billing/syncTenantBillingFromStripeCustomer";
 import { emitStripeSubscriptionInvoice } from "@/lib/fgo/emitStripeSubscriptionInvoice";
 import { getStripe } from "@/lib/stripe";
-import { isStaging } from "@/lib/app/environment";
+import { usesSandboxBilling } from "@/lib/billing/phase1";
 import { grantPaidInvoiceCredits, handleTopupEvent } from "@/lib/billing/consumables/stripe";
 
 export const runtime = "nodejs";
@@ -54,12 +54,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  if (isStaging() && event.livemode) {
+  if (usesSandboxBilling() && event.livemode) {
     return NextResponse.json({ error: "Test Mode required" }, { status: 400 });
   }
 
   try {
-    if (isStaging()) {
+    if (usesSandboxBilling()) {
       await requireBillingSandbox();
       // A test signature alone cannot establish which account emitted the event.
       const verified=await getStripe().events.retrieve(event.id);
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
       case "checkout.session.expired": {
         const session=event.data.object;
         const meta=session.metadata;
-        if (isStaging() && session.mode==="subscription" && session.status==="expired" &&
+        if (usesSandboxBilling() && session.mode==="subscription" && session.status==="expired" &&
           meta?.commercial===commercial.version && meta.tenant_id && meta.checkout_lock && typeof session.customer==="string") {
           const release=await supabaseAdmin.from("subscriptions").update({checkout_lock:null,checkout_until:null})
             .eq("tenant_id",meta.tenant_id).eq("stripe_customer_id",session.customer)
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
             session.subscription
           );
 
-          if (isStaging() && (session.customer !== subscription.customer ||
+          if (usesSandboxBilling() && (session.customer !== subscription.customer ||
               session.metadata?.tenant_id !== subscription.metadata.tenant_id))
             throw Error("checkout_binding_mismatch");
           await syncStripeSubscription(
@@ -115,7 +115,7 @@ export async function POST(req: Request) {
       case "customer.subscription.updated":
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
-        await syncStripeSubscription(isStaging() && event.type==="customer.subscription.updated"
+        await syncStripeSubscription(usesSandboxBilling()
           ? await getStripe().subscriptions.retrieve(subscription.id) : subscription);
         break;
       }
@@ -156,7 +156,7 @@ export async function POST(req: Request) {
           }
 
           if (tenantId) {
-            if (!isStaging()) await emitStripeSubscriptionInvoice(invoice, tenantId);
+            if (!usesSandboxBilling()) await emitStripeSubscriptionInvoice(invoice, tenantId);
           }
         }
         break;

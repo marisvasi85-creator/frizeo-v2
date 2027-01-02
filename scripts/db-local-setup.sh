@@ -33,7 +33,10 @@ SQL
 # Apply in filename order, but push any *backfill* migration to the end of its
 # same-date group (a backfill depends on the schema created that same date, and
 # these files share a date-only version prefix so plain sort can misorder them).
-ordered=$(
+# Keep the case statement out of $() — bash closes the substitution on the
+# pattern's closing parenthesis and then fails on `;;`.
+ordered_migrations() {
+  local f base
   for f in "$MIGRATIONS_DIR"/*.sql; do
     base=$(basename "$f")
     case "$base" in
@@ -41,13 +44,35 @@ ordered=$(
       *)          printf '%s\t%s\n' "${base%%_*} ${base}" "$f" ;;
     esac
   done | LC_ALL=C sort | cut -f2-
-)
+}
+ordered="$(ordered_migrations)"
+
+apply_file() {
+  local file="$1"
+  local base apply_path
+  base="$(basename "$file")"
+  apply_path="$file"
+  echo ">> Applying $base"
+  # Historical lifecycle seed uses ON CONFLICT (template_key), while the
+  # existing unique index is partial. Production already applied this file.
+  # Local bootstrap keeps the committed migration unchanged.
+  if [[ "$base" == "20260909140000_lifecycle_v2_templates_and_automations.sql" ]]; then
+    apply_path="$(mktemp "${TMPDIR:-/tmp}/frizeo-lifecycle.XXXXXX.sql")"
+    sed 's/ON CONFLICT (template_key) DO NOTHING;/ON CONFLICT (template_key) WHERE template_key IS NOT NULL DO NOTHING;/' "$file" >"$apply_path"
+    sed -i.bak 's/^BEGIN;$/BEGIN;\
+ALTER TABLE public.marketing_email_templates DISABLE TRIGGER protect_system_marketing_template;/' "$apply_path"
+    rm -f "$apply_path.bak"
+    printf '\nALTER TABLE public.marketing_email_templates ENABLE TRIGGER protect_system_marketing_template;\n' >>"$apply_path"
+  fi
+  run_sql < "$apply_path"
+  if [[ "$apply_path" != "$file" ]]; then
+    rm -f "$apply_path"
+  fi
+}
 
 while IFS= read -r f; do
   [ -z "$f" ] && continue
-  base=$(basename "$f")
-  echo ">> Applying $base"
-  run_sql < "$f"
+  apply_file "$f"
 done <<< "$ordered"
 
 echo ">> Granting privileges on newly created objects to API roles..."

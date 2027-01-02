@@ -36,6 +36,14 @@ export function usesSandboxBilling(): boolean {
   return isIsolatedStaging() || isIsolatedLocal();
 }
 
+// Sandbox accepts only Test Mode. Production release accepts only Live.
+// Any other runtime returns null so billing stays fail-closed.
+export function expectedStripeLivemode(): boolean | null {
+  if (usesSandboxBilling()) return false;
+  if (isProductionRelease()) return true;
+  return null;
+}
+
 function productionHostnameConfigured(): boolean {
   const raw = (
     process.env.NEXT_PUBLIC_APP_URL ||

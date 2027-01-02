@@ -9,7 +9,7 @@ Do not edit another agent's open branch.
 
 | Task | Branch | PR | Agent | Blocker / next |
 |---|---|---|---|---|
-| Frizeo 3.0 production release prep | `cursor/frizeo-3-production-release-3b88` | 176, base `main` | Cursor | NOT READY. Launch flag works only on Production runtime. Marketplace and premium follow the release gate after migrations. Do not merge, apply Production migrations, or change Stripe Live without owner approval. |
+| Frizeo 3.0 production release prep | `cursor/frizeo-3-production-release-3b88` | 176, base `main` | Cursor | NOT READY for launch. Local Sandbox on 3001 grants Pro 100/50/500 after paid invoices. Live grant path is coded, not executed. Cron-job.org has only production URLs; 6 jobs are inactive and several recent runs returned 402. Staging Vercel vars remain: reveal/delete needs owner 2FA. Production history: 39 versions, last `20261209164447`. Do not merge, apply Production migrations, or change Stripe Live without owner approval. |
 | WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` | draft 155, base `codex/phase6-commercial` | Codex | Leave this PR alone. WhatsApp is not commercially available. |
 | Legal copy proposals | `cursor/legal-copy-proposals-3b88` | 166, base `main` | Cursor | Proposal only. Do not publish and do not change this PR. |
 
@@ -27,10 +27,10 @@ Do not edit another agent's open branch.
 
 ## Next steps
 
-1. Wait for owner approval before merging the release PR or launching production.
-2. After approval: backup Production, apply the prepared migrations, create Stripe Live prices 69/39, then set `FRIZEO_3_RELEASE=true`.
-3. Keep WhatsApp, new SMS, Stripe Connect, and unvalidated live integrations off.
-4. Finish local MacBook setup in the local Cursor session: Docker, Supabase CLI, then `bash scripts/setup-local-dev.sh`. Cloud cannot configure that machine.
+1. Owner approval before merge, Production backup, Production migrations, Stripe Live prices, or `FRIZEO_3_RELEASE=true`.
+2. Owner 2FA on Vercel if staging-only Preview variables should be deleted after a recoverable backup.
+3. Re-enable the inactive production cron-job.org jobs after confirming they return 2xx. Do not change cron secrets in this step.
+4. Keep WhatsApp, new SMS, Stripe Connect, and unvalidated live integrations off.
 5. Replace `SENTRY_AUTH_TOKEN` before turning source-map upload back on.
 6. Do not send the launch campaigns.
 

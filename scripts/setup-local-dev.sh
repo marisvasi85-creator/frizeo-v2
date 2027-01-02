@@ -34,7 +34,26 @@ if ! command -v supabase >/dev/null 2>&1; then
 fi
 
 echo "Starting local Supabase"
-supabase start
+# The CLI records migrations by the date prefix. Several files share 20260710
+# and 20260724, so `supabase start` / `db reset` cannot apply this history.
+# Boot the stack first, then apply the files with scripts/db-local-setup.sh.
+if ! supabase status >/dev/null 2>&1; then
+  hold="$(mktemp -d "${TMPDIR:-/tmp}/frizeo-migrations.XXXXXX")"
+  restore_migrations() {
+    local file
+    for file in "$hold"/*.sql; do
+      [[ -e "$file" ]] || continue
+      mv "$file" "$root/supabase/migrations/"
+    done
+    rm -f "$root/supabase/migrations/.keep"
+    rmdir "$hold" 2>/dev/null || true
+  }
+  trap restore_migrations EXIT
+  mv "$root"/supabase/migrations/*.sql "$hold"/
+  supabase start
+  restore_migrations
+  trap - EXIT
+fi
 
 status_env="$(supabase status -o env)"
 api_url="$(printf '%s\n' "$status_env" | awk -F= '/^API_URL=/{print $2}' | tr -d '"')"
@@ -68,7 +87,7 @@ else
 fi
 
 echo "Applying repo migrations to the local database"
-supabase db reset --yes
+bash "$root/scripts/db-local-setup.sh"
 
 echo "Local catalog needs:"
 echo "  NEXT_PUBLIC_APP_URL=http://localhost:3000"

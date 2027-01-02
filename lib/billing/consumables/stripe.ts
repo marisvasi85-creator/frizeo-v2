@@ -9,7 +9,8 @@ import { getStripe } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPlanSlugFromStripePriceId } from "../stripePrices";
 import { CURRENT_CATALOG } from "../catalog";
-import { consumablesEnabled, monthlyAllowances, stripeTestConfigured, topupPacks, WALLET_LABELS } from "./config";
+import { consumablesEnabled, monthlyAllowances, monthlyCreditsEnabled, stripeTestConfigured, topupPacks, WALLET_LABELS } from "./config";
+import { expectedStripeLivemode } from "../phase1";
 import { grantMonthlyCredits } from "./ledger";
 import { CREDIT_PURPOSE, isCreditCheckout, isPaidMonthlyInvoice, matchesPaidTopup, monthlyWindow, objectId } from "./stripePolicy";
 
@@ -151,8 +152,10 @@ export async function handleTopupEvent(event: Stripe.Event): Promise<boolean> {
 export async function grantPaidInvoiceCredits(
   eventId: string, invoice: Stripe.Invoice, subscription: Stripe.Subscription,
 ) {
-  if (!consumablesEnabled() || subscription.livemode ||
-    !isPaidMonthlyInvoice(invoice) || subscription.status !== "active" ||
+  const livemode = expectedStripeLivemode();
+  if (!monthlyCreditsEnabled() || livemode === null || subscription.livemode !== livemode ||
+    invoice.livemode !== livemode ||
+    !isPaidMonthlyInvoice(invoice, livemode) || subscription.status !== "active" ||
     objectId(invoice.customer) !== objectId(subscription.customer) ||
     await eventProcessed(eventId)) return;
 
@@ -168,7 +171,7 @@ export async function grantPaidInvoiceCredits(
     const lines=invoice.lines.has_more ? getStripe().invoices.listLineItems(invoice.id) : invoice.lines.data;
     const items=[];
     for await (const line of lines) {
-      const window=monthlyWindow(line,subscription.id);
+      const window=monthlyWindow(line,subscription.id,livemode);
       if (window) items.push({...window,price:{id:window.priceId},quantity:line.quantity});
     }
     const quote=purchasedSeats(items,base,extra);
@@ -183,7 +186,7 @@ export async function grantPaidInvoiceCredits(
   const windows: Array<{ start: number; end: number; slug: "pro" | "pro-plus" | "business" }> = [];
   const lines = invoice.lines.has_more ? getStripe().invoices.listLineItems(invoice.id) : invoice.lines.data;
   for await (const line of lines) {
-    const window = monthlyWindow(line, subscription.id);
+    const window = monthlyWindow(line, subscription.id, livemode);
     if (!window) continue;
     const basePlan = getPlanSlugFromStripePriceId(window.priceId);
     const slug = basePlan ?? (window.priceId === process.env.FRIZEO_3_BUSINESS_STRIPE_TEST_PRICE?.trim() ? "business" : null);

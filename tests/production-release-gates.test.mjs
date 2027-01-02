@@ -32,9 +32,18 @@ test("production release stays gated and keeps unvalidated modules off", () => {
   assert.match(marketplace, /phase1Enabled\(\)/);
   assert.match(marketplace, /FRIZEO_3_MARKETPLACE/);
   assert.match(consumables, /isIsolatedStaging\(\)/);
+  assert.match(consumables, /monthlyCreditsEnabled/);
+  assert.match(consumables, /isProductionRelease\(\)/);
+  const grant = read("lib/billing/consumables/stripe.ts");
+  assert.match(grant, /monthlyCreditsEnabled\(\)/);
+  assert.match(grant, /expectedStripeLivemode\(\)/);
+  assert.match(grant, /p_whatsapp:0/);
+  assert.match(grant, /entitlement_catalog !== CURRENT_CATALOG/);
   assert.match(seats, /STRIPE_PRICE_PRO_BASE/);
   assert.match(seats, /STRIPE_PRICE_EXTRA_BARBER/);
   assert.match(seats, /price_1UqUMoCbCZEPbUud517FSduJ/);
+  assert.match(seats, /Oferta anterioară se păstrează/);
+  assert.match(seats, /entitlement_catalog !== CURRENT_CATALOG/);
   assert.match(sync, /Evenimentele Stripe Test nu sunt acceptate pe producție/);
   assert.match(meta, /input\.production \|\| !input\.hostIsStaging/);
   const sentry = read("next.config.ts");

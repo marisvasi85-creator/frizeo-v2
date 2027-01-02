@@ -1,4 +1,4 @@
-import { isProduction } from "@/lib/app/environment";
+import { isPreview, isProduction, isStaging } from "@/lib/app/environment";
 
 export class StagingNotificationBlockedError extends Error {
   readonly code = "staging_recipient_blocked";
@@ -17,10 +17,13 @@ export function isStagingNotificationBlocked(
 
 /**
  * Staging and preview deliveries stay closed unless the recipient is approved.
- * The Supabase project URL cannot lift this restriction.
+ * Local development is not staging: Mailpit and other loopback mail catchers
+ * must be able to receive booking messages. The Supabase project URL cannot
+ * lift this restriction.
  */
 export function stagingDeliveryRestricted(): boolean {
-  return !isProduction();
+  if (isProduction()) return false;
+  return isStaging() || isPreview();
 }
 
 function splitList(value: string | undefined): string[] {

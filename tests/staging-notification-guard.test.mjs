@@ -35,6 +35,31 @@ function withEnv(values, run) {
   }
 }
 
+test("local development delivery is not restricted by the staging allowlist", () => {
+  withEnv(
+    {
+      VERCEL_ENV: undefined,
+      VERCEL_GIT_COMMIT_REF: undefined,
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+      FRIZEO_STAGING_QA_EMAILS: undefined,
+      FRIZEO_STAGING_QA_PHONES: undefined,
+    },
+    () => {
+      const previousNodeEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = "development";
+      try {
+        assert.equal(stagingDeliveryRestricted(), false);
+        assert.equal(stagingEmailAllowed("client@example.com"), true);
+        assert.equal(stagingPhoneAllowed("0722000000"), true);
+      } finally {
+        if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = previousNodeEnv;
+      }
+    },
+  );
+});
+
 test("production delivery is not restricted by the staging allowlist", () => {
   withEnv(
     {

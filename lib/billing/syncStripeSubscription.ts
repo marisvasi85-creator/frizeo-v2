@@ -166,7 +166,7 @@ export async function syncStripeSubscription(
       });
       let paid = false;
       for await (const invoice of invoices) {
-        if (coversProPeriod(invoice, stripeSub.id, local.data.stripe_customer_id, base, start, end)) {
+        if (coversProPeriod(invoice, stripeSub.id, local.data.stripe_customer_id, base, start, end, stripeSub.livemode)) {
           paid = true;
           break;
         }

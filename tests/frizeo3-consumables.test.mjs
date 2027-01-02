@@ -24,13 +24,15 @@ test("top-ups accept only the tracked paid Test session, exact amount and curren
   }
 });
 
-test("monthly allowance eligibility excludes zero, unpaid, live and proration invoices", () => {
+test("monthly allowance eligibility excludes zero, unpaid, mismatched mode and proration invoices", () => {
   const invoice = { livemode: false, status: "paid", amount_paid: 7900, billing_reason: "subscription_cycle" };
   assert.equal(isPaidMonthlyInvoice(invoice), true);
   assert.equal(isPaidMonthlyInvoice({ ...invoice, billing_reason: "subscription_create" }), true);
+  assert.equal(isPaidMonthlyInvoice({ ...invoice, livemode: true }, true), true);
   for (const change of [
     { livemode: true }, { status: "open" }, { amount_paid: 0 }, { billing_reason: "subscription_update" },
   ]) assert.equal(isPaidMonthlyInvoice({ ...invoice, ...change }), false);
+  assert.equal(isPaidMonthlyInvoice({ ...invoice, livemode: true }), false);
 });
 
 test("monthly windows identify the paid recurring line instead of the current plan", () => {

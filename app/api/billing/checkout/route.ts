@@ -90,7 +90,13 @@ export async function POST(req: Request) {
       const owner=await supabaseAdmin.from("tenant_users").select("tenant_id").eq("tenant_id",tenant.tenant_id)
         .eq("user_id",user.id).eq("role","owner").maybeSingle();
       if (!owner.data || owner.error) return NextResponse.json({error:"Acces restricționat."},{status:403});
-      return NextResponse.json(await seatCheckout(tenant.tenant_id, tenant.name, user.email, targetPlan.id));
+      try {
+        return NextResponse.json(await seatCheckout(tenant.tenant_id, tenant.name, user.email, targetPlan.id));
+      } catch (err) {
+        if (err instanceof Error && err.message === "Oferta anterioară se păstrează.")
+          return NextResponse.json({error: err.message},{status:409});
+        throw err;
+      }
     }
     const fit = phase1 ? { ok: true as const } : await planFitsActiveBarbers(
       tenant.tenant_id,

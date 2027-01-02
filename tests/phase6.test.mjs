@@ -72,6 +72,7 @@ test("commercial amounts, pooled allowances and invoice eligibility", () => {
   assert.ok(isPaidMonthlyInvoice({...paid,billing_reason:"subscription_cycle"}));
   for (const bad of [{livemode:true},{status:"open"},{amount_paid:0},{billing_reason:"subscription_update"}])
     assert.equal(isPaidMonthlyInvoice({...paid,...bad}),false);
+  assert.ok(isPaidMonthlyInvoice({...paid,livemode:true}, true));
 });
 
 test("recovery requires one sandbox subscription bound to the exact checkout", () => {

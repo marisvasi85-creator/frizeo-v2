@@ -1,5 +1,5 @@
 import { commercial } from "../commercial";
-import { isIsolatedStaging } from "../phase1";
+import { isIsolatedStaging, isProductionRelease, phase1Enabled, usesSandboxBilling } from "../phase1";
 
 export const WALLETS = ["whatsapp", "sms", "marketing_ai"] as const;
 export type Wallet = (typeof WALLETS)[number];
@@ -16,6 +16,12 @@ export function isWallet(value: unknown): value is Wallet {
 
 export function consumablesEnabled() {
   return isIsolatedStaging() && process.env.FRIZEO_3_CONSUMABLES !== "false";
+}
+
+// Monthly catalog quotas are separate from top-up packs and WhatsApp.
+export function monthlyCreditsEnabled() {
+  return phase1Enabled() && (usesSandboxBilling() || isProductionRelease()) &&
+    process.env.FRIZEO_3_CONSUMABLES !== "false";
 }
 
 export function stripeTestConfigured() {

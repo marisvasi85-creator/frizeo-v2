@@ -14,8 +14,9 @@ export function purchasedSeats(items: Item[], base: string, extra: string) {
 }
 
 export function validPrice(p: { active:boolean; livemode:boolean; currency:string; unit_amount:number|null;
-  recurring: {interval:string; interval_count:number; usage_type:string} | null }, kind: "base"|"extra") {
-  return p.active && !p.livemode && p.currency === "ron" && p.unit_amount === commercial[kind]*100 &&
+  recurring: {interval:string; interval_count:number; usage_type:string} | null }, kind: "base"|"extra",
+  livemode = false) {
+  return p.active && p.livemode === livemode && p.currency === "ron" && p.unit_amount === commercial[kind]*100 &&
     p.recurring?.interval === "month" && p.recurring.interval_count === 1 && p.recurring.usage_type === "licensed";
 }
 
@@ -29,13 +30,13 @@ type Candidate = {
 // Never adopt an unrelated subscription just because it has the same customer.
 export function recoverCheckout<T extends Candidate>(
   page: { has_more: boolean; data: T[] },
-  tenant: string, customer: string, lock: string
+  tenant: string, customer: string, lock: string, livemode = false
 ): T | null {
   const open = page.data.filter(s => !["canceled", "incomplete_expired"].includes(s.status));
   if (page.has_more || open.length > 1) throw Error("ambiguous_subscription");
   const sub = open[0];
   if (!sub) return null;
-  if (!lock || sub.livemode || sub.customer !== customer || sub.metadata.tenant_id !== tenant ||
+  if (!lock || sub.livemode !== livemode || sub.customer !== customer || sub.metadata.tenant_id !== tenant ||
       sub.metadata.commercial !== commercial.version || sub.metadata.checkout_lock !== lock)
     throw Error("subscription_conflict");
   return sub;
@@ -43,7 +44,7 @@ export function recoverCheckout<T extends Candidate>(
 
 export function matchesBillingCustomer(
   customer: { deleted?: boolean | void; livemode?: boolean; metadata?: Record<string, string> },
-  tenant: string
+  tenant: string, livemode = false
 ) {
-  return !!tenant && !customer.deleted && customer.livemode === false && customer.metadata?.tenant_id === tenant;
+  return !!tenant && !customer.deleted && customer.livemode === livemode && customer.metadata?.tenant_id === tenant;
 }

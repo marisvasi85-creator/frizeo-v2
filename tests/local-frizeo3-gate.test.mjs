@@ -20,6 +20,7 @@ test("local Frizeo 3.0 requires the local flag and local Supabase", () => {
   assert.equal(phase1.isIsolatedLocal(), true);
   assert.equal(phase1.phase1Enabled(), true);
   assert.equal(phase1.isProductionRelease(), false);
+  assert.equal(phase1.expectedStripeLivemode(), false);
 
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://shsompeyazrvswnjmlmw.supabase.co";
   assert.equal(phase1.isIsolatedLocal(), false);
