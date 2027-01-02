@@ -34,6 +34,13 @@ test("production release stays gated and keeps unvalidated modules off", () => {
   assert.match(consumables, /isIsolatedStaging\(\)/);
   assert.match(consumables, /monthlyCreditsEnabled/);
   assert.match(consumables, /isProductionRelease\(\)/);
+  const ledger = read("lib/billing/consumables/ledger.ts");
+  assert.match(ledger, /monthlyCreditsEnabled\(\)/);
+  assert.match(ledger, /assertMonthlyLedger/);
+  const generate = read("app/api/marketing-ai/generate/route.ts");
+  assert.match(generate, /monthlyCreditsEnabled\(\)/);
+  const pricing = read("app/(marketing)/pricing/page.tsx");
+  assert.match(pricing, /consumablesEnabled\(\)/);
   const grant = read("lib/billing/consumables/stripe.ts");
   assert.match(grant, /monthlyCreditsEnabled\(\)/);
   assert.match(grant, /expectedStripeLivemode\(\)/);

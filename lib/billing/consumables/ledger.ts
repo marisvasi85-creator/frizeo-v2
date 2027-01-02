@@ -1,7 +1,7 @@
 import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { consumablesEnabled, type Wallet } from "./config";
+import { consumablesEnabled, monthlyCreditsEnabled, type Wallet } from "./config";
 
 type CreditWallet = Wallet | "assistant" | "email";
 export type WalletBalance = {
@@ -16,8 +16,12 @@ function assertEnabled() {
   if (!consumablesEnabled()) throw new Error("consumables_disabled");
 }
 
+function assertMonthlyLedger() {
+  if (!consumablesEnabled() && !monthlyCreditsEnabled()) throw new Error("consumables_disabled");
+}
+
 export async function creditBalances(tenantId: string): Promise<WalletBalance[]> {
-  assertEnabled();
+  assertMonthlyLedger();
   const { data, error } = await supabaseAdmin.rpc("frizeo3_credit_balance", { p_tenant: tenantId });
   if (error) throw error;
   return data ?? [];
@@ -35,7 +39,7 @@ export async function grantMonthlyCredits(input: {
 }
 
 export async function reserveCredit(tenantId: string, wallet: CreditWallet, key: string, units = 1): Promise<string> {
-  assertEnabled();
+  assertMonthlyLedger();
   const { data, error } = await supabaseAdmin.rpc("frizeo3_credit_reserve", {
     p_tenant: tenantId, p_wallet: wallet, p_key: key, p_units: units,
   });
@@ -46,7 +50,7 @@ export async function reserveCredit(tenantId: string, wallet: CreditWallet, key:
 export async function finishCredit(
   tenantId: string, wallet: CreditWallet, key: string, state: "settled" | "released" | "uncertain",
 ) {
-  assertEnabled();
+  assertMonthlyLedger();
   const { error } = await supabaseAdmin.rpc("frizeo3_credit_finish", {
     p_tenant: tenantId, p_wallet: wallet, p_key: key, p_state: state,
   });

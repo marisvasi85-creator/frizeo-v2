@@ -7,7 +7,7 @@ import {
   requireTenantAccess,
 } from "@/lib/auth/requireTenantAccess";
 import { getCurrentPlan } from "@/lib/billing/getCurrentPlan";
-import { consumablesEnabled, marketingAIUsesCredits } from "@/lib/billing/consumables/config";
+import { marketingAIUsesCredits, monthlyCreditsEnabled } from "@/lib/billing/consumables/config";
 import { finishCredit, reserveCredit } from "@/lib/billing/consumables/ledger";
 import { consumePremiumAccess, getPremiumAccess, premiumDenialResponse } from "@/lib/billing/premium";
 import { recordPremiumUsage, type ProviderUsage } from "@/lib/billing/premiumUsage";
@@ -240,7 +240,7 @@ export async function POST(req: Request) {
       reservationId = reservation.id;
       }
       if (walletRequired) {
-        if (!consumablesEnabled()) return premiumDenialResponse("marketing_ai", "unavailable");
+        if (!monthlyCreditsEnabled()) return premiumDenialResponse("marketing_ai", "unavailable");
         const credit = await reserveCredit(auth.tenantId, "marketing_ai", batchId);
         if (credit !== "reserved") {
           if (reservationId) await releaseMarketingAIQuota(reservationId, auth.tenantId);
