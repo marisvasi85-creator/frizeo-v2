@@ -85,6 +85,22 @@ test("the public agreement hash matches the immutable version", () => {
   assert.doesNotMatch(production, /Nu este publicată pe producție/);
   assert.doesNotMatch(production, /Stripe Test Mode/);
   assert.match(production, /Stripe Connect nu este activă pe producție/);
+  const current = readFileSync(join(root, "docs/dpa/versions/dpa-2027-01-04.md"), "utf8");
+  assert.equal(dpaVersionRecord("dpa-2027-01-04")?.text, current);
+  assert.equal(
+    createHash("sha256").update(current, "utf8").digest("hex"),
+    "377abeff45e48695ec241bb2a4276d163f31cff074e4ce93809ea2a45f991032",
+  );
+  assert.match(current, /Noului Frizeo/);
+  assert.doesNotMatch(current, /Frizeo 3\.0/);
+  assert.match(current, /dpa-2027-01-03/);
+  assert.match(current, /Acceptarea electronică pe producție rămâne oprită/);
+  const currentMigration = readFileSync(
+    join(root, "supabase/migrations/20270102130000_dpa_noul_frizeo_version.sql"),
+    "utf8",
+  );
+  assert.match(currentMigration, /dpa-2027-01-04/);
+  assert.match(currentMigration, /dpa-2027-01-03/);
   assert.match(staging, /SMS și WhatsApp|SMS se trimite numai/);
   assert.match(staging, /Stripe Connect/);
   assert.match(staging, /Frizeo Email/);

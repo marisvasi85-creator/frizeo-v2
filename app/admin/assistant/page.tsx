@@ -22,7 +22,7 @@ export default async function AssistantPage() {
     <div className="space-y-6 min-w-0">
       <div>
         <div className="inline-flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full mb-3">
-          Staging · chat helper
+          Asistent AI
         </div>
         <h1 className="text-2xl font-semibold">Frizeo Assistant</h1>
         <p className="text-frz-ink/60 mt-1">

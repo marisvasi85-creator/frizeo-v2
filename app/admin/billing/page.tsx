@@ -79,15 +79,6 @@ export default async function BillingPage({
   const subscription = subscriptionRes.data;
   const team=phase1 ? await getBarberLimitState(tenantId) : null;
   const seats=Math.max(1,subscription?.commercial_seats ?? team?.slotsUsed ?? 1);
-  const plans = sortPlansByCanonicalOrder(plansRawRes.data ?? []).filter(plan=>!phase1 || ["free","pro"].includes(plan.slug)).map((plan) => {
-    const slug: unknown = plan.slug;
-    if (!phase1 || !isOfferSlug(slug)) return plan;
-    if (slug==="pro") return {...plan,max_barbers:seats,price:quotePro(seats).amount,max_bookings_per_month:null};
-    return { ...plan, max_barbers: OFFER[slug].seats, price: OFFER[slug].price ?? 0,
-      max_bookings_per_month: freeBookingEnabled() ? null : plan.max_bookings_per_month };
-  });
-  const activeBarbers = activeBarbersRes.count;
-
   const currentPlan = subscription?.plans;
   const entitlements = resolveEntitlements({
     ...currentPlan,
@@ -97,6 +88,23 @@ export default async function BillingPage({
     entitlement_catalog: subscription?.entitlement_catalog,
     trial_ends_at: subscription?.trial_ends_at,
   }, phase1);
+  const legacyOffer = phase1 && entitlements.catalogVersion !== CURRENT_CATALOG;
+  const plans = sortPlansByCanonicalOrder(plansRawRes.data ?? []).filter(plan=>!phase1 || ["free","pro"].includes(plan.slug)).map((plan) => {
+    const slug: unknown = plan.slug;
+    if (!phase1 || !isOfferSlug(slug)) return plan;
+    if (legacyOffer && plan.id === currentPlan?.id) {
+      return {
+        ...plan,
+        max_barbers: entitlements.seatLimit,
+        price: currentPlan?.price ?? plan.price,
+        max_bookings_per_month: freeBookingEnabled() ? null : plan.max_bookings_per_month,
+      };
+    }
+    if (slug==="pro") return {...plan,max_barbers:seats,price:quotePro(seats).amount,max_bookings_per_month:null};
+    return { ...plan, max_barbers: OFFER[slug].seats, price: OFFER[slug].price ?? 0,
+      max_bookings_per_month: freeBookingEnabled() ? null : plan.max_bookings_per_month };
+  });
+  const activeBarbers = activeBarbersRes.count;
 
   const isTrial =
     subscription?.status === "trialing" && !subscription?.stripe_subscription_id;
@@ -131,7 +139,7 @@ export default async function BillingPage({
         checkoutStatus={checkoutStatus}
         sessionId={sessionId}
         planName={currentPlan?.name}
-        planPrice={phase1 && subscription?.commercial_seats ? quotePro(seats).amount : currentPlan?.price}
+        planPrice={phase1 && !legacyOffer && subscription?.commercial_seats ? quotePro(seats).amount : currentPlan?.price}
       />
 
       <AdminPageHeader title="Abonament" />
@@ -254,6 +262,7 @@ export default async function BillingPage({
         currentPlanSlug={currentPlan?.slug}
         isTrial={isTrial}
         activeBarbers={activeBarberCount}
+        contractedSms={entitlements.smsReminder}
       />}
 
       <BillingInvoicesSection tenantId={tenantId} />

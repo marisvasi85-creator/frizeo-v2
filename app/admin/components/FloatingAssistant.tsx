@@ -74,7 +74,7 @@ export default function FloatingAssistant({
                 Frizeo Assistant
               </div>
               <div className="text-[11px] text-frz-ink/50">
-                Chat helper · staging
+                Asistent AI
               </div>
             </div>
             <button

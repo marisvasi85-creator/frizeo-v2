@@ -7,11 +7,11 @@ export function launchDrafts(): MarketingEmailContent[] {
   const APP = getAppUrl();
   return [
     {
-      subject: "Frizeo 3.0 pentru salonul tău abonat",
+      subject: "Noul Frizeo pentru salonul tău abonat",
       heading: "Beneficiile contractate rămân ale tale",
-      preview_text: "Frizeo 3.0 adaugă marketplace și recenzii. Contractul tău nu se schimbă.",
+      preview_text: "Noul Frizeo adaugă marketplace și recenzii. Contractul tău nu se schimbă.",
       body_text:
-        "Salut, {{first_name}}!\n\nFrizeo 3.0 este disponibil. Programările rămân nelimitate, iar clienții te pot găsi în marketplace și pot lăsa recenzii după vizită.\n\nAbonamentul tău actual își păstrează beneficiile contractate, inclusiv SMS-ul acolo unde a fost inclus. Nu trebuie să treci pe oferta nouă ca să continui.\n\nPe oferta nouă, SMS-ul și WhatsApp-ul pentru salon nu sunt încă disponibile. Reminder-ele pe email rămân incluse.\n\nVezi noutățile: " +
+        "Salut, {{first_name}}!\n\nNoul Frizeo este disponibil. Programările rămân nelimitate, iar clienții te pot găsi în marketplace și pot lăsa recenzii după vizită.\n\nAbonamentul tău actual își păstrează beneficiile contractate, inclusiv SMS-ul acolo unde a fost inclus. Nu trebuie să treci pe oferta nouă ca să continui.\n\nPe oferta nouă, SMS-ul și WhatsApp-ul pentru salon nu sunt încă disponibile. Reminder-ele pe email rămân incluse.\n\nVezi noutățile: " +
         APP +
         "/pricing",
       image_url: null,

@@ -289,8 +289,7 @@ export default function AssistantChatPanel({
     <div className={`flex flex-col min-h-0 ${className}`}>
       {!configured && (
         <div className="mx-3 mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
-          Setează <code>OPENAI_API_KEY</code> sau <code>GEMINI_API_KEY</code> pe
-          staging ca să răspundă.
+          Asistentul nu este configurat încă. Încearcă din nou mai târziu.
         </div>
       )}
 

@@ -160,7 +160,7 @@ export default function LoginPage() {
           </div>
         )}
 
-        <form ref={formRef} onSubmit={login} className="space-y-4">
+        <form ref={formRef} method="post" onSubmit={login} className="space-y-4">
           <input
             name="email"
             type="email"

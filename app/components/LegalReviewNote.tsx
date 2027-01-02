@@ -6,7 +6,7 @@ export default function LegalReviewNote() {
     <p className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
       {isIsolatedStaging()
         ? "Text publicat pe staging după aprobarea proprietarului. Descrie implementarea actuală. Nu este o declarație de conformitate juridică integrală și nu este publicat pe producție."
-        : "Text pregătit pentru producție. Descrie implementarea Frizeo 3.0. Nu este o declarație de conformitate juridică integrală."}
+        : "Text pregătit pentru producție. Descrie implementarea Noului Frizeo. Nu este o declarație de conformitate juridică integrală."}
     </p>
   );
 }

@@ -260,7 +260,7 @@ export default async function Page() {
                 ? "Clienții aleg serviciul și ora, confirmarea și reminder-ul pleacă pe email, iar Google Calendar rămâne sincronizat. Vezi programul actualizat dintr-o privire."
                 : "Clienții aleg serviciul și ora, SMS Reminder pleacă automat, iar Google Calendar rămâne sincronizat. Vezi programul actualizat dintr-o privire."}
             </p>
-            <ProductScreens />
+            <ProductScreens preview={preview} />
 
             <div id="demo" className="mx-auto mt-16 max-w-3xl scroll-mt-24">
               <h3 className="mkt-display text-center text-2xl sm:text-3xl">
