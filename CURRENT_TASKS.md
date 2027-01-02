@@ -9,7 +9,7 @@ Do not edit another agent's open branch.
 
 | Task | Branch | PR | Agent | Blocker / next |
 |---|---|---|---|---|
-| Post-launch stabilization | `cursor/noul-frizeo-stabilization-3b88` | pending | Cursor | Commit, merge, apply Production migrations `20270102120000` and `20270102130000`, then verify the Production deploy. |
+| Post-launch stabilization | `cursor/noul-frizeo-dpa-page-types-3b88` | 178 merged; follow-up pending | Cursor | Production deploy of PR 178 failed TypeScript on `/dpa`. Migrations `20270102120000` and `20270102130000` are applied. Live Production remains `198e973` until the type fix deploys. |
 | WhatsApp pilot | `feature/frizeo-3-whatsapp-integration` | draft 155, base `codex/phase6-commercial` | Codex | Leave this PR alone. WhatsApp is not commercially available. |
 | Legal copy proposals | `cursor/legal-copy-proposals-3b88` | 166, base `main` | Cursor | Proposal only. Do not publish and do not change this PR. |
 
