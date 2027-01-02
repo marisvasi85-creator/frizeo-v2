@@ -5,6 +5,7 @@ import {
   requireTenantAccess,
 } from "@/lib/auth/requireTenantAccess";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { phase3Enabled } from "@/lib/marketplace/phase3";
 
 export async function POST(req: Request) {
   try {
@@ -32,13 +33,18 @@ export async function POST(req: Request) {
 
     const { data: barber } = await supabaseAdmin
       .from("barbers")
-      .select("id, user_id")
+      .select(phase3Enabled() ? "id, user_id, professional_ended_at" : "id, user_id")
       .eq("id", barberId)
       .eq("tenant_id", auth.tenantId)
-      .single();
+      .single()
+      .overrideTypes<{ id: string; user_id: string | null; professional_ended_at?: string | null }, { merge: false }>();
 
     if (!barber) {
       return NextResponse.json({ error: "Frizer inexistent" }, { status: 404 });
+    }
+
+    if ("professional_ended_at" in barber && barber.professional_ended_at) {
+      return NextResponse.json({ error: "Afilierea încheiată face parte din istoricul salonului." }, { status: 409 });
     }
 
     if (barber.user_id) {

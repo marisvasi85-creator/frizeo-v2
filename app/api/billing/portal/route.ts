@@ -1,3 +1,6 @@
+import { requireBillingSandbox } from "@/lib/billing/seatBilling";
+import { matchesBillingCustomer } from "@/lib/billing/seatPolicy";
+import { expectedStripeLivemode, usesSandboxBilling } from "@/lib/billing/phase1";
 import { NextResponse } from "next/server";
 import { getAppUrl } from "@/lib/app/getAppUrl";
 import { getCurrentRole } from "@/lib/auth/getCurrentRole";
@@ -45,6 +48,12 @@ export async function POST() {
       );
     }
 
+    if (usesSandboxBilling()) {
+      await requireBillingSandbox();
+      const customer = await getStripe().customers.retrieve(customerId);
+      if (!matchesBillingCustomer(customer, tenant.tenant_id, expectedStripeLivemode() === true))
+        return NextResponse.json({ error: "Client Stripe neverificat." }, { status: 403 });
+    }
     const appUrl = getAppUrl();
     const session = await getStripe().billingPortal.sessions.create({
       customer: customerId,

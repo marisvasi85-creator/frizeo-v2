@@ -4,12 +4,13 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import PasswordRequirements from "@/app/components/auth/PasswordRequirements";
+import FrizeoMark from "@/app/components/FrizeoMark";
 import {
   isValidEmail,
   isValidPassword,
   PASSWORD_REQUIREMENTS_MESSAGE,
 } from "@/lib/auth/credentials";
-import { hasAnalyticsConsent } from "@/lib/analytics/consent";
+import { hasAnyOptionalConsent } from "@/lib/analytics/consent";
 import {
   getFirstPartyAnalyticsContext,
   trackFirstPartyEventOnce,
@@ -200,7 +201,7 @@ export default function SignupPage() {
         return;
       }
 
-      if (hasAnalyticsConsent()) {
+      if (hasAnyOptionalConsent()) {
         await trackRegistrationOnce();
       }
 
@@ -220,7 +221,9 @@ export default function SignupPage() {
       <SignupAnalytics />
       <div className="w-full max-w-sm bg-frz-card border border-frz-line rounded-2xl p-6 shadow-frz space-y-6">
         <div className="text-center">
-          <h1 className="text-frz-ink text-2xl font-semibold">Frizeo</h1>
+          <h1 className="text-frz-ink text-2xl font-semibold">
+            <FrizeoMark className="justify-center" />
+          </h1>
           <p className="text-frz-ink/60 text-sm mt-1">Creează cont</p>
           <p className="text-frz-ink/50 text-xs mt-2">Pasul {step} din 2</p>
           <div className="mt-3 flex gap-1.5" aria-hidden="true">
@@ -322,7 +325,7 @@ export default function SignupPage() {
                     Sunt frizer independent
                   </span>
                   <span className="block text-frz-ink/60 text-xs mt-0.5">
-                    Lucrez pe cont propriu — dashboard Pro (1 loc, fără echipă).
+                    Îmi gestionez propriul calendar și linkul de programări.
                   </span>
                 </span>
               </label>
@@ -339,8 +342,7 @@ export default function SignupPage() {
                     Lucrez într-un salon
                   </span>
                   <span className="block text-frz-ink/60 text-xs mt-0.5">
-                    Administrez un salon / o echipă — trial Pro+ (până la 3
-                    frizeri).
+                    Administrez un salon sau o echipă.
                   </span>
                 </span>
               </label>

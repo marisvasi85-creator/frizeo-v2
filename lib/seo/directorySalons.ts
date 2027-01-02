@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { hasDirectoryListedMigration } from "@/lib/seo/hasDirectoryListedMigration";
+import { phase3Enabled } from "@/lib/marketplace/phase3";
 import { cityToSlug, displayCityName } from "@/lib/seo/citySlug";
 import {
   matchServiceFilters,
@@ -79,11 +80,13 @@ export async function listDirectorySalons(options?: {
   if (rows.length === 0) return [];
 
   const ids = rows.map((t) => t.id);
-  const { data: barbers, error: barberError } = await supabaseAdmin
+  const barberQuery = supabaseAdmin
     .from("barbers")
     .select("id, tenant_id")
     .in("tenant_id", ids)
     .eq("active", true);
+  if (phase3Enabled()) barberQuery.eq("profile_public", true).is("professional_ended_at", null);
+  const { data: barbers, error: barberError } = await barberQuery;
 
   if (barberError) {
     console.error("listDirectorySalons barbers:", barberError);
@@ -131,7 +134,7 @@ export async function listDirectorySalons(options?: {
     const slug = t.slug?.trim();
     const name = t.name?.trim();
     const active = countByTenant.get(t.id) || 0;
-    if (!city || !slug || !name || active < 1) continue;
+    if (!city || !slug || !name || (active < 1 && !phase3Enabled())) continue;
 
     const serviceNames = [...new Set(servicesByTenant.get(t.id) || [])];
 
@@ -169,6 +172,16 @@ async function attachDirectoryRatings(
 ): Promise<DirectorySalon[]> {
   if (salons.length === 0) return salons;
   const ids = salons.map((salon) => salon.id);
+  if (phase3Enabled()) {
+    const { data, error } = await supabaseAdmin.from("frizeo3_salon_rating_totals")
+      .select("tenant_id, review_count, review_average").in("tenant_id", ids);
+    if (error) console.error("frizeo3 directory ratings:", error.code);
+    const ratings = new Map((data ?? []).map((row) => [row.tenant_id, row]));
+    return salons.map((salon) => {
+      const rating = ratings.get(salon.id);
+      return rating ? { ...salon, review_count: rating.review_count, review_average: rating.review_average } : salon;
+    });
+  }
   const { data, error } = await supabaseAdmin
     .from("salon_reviews")
     .select("tenant_id, rating, booking_id, approved")

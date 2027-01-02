@@ -5,6 +5,8 @@ import type {
 } from "./types";
 
 type GeminiResponse = {
+  modelVersion?: string;
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
   candidates?: Array<{
     content?: {
       parts?: Array<{ text?: string }>;
@@ -107,11 +109,18 @@ async function callGeminiModel(
   const data = (await response.json()) as GeminiResponse;
 
   if (!response.ok) {
+    request.onUsage?.({ provider: "gemini", model, outcome: response.status >= 500 ? "uncertain" : "failed" });
     const msg = data.error?.message || "Eroare Gemini API";
     throw new Error(msg);
   }
 
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  const usage = data.usageMetadata;
+  request.onUsage?.({
+    provider: "gemini", model: data.modelVersion || model, inputTokens: usage?.promptTokenCount,
+    outputTokens: usage?.candidatesTokenCount == null ? null : usage.candidatesTokenCount + (usage.thoughtsTokenCount ?? 0),
+    outcome: text ? "success" : "failed",
+  });
   if (!text) {
     throw new Error("Nu am primit răspuns de la Gemini");
   }

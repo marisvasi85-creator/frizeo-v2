@@ -8,11 +8,13 @@ import {
   jsonLdGraph,
 } from "@/lib/site/jsonLd";
 import { createPageMetadata } from "@/lib/site/pageMetadata";
+import { phase1Enabled } from "@/lib/billing/phase1";
 
 export const metadata = createPageMetadata({
   title: "Întrebări frecvente",
-  description:
-    "Ce este Frizeo, cât costă, cum funcționează trial-ul, SMS-ul și programările online pentru frizerii din România.",
+  description: phase1Enabled()
+    ? "Ce este Frizeo, cât costă Free și Pro, cum funcționează SMS-ul și programările online pentru frizerii din România."
+    : "Ce este Frizeo, cât costă, cum funcționează trial-ul, SMS-ul și programările online pentru frizerii din România.",
   path: "/faq",
   keywords: [
     "frizeo faq",

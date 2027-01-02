@@ -8,6 +8,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPublicBaseUrl } from "@/lib/seo/getPublicBaseUrl";
 import { listDirectoryCities } from "@/lib/seo/directorySalons";
 import { hasDirectoryListedMigration } from "@/lib/seo/hasDirectoryListedMigration";
+import { phase3Enabled } from "@/lib/marketplace/phase3";
 
 const publicPaths: Array<{
   path: string;
@@ -31,6 +32,10 @@ const publicPaths: Array<{
   { path: "/google-calendar-data", changeFrequency: "yearly", priority: 0.4 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.4 },
   { path: "/cookies", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/stergere-date", changeFrequency: "yearly", priority: 0.4 },
+  { path: "/stergere-cont", changeFrequency: "yearly", priority: 0.4 },
+  { path: "/anulare-rambursare", changeFrequency: "yearly", priority: 0.4 },
+  { path: "/dpa", changeFrequency: "yearly", priority: 0.4 },
 ];
 
 type ActiveBarberRow = {
@@ -86,7 +91,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  const { data: activeBarbers, error } = await supabaseAdmin
+  const activeBarberQuery = supabaseAdmin
     .from("barbers")
     .select(
       `
@@ -98,6 +103,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     `,
     )
     .eq("active", true);
+  if (phase3Enabled()) activeBarberQuery.eq("profile_public", true).is("professional_ended_at", null);
+  const { data: activeBarbers, error } = await activeBarberQuery;
 
   if (error) {
     console.error("sitemap salons:", error);

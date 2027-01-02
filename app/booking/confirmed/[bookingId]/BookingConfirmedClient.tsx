@@ -11,9 +11,11 @@ type ConfirmMeta = {
 export default function BookingConfirmed({
   bookingId,
   cancelToken,
+  paidAmount,
 }: {
   bookingId: string;
   cancelToken?: string | null;
+  paidAmount?: string;
 }) {
   const [meta, setMeta] = useState<ConfirmMeta>({
     reviewUrl: null,
@@ -71,11 +73,14 @@ export default function BookingConfirmed({
         ✔ Programare confirmată
       </h1>
 
-      <p className="mt-2 text-frz-muted">
-        Vei primi un email de confirmare în câteva momente.
-      </p>
-
-      <p className="text-sm text-frz-muted">Verifică inbox / spam.</p>
+      {paidAmount ? (
+        <p className="mt-2 text-frz-muted">Plata de test de {paidAmount} a fost confirmată.</p>
+      ) : (
+        <>
+          <p className="mt-2 text-frz-muted">Vei primi un email de confirmare în câteva momente.</p>
+          <p className="text-sm text-frz-muted">Verifică inbox / spam.</p>
+        </>
+      )}
 
       {hasCalendar && (
         <div className="mt-8 flex flex-col sm:flex-row gap-3 items-center">

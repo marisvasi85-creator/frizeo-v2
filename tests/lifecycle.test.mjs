@@ -147,7 +147,24 @@ test("trial_ending overlays activation when trial is almost over", () => {
     }),
   );
   assert.equal(active.stage, "trial_ending");
-  assert.equal(active.nextBestAction, "analyze_upgrade");
+  assert.equal(active.nextBestAction, "continue_on_free");
+});
+
+test("free active accounts are not limited by a monthly booking cap", () => {
+  const snap = computeLifecycleSnapshot(
+    facts({
+      isTrialing: false,
+      trialExpired: true,
+      recordedBookings: 12,
+      onlineBookings: 4,
+      completedBookings: 10,
+      monthlyBookings: 90,
+      daysSinceLastActivity: 1,
+      daysSinceLastBooking: 1,
+    }),
+  );
+  assert.equal(snap.stage, "free_active");
+  assert.equal(snap.nextBestAction, "analyze_upgrade");
 });
 
 test("google calendar is recommended only after 2 bookings", () => {

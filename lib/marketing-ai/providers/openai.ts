@@ -28,6 +28,11 @@ export function createOpenAIProvider(model: string): MarketingAIProvider {
       });
 
       const message = completion.choices[0]?.message?.content;
+      request.onUsage?.({
+        provider: "openai", model: completion.model || model,
+        inputTokens: completion.usage?.prompt_tokens, outputTokens: completion.usage?.completion_tokens,
+        outcome: message ? "success" : "failed",
+      });
       if (!message) {
         throw new Error("Nu am primit răspuns de la AI");
       }

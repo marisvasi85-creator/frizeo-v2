@@ -11,6 +11,7 @@ type TenantRow = LocationFields & {
   description?: string | null;
   logo_url?: string | null;
   address?: string | null;
+  online_booking_enabled?: boolean;
 };
 
 type BarberRow = BarberLocationFields & {
@@ -18,6 +19,8 @@ type BarberRow = BarberLocationFields & {
   display_name?: string | null;
   slug: string;
   avatar_url?: string | null;
+  profile_public?: boolean;
+  professional_id?: string | null;
   booking_access_mode?: "open" | "approval_required" | "approved_only" | null;
 };
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getPaymentQuotes } from "@/lib/payments/quotes";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -32,7 +33,17 @@ export async function GET(req: Request) {
     return NextResponse.json({ services: [] });
   }
 
-  return NextResponse.json({
-    services: data || [],
-  });
+  try {
+    const quotes = new Map((await getPaymentQuotes(barberId)).map((item) => [item.service_id, item]));
+    return NextResponse.json({
+      services: (data ?? []).map((service) => {
+        const quote = quotes.get(service.id);
+        return quote ? { ...service, payment: {
+          mode: quote.mode, version: quote.version, amountMinor: quote.amount_minor, ready: quote.ready,
+        } } : service;
+      }),
+    });
+  } catch {
+    return NextResponse.json({ services: [], error: "Tarifele nu pot fi încărcate momentan." }, { status: 503 });
+  }
 }

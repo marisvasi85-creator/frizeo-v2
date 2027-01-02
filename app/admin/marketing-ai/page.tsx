@@ -1,5 +1,11 @@
 import { redirect } from "next/navigation";
+import { isProduction, isStaging } from "@/lib/app/environment";
 import { getAdminSession } from "@/lib/auth/getAdminSession";
+import { tikTokDraftReviewAvailable } from "@/lib/integrations/tiktok/draftReview";
+import {
+  currentStagingTikTokOwnerAccess,
+  readTikTokTenantCapability,
+} from "@/lib/integrations/tiktok/tenantAccess";
 import { sessionActsAsBarber } from "../components/adminNav";
 import { getMarketingAIStatus } from "@/lib/marketing-ai/generate";
 import { listMarketingAIHistory } from "@/lib/marketing-ai/history";
@@ -9,12 +15,16 @@ import MarketingAIClient from "./MarketingAIClient";
 import type { SocialLinks } from "@/lib/social/normalizeSocialUrl";
 import AdminCard from "../components/AdminCard";
 import AdminButton from "../components/AdminButton";
+import { getPremiumAccess, premiumDenialMessage } from "@/lib/billing/premium";
+import PremiumLocked from "../components/PremiumLocked";
 
 export default async function MarketingAIPage() {
   const session = await getAdminSession();
   if (!session?.barber) redirect("/login");
 
   const barber = session.barber;
+  const entitlement = await getPremiumAccess(barber.tenant_id, "marketing_ai");
+  if (!entitlement.allowed) return <PremiumLocked message={premiumDenialMessage("marketing_ai", "premium_required")} />;
   const role = session.role;
   const actsAsBarber = sessionActsAsBarber(session);
   const historyBarberId = role === "barber" ? barber.id : undefined;
@@ -65,6 +75,26 @@ export default async function MarketingAIPage() {
     duration: service.duration,
   }));
 
+  const { data: tikTokConnection } = await supabaseAdmin
+    .from("marketing_connections")
+    .select("status, scopes, connected_by")
+    .eq("tenant_id", barber.tenant_id)
+    .eq("provider", "tiktok")
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const tikTokScopes = Array.isArray(tikTokConnection?.scopes)
+    ? tikTokConnection.scopes.filter((scope): scope is string => typeof scope === "string")
+    : [];
+
+  const { count: googleDestinationCount } = await supabaseAdmin
+    .from("marketing_destinations")
+    .select("id", { count: "exact", head: true })
+    .eq("tenant_id", barber.tenant_id)
+    .eq("provider", "google_business")
+    .eq("destination_type", "google_business_location")
+    .eq("status", "active");
+
   const aiStatus = getMarketingAIStatus();
 
   const socialSource = defaultBarberRow ?? barber;
@@ -112,6 +142,21 @@ export default async function MarketingAIPage() {
             usage={usage}
             initialSocialLinks={initialSocialLinks}
             initialHistory={initialHistory}
+            googleBusinessConnected={(googleDestinationCount ?? 0) > 0}
+            tikTokDraft={tikTokDraftReviewAvailable({
+              production: isProduction(),
+              staging: isStaging(),
+              tenantId: barber.tenant_id,
+              role,
+              userId: session.user.id,
+              connectedBy: typeof tikTokConnection?.connected_by === "string"
+                ? tikTokConnection.connected_by
+                : null,
+              status: typeof tikTokConnection?.status === "string" ? tikTokConnection.status : null,
+              scopes: tikTokScopes,
+              gateEnabled: currentStagingTikTokOwnerAccess(),
+              capabilityEnabled: await readTikTokTenantCapability(barber.tenant_id),
+            })}
           />
         </>
       )}

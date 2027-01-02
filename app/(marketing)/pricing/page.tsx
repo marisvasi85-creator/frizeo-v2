@@ -1,7 +1,13 @@
+import Link from "next/link";
+import ProEstimate from "@/app/admin/billing/consumables/ProEstimate";
+import { topupPacks, WALLET_LABELS, WALLETS } from "@/lib/billing/consumables/config";
 import JsonLd from "@/app/components/JsonLd";
 import PricingAnalytics from "@/app/components/analytics/PricingAnalytics";
 import PricingPlanCta from "@/app/components/analytics/PricingPlanCta";
-import { LEGAL_COMPANY, LEGAL_PRICING } from "@/lib/legal/company";
+import { LEGAL_COMPANY } from "@/lib/legal/company";
+import { commercial } from "@/lib/billing/commercial";
+import { getPricingOffer } from "@/lib/billing/pricingOffer";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import {
   breadcrumbJsonLd,
   jsonLdGraph,
@@ -16,7 +22,9 @@ function parsePlanPrice(price: string): number | undefined {
 
 export const metadata = createPageMetadata({
   title: "Prețuri",
-  description: `Planuri Free, Pro și Pro+ pentru programări online, cu Marketing AI inclus. ${LEGAL_PRICING.trialDays} zile trial: independent pe Pro, salon pe Pro+.`,
+  description: phase1Enabled()
+    ? `Free 0 lei, Pro ${commercial.base} lei/lună și ${commercial.extra} lei pentru fiecare frizer suplimentar. Programări nelimitate.`
+    : "Compară planurile Frizeo pentru programări online, frizeri independenți și echipe.",
   path: "/pricing",
   keywords: [
     "prețuri frizeo",
@@ -27,6 +35,9 @@ export const metadata = createPageMetadata({
 });
 
 export default function PricingPage() {
+  const pricing = getPricingOffer();
+  const phase1 = phase1Enabled();
+  const packs = phase1 ? topupPacks() : [];
   return (
     <>
       <JsonLd
@@ -41,20 +52,18 @@ export default function PricingPage() {
       <PricingAnalytics />
       <main className="bg-white text-gray-900">
         <section className="px-6 py-20 max-w-5xl mx-auto text-center">
-          <h1 className="text-4xl font-semibold mb-4">Prețuri simple</h1>
+          <h1 className="text-4xl font-semibold mb-4">{phase1 ? "Free și Pro" : "Prețuri simple"}</h1>
           <p className="text-gray-600 max-w-2xl mx-auto">
-            {LEGAL_PRICING.trialNote} SMS reminder inclus pe trial / Pro / Pro+.
-            Marketing AI inclus pe toate planurile (limite zilnice). După trial
-            rămâi pe Free sau treci la Pro / Pro+.
+            {pricing.trialNote}
           </p>
           <p className="text-gray-700 max-w-2xl mx-auto mt-4 text-sm font-medium">
-            {LEGAL_PRICING.includedNote}
+            {pricing.includedNote}
           </p>
         </section>
 
-        <section className="px-6 pb-24 max-w-6xl mx-auto">
-          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-6">
-            {LEGAL_PRICING.plans.map((plan) => (
+        <section className="px-6 pb-16 max-w-6xl mx-auto">
+          <div className={`grid gap-6 ${phase1 ? "md:grid-cols-2 max-w-4xl mx-auto" : "md:grid-cols-2 xl:grid-cols-4"}`}>
+            {pricing.plans.map((plan) => (
               <div
                 key={plan.slug}
                 className={`rounded-2xl border p-6 flex flex-col ${
@@ -83,13 +92,14 @@ export default function PricingPage() {
                 <ul className="mt-6 space-y-2 text-sm text-gray-600 flex-1">
                   <li>👤 {plan.barbers}</li>
                   <li>📅 {plan.bookings}</li>
-                  <li>
+                  {!phase1 && <li>
                     {plan.sms
                       ? plan.slug === "custom"
                         ? "📱 SMS negociat (inclusiv extins)"
                         : "📱 SMS reminder inclus"
                       : "📱 Fără SMS"}
-                  </li>
+                  </li>}
+                  {phase1 && <li>📱 Reminder-e pe email</li>}
                   {plan.features.map((f) => (
                     <li key={f}>✓ {f}</li>
                   ))}
@@ -113,12 +123,42 @@ export default function PricingPage() {
             ))}
           </div>
 
+          {phase1 && (
+            <div className="mt-12 max-w-4xl mx-auto">
+              <ProEstimate />
+            </div>
+          )}
+
+          {phase1 && (
+            <div className="mt-12">
+              <h2 className="text-2xl font-semibold text-center">Pachete suplimentare</h2>
+              <p className="mt-3 text-center text-sm text-gray-600">
+                Marketing AI se poate cumpăra separat. SMS-ul pe oferta nouă nu este încă disponibil. WhatsApp nu este disponibil comercial.
+              </p>
+              <div className="mt-6 max-w-md mx-auto">
+                {WALLETS.filter((wallet) => wallet === "marketing_ai").map((wallet) => (
+                  <section key={wallet} className="rounded-xl border p-5">
+                    <h3 className="mb-3 font-semibold">{WALLET_LABELS[wallet]}</h3>
+                    {packs.filter((pack) => pack.wallet === wallet).map((pack) => (
+                      <p className="flex justify-between py-1" key={pack.sku}>
+                        <span>{pack.units} credite</span>
+                        <strong>{pack.amountMinor / 100} lei</strong>
+                      </p>
+                    ))}
+                  </section>
+                ))}
+              </div>
+            </div>
+          )}
+
           <p className="text-center text-sm font-medium text-gray-800 mt-8">
-            {LEGAL_PRICING.trialDays} zile gratuit · Fără card · Anulezi oricând
+            {phase1 ? "Free fără card" : `${pricing.trialDays} zile gratuit · Fără card · Anulezi oricând`}
           </p>
 
           <p className="text-center text-sm text-gray-500 mt-6 max-w-2xl mx-auto">
-            Planul Custom se configurează individual —{" "}
+            {phase1
+              ? "Abonații existenți își păstrează beneficiile contractate. Pentru întrebări despre abonament: "
+              : "Planul Custom se configurează individual — "}
             <a
               href={`mailto:${LEGAL_COMPANY.billingEmail}`}
               className="text-black underline"
@@ -133,11 +173,10 @@ export default function PricingPage() {
             >
               {LEGAL_COMPANY.phone}
             </a>
-            {" "}
-            (WhatsApp Business). Se aplică{" "}
-            <a href="/terms" className="text-black underline">
+            . Se aplică{" "}
+            <Link href="/terms" className="text-black underline">
               Politica de utilizare rezonabilă (Fair Use)
-            </a>
+            </Link>
             .
           </p>
         </section>

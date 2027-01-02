@@ -11,10 +11,22 @@ import {
 } from "./providers";
 import { generateTemplateVariants } from "./providers/template";
 import { publicGenerateError, shouldUseTemplateFallback } from "./providerErrors";
+import type { ProviderUsage } from "@/lib/billing/premiumUsage";
 
 export { publicGenerateError, shouldUseTemplateFallback } from "./providerErrors";
 
 export { isMarketingAIConfigured, getMarketingAIStatus } from "./providers";
+
+const GOOGLE_BUSINESS_SUMMARY_MAX = 1500;
+
+function fitGoogleBusiness(variants: GenerateMarketingResult[]): GenerateMarketingResult[] {
+  return variants.map((variant) => ({
+    ...variant,
+    content: variant.content.trim().slice(0, GOOGLE_BUSINESS_SUMMARY_MAX).trim(),
+    hashtags: [],
+    callToAction: variant.callToAction.trim().slice(0, 120) || "Programează-te online.",
+  }));
+}
 
 function normalizeResult(
   parsed: Partial<GenerateMarketingResult>,
@@ -84,6 +96,7 @@ export type GenerateMarketingOutput = {
 export async function generateMarketingContent(
   context: MarketingContext,
   input: GenerateMarketingInput,
+  onUsage?: (usage: ProviderUsage) => void,
 ): Promise<GenerateMarketingOutput> {
   const config = getMarketingAIProviderConfig();
   const variantCount = Math.min(
@@ -93,7 +106,9 @@ export async function generateMarketingContent(
   const normalizedInput = { ...input, variantCount };
 
   if (config.provider === "template") {
-    const variants = generateTemplateVariants(context, normalizedInput);
+    const variants = input.channel === "google_business"
+      ? fitGoogleBusiness(generateTemplateVariants(context, normalizedInput))
+      : generateTemplateVariants(context, normalizedInput);
     return { variants, result: variants[0] };
   }
 
@@ -118,9 +133,12 @@ export async function generateMarketingContent(
       ],
       jsonMode: true,
       temperature: config.temperature,
+      onUsage,
     });
 
-    const variants = parseModelVariants(raw, variantCount);
+    const variants = input.channel === "google_business"
+      ? fitGoogleBusiness(parseModelVariants(raw, variantCount))
+      : parseModelVariants(raw, variantCount);
     // Pad with template variants if model returned fewer than expected
     if (variants.length < variantCount) {
       const fillers = generateTemplateVariants(context, normalizedInput).slice(
@@ -136,7 +154,9 @@ export async function generateMarketingContent(
     console.error("MARKETING AI PROVIDER ERROR:", message);
 
     if (shouldUseTemplateFallback(message)) {
-      const variants = generateTemplateVariants(context, normalizedInput);
+      const variants = input.channel === "google_business"
+        ? fitGoogleBusiness(generateTemplateVariants(context, normalizedInput))
+        : generateTemplateVariants(context, normalizedInput);
       return {
         variants,
         result: variants[0],

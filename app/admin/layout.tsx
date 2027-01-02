@@ -16,6 +16,10 @@ import { isPlatformAdminEmail } from "@/lib/auth/requirePlatformAdmin";
 import { isMarketingTestimonialsEnabled } from "@/lib/marketing-testimonials/config";
 import { pwaManifestHref } from "@/lib/pwa/manifestContent";
 import { SITE_NAME } from "@/lib/site/metadata";
+import { phase3Enabled } from "@/lib/marketplace/phase3";
+import { getPremiumAccess, phase4Enabled } from "@/lib/billing/premium";
+import { connectEnabled } from "@/lib/payments/testMode";
+import { isIsolatedStaging } from "@/lib/billing/phase1";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -50,6 +54,8 @@ export default async function AdminLayout({
 
   const actsAsBarber = sessionActsAsBarber(session);
   const assistantEnabled = isFrizeoAssistantEnabled();
+  const assistantAllowed = session.tenantId && assistantEnabled
+    ? (await getPremiumAccess(session.tenantId, "assistant_ai")).allowed : false;
   const platformAssistantEnabled =
     isPlatformAssistantEnabled() &&
     isPlatformCreatorEmail(session.user.email);
@@ -61,6 +67,7 @@ export default async function AdminLayout({
   const accountDeletionsEnabled = isPlatformCreatorEmail(session.user.email);
   const accountingEnabled = isPlatformCreatorEmail(session.user.email);
   const billingRefundsEnabled = accountDeletionsEnabled;
+  const integrationLabEnabled = accountDeletionsEnabled && isIsolatedStaging();
 
   return (
     <div className="frz-admin flex min-h-screen min-w-0 max-w-[100vw] overflow-x-clip bg-frz-fog text-frz-ink">
@@ -75,6 +82,11 @@ export default async function AdminLayout({
         accountDeletionsEnabled={accountDeletionsEnabled}
         accountingEnabled={accountingEnabled}
         billingRefundsEnabled={billingRefundsEnabled}
+        integrationLabEnabled={integrationLabEnabled}
+        marketplaceEnabled={phase3Enabled()}
+        premiumSuiteEnabled={phase4Enabled()}
+        premiumCostsEnabled={accountDeletionsEnabled}
+        paymentsEnabled={connectEnabled()}
       />
 
       <main className="flex-1 min-w-0 p-6 md:p-10 pb-20 md:pb-10 bg-frz-fog">
@@ -92,8 +104,13 @@ export default async function AdminLayout({
         accountDeletionsEnabled={accountDeletionsEnabled}
         accountingEnabled={accountingEnabled}
         billingRefundsEnabled={billingRefundsEnabled}
+        integrationLabEnabled={integrationLabEnabled}
+        marketplaceEnabled={phase3Enabled()}
+        premiumSuiteEnabled={phase4Enabled()}
+        premiumCostsEnabled={accountDeletionsEnabled}
+        paymentsEnabled={connectEnabled()}
       />
-      {assistantEnabled && (
+      {assistantEnabled && assistantAllowed && (
         <FloatingAssistant
           configured={isAssistantLlmConfigured()}
           displayName={session.barber?.display_name || ""}

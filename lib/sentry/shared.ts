@@ -11,9 +11,14 @@ const SENSITIVE_QUERY_KEYS = [
   "password",
   "access_token",
   "refresh_token",
+  "client_secret",
+  "code_verifier",
+  "pkce",
+  "ciphertext",
   "api_key",
   "apikey",
   "authorization",
+  "state",
 ] as const;
 
 const SENSITIVE_QUERY_KEY_SET = new Set<string>(SENSITIVE_QUERY_KEYS);

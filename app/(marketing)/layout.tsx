@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Figtree, Syne } from "next/font/google";
 import Footer from "../components/Footer";
+import FrizeoMark from "../components/FrizeoMark";
 import MarketingMobileNav from "./MarketingMobileNav";
 import "./marketing.css";
 
@@ -29,7 +30,7 @@ export default function MarketingLayout({
             href="/"
             className="mkt-display text-2xl sm:text-[1.7rem] text-[var(--mkt-ink)] shrink-0"
           >
-            Frizeo
+            <FrizeoMark />
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-5 min-w-0 flex-wrap justify-end">

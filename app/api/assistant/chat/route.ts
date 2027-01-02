@@ -1,3 +1,4 @@
+import {reserveCredit,finishCredit} from "@/lib/billing/consumables/ledger";
 import { NextResponse } from "next/server";
 import {
   isAuthError,
@@ -10,9 +11,12 @@ import {
 import { buildAssistantToolContext } from "@/lib/assistant/buildToolContext";
 import { runAssistantChat } from "@/lib/assistant/runChat";
 import type { AssistantChatMessage } from "@/lib/assistant/types";
+import { consumePremiumAccess, getPremiumAccess, premiumDenialResponse } from "@/lib/billing/premium";
+import { recordPremiumUsage, type ProviderUsage } from "@/lib/billing/premiumUsage";
 
 const MAX_MESSAGES = 20;
 const MAX_CONTENT_LENGTH = 2000;
+export const maxDuration = 90;
 
 export async function POST(req: Request) {
   if (!isFrizeoAssistantEnabled()) {
@@ -24,6 +28,8 @@ export async function POST(req: Request) {
 
   const auth = await requireTenantAccess(["owner", "manager", "barber"]);
   if (isAuthError(auth)) return auth;
+  const entitlement = await getPremiumAccess(auth.tenantId, "assistant_ai");
+  if (!entitlement.allowed) return premiumDenialResponse("assistant_ai");
 
   if (!isAssistantLlmConfigured()) {
     return NextResponse.json(
@@ -74,19 +80,34 @@ export async function POST(req: Request) {
     userId: auth.user.id,
     role: auth.role,
   });
+  const requestId = crypto.randomUUID();
+  const allowed = await consumePremiumAccess(auth.tenantId, entitlement, requestId);
+  if (!allowed.ok) return premiumDenialResponse("assistant_ai", allowed.reason);
+  const usage: ProviderUsage[] = [];
+  let settled=false;
 
   try {
-    const result = await runAssistantChat(messages, toolContext);
+    if (entitlement.metered && await reserveCredit(auth.tenantId,"assistant",requestId)!=="reserved")
+      return NextResponse.json({error:"Sold Asistent AI insuficient."},{status:402});
+    const result = await runAssistantChat(messages, toolContext, (measured) => usage.push(measured));
 
+    if (entitlement.metered) await finishCredit(auth.tenantId,"assistant",requestId,"settled");
+    settled=entitlement.metered;
     return NextResponse.json({
       reply: result.reply,
       toolsUsed: result.toolsUsed,
       pendingConfirmation: result.pendingConfirmation ?? null,
     });
   } catch (error: unknown) {
-    console.error("assistant/chat:", error);
+    if (entitlement.metered) await finishCredit(auth.tenantId,"assistant",requestId,"released");
+    console.error("assistant/chat failed", error instanceof Error ? error.name : "unknown");
+    usage.push({ provider: process.env.OPENAI_API_KEY?.trim() ? "openai" : "gemini", model: null, outcome: "uncertain" });
     const message =
-      error instanceof Error ? error.message : "Eroare la Frizeo Assistant";
+      "Asistentul nu a putut răspunde. Încearcă din nou.";
     return NextResponse.json({ error: message }, { status: 500 });
+  } finally {
+    if (entitlement.enabled) await Promise.all(usage.map((event, index) => recordPremiumUsage({
+      ...event, credits:settled && index===usage.length-1 ? 1 : 0, tenantId: auth.tenantId, userId: auth.user.id, capability: "assistant_ai", key: `${requestId}:${index}`,
+    })));
   }
 }

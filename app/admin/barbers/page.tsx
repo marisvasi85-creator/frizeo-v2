@@ -3,7 +3,9 @@ import { getAdminSession } from "@/lib/auth/getAdminSession";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAppUrl } from "@/lib/app/getAppUrl";
 import { ensureBarberSlug } from "@/lib/barbers/ensureBarberSlug";
-import { planAllowsBarberInvites } from "@/lib/billing/plans";
+import { getCurrentPlan } from "@/lib/billing/getCurrentPlan";
+import { resolveEntitlements } from "@/lib/billing/entitlements";
+import { phase1Enabled } from "@/lib/billing/phase1";
 import { barberInviteValidSinceIso } from "@/lib/barbers/inviteExpiry";
 import BarbersClient from "./BarbersClient";
 
@@ -20,7 +22,7 @@ export default async function BarbersPage() {
 
   const tenantId = session.tenantId;
 
-  const [barbersRes, invitesRes, subscriptionRes, tenantRes] =
+  const [barbersRes, invitesRes, plan, tenantRes] =
     await Promise.all([
       supabaseAdmin
         .from("barbers")
@@ -34,27 +36,11 @@ export default async function BarbersPage() {
         .eq("accepted", false)
         .gte("created_at", barberInviteValidSinceIso())
         .order("created_at", { ascending: false }),
-      supabaseAdmin
-        .from("subscriptions")
-        .select(
-          `
-      status,
-      trial_ends_at,
-      stripe_subscription_id,
-      plan:plans (
-        name,
-        slug,
-        max_barbers
-      )
-    `,
-        )
-        .eq("tenant_id", tenantId)
-        .single(),
+      getCurrentPlan(tenantId),
       supabaseAdmin.from("tenants").select("slug").eq("id", tenantId).single(),
     ]);
 
   const invitations = invitesRes.data || [];
-  const subscription = subscriptionRes.data;
   const tenant = tenantRes.data;
 
   const barbers = await Promise.all(
@@ -74,29 +60,20 @@ export default async function BarbersPage() {
     }),
   );
 
-  const plan = subscription?.plan as
-    | { name?: string; max_barbers?: number | null; slug?: string | null }
-    | null
-    | undefined;
-
   const activeBarbers = barbers.filter((b) => b.active).length;
   const pendingInvites = invitations.length;
-  const maxBarbers = plan?.max_barbers ?? null;
-  const planSlug = plan?.slug ?? null;
+  const { seatLimit: maxBarbers, slug: planSlug, invites: invitesAllowed } =
+    resolveEntitlements(plan, phase1Enabled());
   const ownerBarber = barbers.find((b) => b.user_id === session.user.id);
   const ownerActsAsBarber = Boolean(ownerBarber?.active);
   const isOverLimit =
     maxBarbers !== null && activeBarbers > maxBarbers;
 
   const isTrial =
-    subscription?.status === "trialing" &&
-    !subscription?.stripe_subscription_id;
-  const invitesAllowed = planAllowsBarberInvites({
-    slug: planSlug,
-    status: subscription?.status,
-  });
-  const trialEnds = subscription?.trial_ends_at
-    ? new Date(subscription.trial_ends_at)
+    plan?.status === "trialing" && planSlug !== "free" &&
+    !plan?.stripe_subscription_id;
+  const trialEnds = plan?.trial_ends_at
+    ? new Date(plan.trial_ends_at)
     : null;
   // Server request time — countdown for admin display
   // eslint-disable-next-line react-hooks/purity -- intentional per-request clock
@@ -110,9 +87,8 @@ export default async function BarbersPage() {
       currentPlan={
         isTrial
           ? `Trial ${planSlug === "pro" ? "Pro" : "Pro+"} (${trialDaysLeft} zile)`
-          : (plan?.name ?? "Free")
+          : (planSlug === plan?.slug ? plan.name : "Free")
       }
-      planSlug={planSlug}
       invitesAllowed={invitesAllowed}
       isTrial={isTrial}
       activeBarbers={activeBarbers}

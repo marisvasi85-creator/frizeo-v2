@@ -34,7 +34,6 @@ type Invitation = {
 
 export default function BarbersClient({
   currentPlan,
-  planSlug,
   invitesAllowed,
   isTrial = false,
   activeBarbers: initialActiveBarbers,
@@ -49,7 +48,6 @@ export default function BarbersClient({
   initialInvitations = [],
 }: {
   currentPlan: string;
-  planSlug: string | null;
   invitesAllowed: boolean;
   isTrial?: boolean;
   activeBarbers: number;
@@ -111,7 +109,7 @@ export default function BarbersClient({
 
     if (isTrial) {
       const ok = confirm(
-        "Important (trial):\n\nFrizerul invitat face parte din abonamentul salonului.\n\n• Dacă după trial alegi Pro+ / Custom, rămâne acoperit din planul salonului.\n• Dacă alegi Pro (1 frizer) sau Free, frizerii în plus trebuie dezactivați — nu rămân activi pe plan inferior.\n\nTrimiți invitația?",
+        "Invitația ocupă un loc din abonamentul salonului. Trimiți invitația?",
       );
       if (!ok) return;
     }
@@ -145,7 +143,7 @@ export default function BarbersClient({
         markInviteSaved();
         setMessage(
           isTrial
-            ? "Invitația a fost trimisă. Important: invitatul e acoperit din abonamentul salonului. Dacă după trial alegi Pro (1 frizer), frizerii în plus vor trebui dezactivați. Invitația expiră în 7 zile."
+            ? "Invitația a fost trimisă și rezervă un loc timp de 7 zile."
             : "Invitația a fost trimisă. Frizerul va primi un email pentru activarea contului. Invitația ocupă un loc din plan până la acceptare, ștergere sau expirare (7 zile).",
         );
 
@@ -277,7 +275,7 @@ export default function BarbersClient({
       ? activeCount > maxBarbers
       : initialIsOverLimit;
   const inviteQuotaHint = invitesBlockedByPlan
-    ? "Planul Free/Pro nu include invitații pentru echipă — un singur frizer. Pentru invitații: Pro+ sau Custom."
+    ? "Planul curent exclude invitațiile pentru echipă. Vezi opțiunile din Abonament."
     : maxBarbers === null
       ? "Plan Custom: invitații în funcție de locurile configurate."
       : ownerActsAsBarber
@@ -317,17 +315,14 @@ export default function BarbersClient({
 
             {invitesBlockedByPlan && (
               <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
-                Planul {planSlug === "pro" ? "Pro" : "Free"} nu include
-                invitații. Un singur frizer. Pentru echipă: upgrade la Pro+ sau
-                Custom.
+                Invitațiile pentru echipă nu sunt disponibile pe planul curent.
               </div>
             )}
 
             {isOverLimit && (
               <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
-                Ai mai mulți frizeri activi decât permite planul. Dezactivează
-                frizeri până la {maxLabel} ca să poți schimba planul sau activa
-                alții.
+                Echipa are mai mult de {maxLabel} frizeri activi. Poți adăuga
+                alți frizeri când există locuri disponibile.
               </div>
             )}
 
@@ -363,7 +358,7 @@ export default function BarbersClient({
 
         <p className="text-sm text-frz-ink/60">
           {invitesBlockedByPlan
-            ? "Planul Free/Pro nu include invitații. Un singur frizer — fără echipă prin invitații. Upgrade la Pro+ sau Custom."
+            ? "Invitațiile depind de planul salonului."
             : maxBarbers === null
               ? "Poți invita frizeri conform locurilor din planul Custom. Invitațiile expiră în 7 zile."
               : ownerActsAsBarber
@@ -378,22 +373,13 @@ export default function BarbersClient({
               Frizerul invitat face parte din abonamentul salonului. Nu e taxat
               separat — e acoperit din planul tău (Pro+ pe trial).
             </p>
-            <p>
-              Dacă după trial alegi un plan inferior (
-              <span className="font-medium">Pro</span> = 1 frizer, sau Free),
-              frizerii în plus trebuie dezactivați. Nu rămân activi pe Pro.
-            </p>
-            <p>
-              Dacă alegi Pro+ sau Custom, echipa rămâne activă în limita
-              locurilor planului.
-            </p>
           </div>
         )}
 
         {(invitesBlockedByPlan || atInviteLimit) && (
           <p className="text-sm text-amber-700">
             {invitesBlockedByPlan
-              ? "Invitațiile sunt disponibile pe Pro+ (trial inclus) și Custom."
+              ? "Verifică opțiunile de echipă în Abonament."
               : "Ai atins limita. Dezactivează un frizer actual, șterge o invitație în așteptare, sau upgrade la Custom."}
           </p>
         )}

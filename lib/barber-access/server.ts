@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { normalizeRomanianPhone } from "@/lib/phone/normalizeRomanianPhone";
+import { onlineBookingAvailable } from "@/lib/marketplace/phase3";
 import {
   asBookingAccessMode,
   canBookForAccess,
@@ -106,7 +107,7 @@ export async function checkBarberBookingAccess(input: {
     input.barberId,
   );
 
-  if (!barber || barber.active !== true) {
+  if (!barber || barber.active !== true || !(await onlineBookingAvailable(input.barberId))) {
     return {
       accessMode: mode,
       status: "not_found",

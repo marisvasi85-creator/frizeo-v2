@@ -34,6 +34,15 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // Keep archive media, docs, and tests out of serverless traces.
+  outputFileTracingExcludes: {
+    "/**": [
+      "./archive/**/*",
+      "./docs/**/*",
+      "./tests/**/*",
+      "./scripts/**/*",
+    ],
+  },
   experimental: {
     optimizePackageImports: ["lucide-react", "date-fns"],
   },
@@ -103,14 +112,23 @@ const nextConfig: NextConfig = {
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN?.trim();
 const sentryOrg = process.env.SENTRY_ORG?.trim();
 const sentryProject = process.env.SENTRY_PROJECT?.trim();
-const sentrySourceMapsEnabled = Boolean(
-  sentryAuthToken && sentryOrg && sentryProject,
-);
+// Source-map upload stays off until the owner replaces the invalid token.
+// Production and staging builds currently receive Sentry HTTP 401.
+const sentrySourceMapsEnabled =
+  process.env.SENTRY_UPLOAD?.trim() === "true" &&
+  Boolean(sentryAuthToken && sentryOrg && sentryProject);
+
+// The Sentry plugin falls back to SENTRY_AUTH_TOKEN when authToken is omitted.
+// Clear the rejected build token so release, deploy, and sourcemap calls stay off.
+if (!sentrySourceMapsEnabled) {
+  delete process.env.SENTRY_AUTH_TOKEN;
+}
 
 export default withSentryConfig(nextConfig, {
   org: sentryOrg,
   project: sentryProject,
-  authToken: sentryAuthToken,
+  // Empty string blocks the plugin fallback to SENTRY_AUTH_TOKEN.
+  authToken: sentrySourceMapsEnabled ? sentryAuthToken : "",
   silent: !process.env.CI,
   // Do not send Sentry build-plugin telemetry.
   telemetry: false,
@@ -120,6 +138,10 @@ export default withSentryConfig(nextConfig, {
   sourcemaps: {
     disable: !sentrySourceMapsEnabled,
     deleteSourcemapsAfterUpload: true,
+  },
+  release: {
+    create: sentrySourceMapsEnabled,
+    finalize: sentrySourceMapsEnabled,
   },
   errorHandler: (err) => {
     console.warn("[sentry] build plugin warning:", err.message);

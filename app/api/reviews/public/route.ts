@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/security/rateLimit";
 import { publicReviewerName } from "@/lib/reviews/displayName";
-import { getSalonReviewPage } from "@/lib/reviews/salonReviews";
+import { getMarketplaceReviewSummary, getSalonReviewPage } from "@/lib/reviews/salonReviews";
+import { phase3Enabled } from "@/lib/marketplace/phase3";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const slug = searchParams.get("slug")?.trim() ?? "";
-  const offset = Math.max(0, Number(searchParams.get("offset") ?? 0) || 0);
+  const offset = Math.max(0, Math.trunc(Number(searchParams.get("offset") ?? 0) || 0));
   if (!slug || offset > 500) {
     return NextResponse.json({ reviews: [], count: 0 });
   }
@@ -28,7 +29,16 @@ export async function GET(req: Request) {
     .maybeSingle();
   if (!tenant?.id) return NextResponse.json({ reviews: [], count: 0 });
 
-  const page = await getSalonReviewPage(tenant.id, offset, 10);
+  const barberId = searchParams.get("barber");
+  if (barberId && phase3Enabled()) {
+    const { data: barber } = await supabaseAdmin.from("barbers").select("id")
+      .eq("id", barberId).eq("tenant_id", tenant.id).eq("active", true).eq("profile_public", true)
+      .is("professional_ended_at", null).maybeSingle();
+    if (!barber) return NextResponse.json({ reviews: [], count: 0 });
+  }
+  const page = barberId && phase3Enabled()
+    ? await getMarketplaceReviewSummary(tenant.id, barberId, offset, 10)
+    : await getSalonReviewPage(tenant.id, offset, 10);
   return NextResponse.json({
     count: page.count,
     average: page.average,
@@ -39,6 +49,7 @@ export async function GET(req: Request) {
       comment: review.comment,
       created_at: review.created_at,
       owner_reply: review.owner_reply,
+      verification: review.verification,
     })),
   });
 }

@@ -13,6 +13,13 @@ import { publicReviewerName } from "@/lib/reviews/displayName";
 import type { SalonReviewSummary } from "@/lib/reviews/salonReviews";
 import SalonReviewsPublic, { SalonReviewScore } from "./SalonReviewsPublic";
 import type { BarberReviewSummary } from "@/lib/reviews/barberReviews";
+import { onlineBookingAvailable, phase3Enabled } from "@/lib/marketplace/phase3";
+import { authorReviewPath } from "@/lib/reviews/marketplaceReviews";
+import { getReviewSettings } from "@/lib/reviews/reviewSettings";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { publicBookingPath } from "@/lib/booking/publicBookingPath";
+import ProfileLinks from "./ProfileLinks";
+import ProfileServices from "./ProfileServices";
 
 type Salon = {
   name?: string | null;
@@ -34,9 +41,11 @@ type Barber = BarberLocationFields & {
   facebook_url?: string | null;
   tiktok_url?: string | null;
   booking_access_mode?: BookingAccessMode | null;
+  professional_id?: string | null;
+  profile_public?: boolean;
 };
 
-export default function BarberBookingView({
+export default async function BarberBookingView({
   salon,
   barber,
   barberSlug,
@@ -50,6 +59,17 @@ export default function BarberBookingView({
   barberReviewSummary?: BarberReviewSummary;
 }) {
   const barberName = barber.display_name || "Frizer";
+  const marketplace = phase3Enabled();
+  const portfolioPage = !marketplace || barber.profile_public !== false;
+  const [bookable, professional, settings] = marketplace ? await Promise.all([
+    onlineBookingAvailable(barber.id),
+    portfolioPage && barber.professional_id ? supabaseAdmin.from("frizeo3_professionals").select("photo_url, bio, specialties, portfolio")
+      .eq("id", barber.professional_id).maybeSingle().then(({ data }) => data) : null,
+    typeof salon.id === "string" ? getReviewSettings(salon.id) : null,
+  ]) : [true, null, null];
+  const photo = portfolioPage ? professional?.photo_url || barber.avatar_url : null;
+  const specialties: string[] = professional?.specialties ?? [];
+  const portfolio: string[] = professional?.portfolio ?? [];
   const bookingLocation = resolveBarberLocation(salon, barber);
   const streetAddress =
     (typeof salon.location_address_line === "string" &&
@@ -134,9 +154,9 @@ export default function BarberBookingView({
 
           <div className="bg-frz-card border border-frz-line rounded-2xl p-6 mb-8">
             <div className="flex items-center gap-4">
-              {barber.avatar_url ? (
+              {photo ? (
                 <Image
-                  src={barber.avatar_url}
+                  src={photo}
                   alt={`${barberName} — ${String(salon.name || "Salon")}`}
                   width={80}
                   height={80}
@@ -156,9 +176,9 @@ export default function BarberBookingView({
                   </p>
                 ) : null}
 
-                {barber.bio && <p className="text-frz-muted">{barber.bio}</p>}
+                {portfolioPage && (professional?.bio || barber.bio) && <p className="text-frz-muted">{professional?.bio || barber.bio}</p>}
 
-                {barber.instagram_url && (
+                {portfolioPage && barber.instagram_url && (
                   <a
                     href={barber.instagram_url}
                     target="_blank"
@@ -168,7 +188,7 @@ export default function BarberBookingView({
                     Instagram
                   </a>
                 )}
-                {barber.facebook_url && (
+                {portfolioPage && barber.facebook_url && (
                   <a
                     href={barber.facebook_url}
                     target="_blank"
@@ -178,7 +198,7 @@ export default function BarberBookingView({
                     Facebook
                   </a>
                 )}
-                {barber.tiktok_url && (
+                {portfolioPage && barber.tiktok_url && (
                   <a
                     href={barber.tiktok_url}
                     target="_blank"
@@ -190,13 +210,44 @@ export default function BarberBookingView({
                 )}
               </div>
             </div>
+            {specialties.length > 0 && (
+              <p className="mt-4"><strong>Specializări</strong> · {specialties.join(", ")}</p>
+            )}
+            {portfolio.length > 0 && (
+              <section className="mt-4 space-y-3">
+                <h3 className="font-semibold">Portofoliu</h3>
+                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {portfolio.map((url, index) => (
+                    <li key={`${url}-${index}`}>
+                      <a href={url} target="_blank" rel="noopener noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt={`Lucrare ${index + 1} de ${barberName}`} loading="lazy"
+                          referrerPolicy="no-referrer" className="aspect-square w-full rounded-lg object-cover" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {marketplace && portfolioPage && <ProfileLinks booking={bookable ? `${publicBookingPath(salon.slug, barberSlug)}#programare` : undefined}
+              review={settings?.publicRequestsEnabled ? authorReviewPath(salon.slug, barber.id) : undefined} />}
           </div>
 
-          <BookingClient
-            barberId={barber.id}
-            barberName={barberName}
-            accessMode={barber.booking_access_mode ?? "open"}
-          />
+          {marketplace && <ProfileServices barbers={[barber.id]} />}
+          {bookable ? (
+            <div id="programare" className="mt-6">
+              <BookingClient barberId={barber.id} barberName={barberName} accessMode={barber.booking_access_mode ?? "open"} />
+            </div>
+          ) : <p className="mt-6 text-frz-muted">Programările online sunt momentan dezactivate.</p>}
+
+          {marketplace && portfolioPage && (
+            <section id="recenzii-frizer" className="mt-8 scroll-mt-6">
+              {barberReviewSummary.reviews?.length ? (
+                <SalonReviewsPublic summary={{ ...barberReviewSummary, reviews: barberReviewSummary.reviews }}
+                  salonSlug={salon.slug} barberId={barber.id} />
+              ) : <p className="text-frz-muted">Încă nu are evaluări</p>}
+            </section>
+          )}
 
           {bookingLocation && (
             <div className="mt-8 max-w-xl mx-auto">

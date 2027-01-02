@@ -1,6 +1,10 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { PlatformToolContext, PlatformToolResult } from "../types";
 import { asString } from "./helpers";
+import { resolveEntitlements } from "@/lib/billing/entitlements";
+import { freeBookingEnabled, phase1Enabled } from "@/lib/billing/phase1";
+import { consumablesEnabled } from "@/lib/billing/consumables/config";
+import { creditBalances } from "@/lib/billing/consumables/ledger";
 
 export async function tenantDetailTool(
   args: Record<string, unknown>,
@@ -92,7 +96,7 @@ export async function tenantDetailTool(
     supabaseAdmin
       .from("subscriptions")
       .select(
-        "status, trial_ends_at, stripe_subscription_id, stripe_customer_id, plans(name, slug, max_barbers, max_bookings_per_month)",
+        "*, plans(name, slug, max_barbers, max_bookings_per_month)",
       )
       .eq("tenant_id", tenant.id)
       .maybeSingle(),
@@ -130,6 +134,12 @@ export async function tenantDetailTool(
       }
     | null
     | undefined;
+  const entitlements = resolveEntitlements({
+    ...plan,
+    status: sub?.status,
+    trial_ends_at: sub?.trial_ends_at,
+    entitlement_catalog: sub?.entitlement_catalog,
+  }, phase1Enabled());
 
   const ownerIds = (ownersRes.data ?? []).map((o) => o.user_id);
   const ownerEmails: string[] = [];
@@ -160,8 +170,9 @@ export async function tenantDetailTool(
           has_stripe_customer: Boolean(sub.stripe_customer_id),
           plan_name: plan?.name || null,
           plan_slug: plan?.slug || null,
-          max_barbers: plan?.max_barbers ?? null,
-          max_bookings_per_month: plan?.max_bookings_per_month ?? null,
+          entitlement_catalog: entitlements.catalogVersion,
+          max_barbers: entitlements.seatLimit,
+          max_bookings_per_month: freeBookingEnabled() ? null : plan?.max_bookings_per_month ?? null,
         }
       : null,
     barbers: (barbersRes.data ?? []).map((b) => ({
@@ -171,6 +182,7 @@ export async function tenantDetailTool(
       slug: b.slug,
     })),
     bookings_this_month: bookingsCountRes.count ?? 0,
+    credit_balances: consumablesEnabled() ? await creditBalances(tenant.id).catch(() => null) : null,
     owner_emails: ownerEmails,
     recent_notes: notesRes.error ? [] : notesRes.data ?? [],
     notes_error: notesRes.error?.message || null,

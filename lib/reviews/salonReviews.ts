@@ -1,5 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { phase3Enabled } from "@/lib/marketplace/phase3";
 import {
+  hasBookingEnded,
   summarizePublicReviews,
   type PublicReviewSummary,
   type ReviewRecord,
@@ -12,6 +14,7 @@ export type SalonReview = {
   comment: string | null;
   created_at: string;
   owner_reply: string | null;
+  verification?: "booking" | "author";
 };
 
 export type SalonReviewSummary = {
@@ -89,6 +92,7 @@ type ReviewRow = {
   bookingStatus: string | null;
   barberId: string | null;
   active: boolean;
+  verification?: "author";
 };
 
 async function bookingsForTenant(
@@ -106,7 +110,7 @@ async function bookingsForTenant(
     const slice = unique.slice(index, index + PAGE_SIZE);
     const { data, error } = await supabaseAdmin
       .from("bookings")
-      .select("id, status, barber_id")
+      .select("id, status, barber_id, date, end_time")
       .eq("tenant_id", tenantId)
       .in("id", slice);
 
@@ -117,7 +121,9 @@ async function bookingsForTenant(
 
     for (const booking of data ?? []) {
       found.set(booking.id as string, {
-        status: (booking.status as string | null) ?? null,
+        status: phase3Enabled() && ["confirmed", "completed"].includes(booking.status) &&
+          (!booking.date || !booking.end_time || !hasBookingEnded(booking.date, booking.end_time))
+          ? null : (booking.status as string | null) ?? null,
         barberId: (booking.barber_id as string | null) ?? null,
       });
     }
@@ -135,12 +141,11 @@ async function loadTenantReviewRows(
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabaseAdmin
       .from("salon_reviews")
-      .select(
-        "id, tenant_id, rating, author_name, comment, approved, created_at, booking_id, owner_reply, active",
-      )
+      .select(`id, tenant_id, rating, author_name, comment, approved, created_at, booking_id, owner_reply, active${phase3Enabled() ? ", verification" : ""}`)
       .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false })
-      .range(from, from + PAGE_SIZE - 1);
+      .range(from, from + PAGE_SIZE - 1)
+      .overrideTypes<Array<Omit<ReviewRow, "bookingStatus" | "barberId">>, { merge: false }>();
 
     if (error) {
       console.error("loadTenantReviewRows:", error);
@@ -155,7 +160,7 @@ async function loadTenantReviewRows(
     if (!bookings) return null;
 
     rows.push(
-      ...batch.map((row) => {
+      ...batch.map((row): ReviewRow => {
         const booking = row.booking_id ? bookings.get(row.booking_id) : null;
         return {
           id: row.id as string,
@@ -170,6 +175,7 @@ async function loadTenantReviewRows(
           bookingStatus: booking?.status ?? null,
           barberId: booking?.barberId ?? null,
           active: row.active !== false,
+          verification: row.verification === "author" ? "author" : undefined,
         };
       }),
     );
@@ -198,6 +204,7 @@ function toRecord(
       : null,
     ownerReply: row.owner_reply,
     active: row.active,
+    verification: row.verification,
   };
 }
 
@@ -286,6 +293,7 @@ export async function getSalonReviewPage(
   offset: number,
   limit = 10,
 ): Promise<SalonReviewSummary> {
+  if (phase3Enabled()) return getMarketplaceReviewSummary(tenantId, null, offset, limit);
   const summary = await getSalonReviewSummary(tenantId, offset + limit);
   return {
     count: summary.count,
@@ -298,11 +306,20 @@ export async function getSalonReviewSummary(
   tenantId: string,
   limit = 10,
 ): Promise<SalonReviewSummary> {
+  if (phase3Enabled()) return getMarketplaceReviewSummary(tenantId, null, 0, limit);
   const rows = await loadTenantReviewRows(tenantId);
   if (!rows) return emptySummary();
 
   const records = rows.map((row) => toRecord(row, new Map()));
   return toPublicSummary(summarizePublicReviews(records, tenantId, limit));
+}
+
+export async function getMarketplaceReviewSummary(tenantId: string, barberId: string | null, offset: number, limit: number) {
+  const { data, error } = await supabaseAdmin.rpc("frizeo3_review_summary", {
+    p_tenant: tenantId, p_barber: barberId, p_offset: offset, p_limit: limit,
+  });
+  if (error) console.error("frizeo3 review summary:", error.code);
+  return (data as SalonReviewSummary | null) ?? emptySummary();
 }
 
 export async function listSalonReviewsForAdmin(

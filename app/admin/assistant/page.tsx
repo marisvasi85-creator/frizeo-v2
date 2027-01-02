@@ -5,6 +5,8 @@ import {
   isFrizeoAssistantEnabled,
 } from "@/lib/assistant/config";
 import AssistantChatPanel from "../components/AssistantChatPanel";
+import { getPremiumAccess, premiumDenialMessage } from "@/lib/billing/premium";
+import PremiumLocked from "../components/PremiumLocked";
 
 export default async function AssistantPage() {
   if (!isFrizeoAssistantEnabled()) {
@@ -13,6 +15,8 @@ export default async function AssistantPage() {
 
   const session = await getAdminSession();
   if (!session?.barber) redirect("/login");
+  const entitlement = await getPremiumAccess(session.barber.tenant_id, "assistant_ai");
+  if (!entitlement.allowed) return <PremiumLocked message={premiumDenialMessage("assistant_ai", "premium_required")} />;
 
   return (
     <div className="space-y-6 min-w-0">
