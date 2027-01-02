@@ -21,6 +21,7 @@ type Props = {
   isTrial: boolean;
   activeBarbers: number;
   phase1: boolean;
+  contractedSms?: boolean;
 };
 
 export default function BillingPlansSection({
@@ -30,6 +31,7 @@ export default function BillingPlansSection({
   isTrial,
   activeBarbers,
   phase1,
+  contractedSms = false,
 }: Props) {
   return (
     <div>
@@ -113,7 +115,7 @@ export default function BillingPlansSection({
                     : "Programări nelimitate"}
                 </div>
                 <div>
-                  {phase1 ? "SMS prin achiziție separată, în pregătire" : plan.slug === "free"
+                  {phase1 ? (isCurrent && contractedSms ? "SMS reminder inclus" : "SMS prin achiziție separată, în pregătire") : plan.slug === "free"
                     ? "Fără SMS"
                     : plan.slug === "custom"
                       ? "SMS negociat"

@@ -11,6 +11,7 @@ export function generateStaticParams() {
     { version: "dpa-2027-01-01" },
     { version: "dpa-2027-01-02" },
     { version: "dpa-2027-01-03" },
+    { version: "dpa-2027-01-04" },
   ];
 }
 

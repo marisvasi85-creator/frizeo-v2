@@ -12,10 +12,17 @@ const migration = readFileSync(
   join(root, "supabase/migrations/20261231100000_frizeo3_email_launch_copy.sql"),
   "utf8",
 );
+const commercialRename = readFileSync(
+  join(root, "supabase/migrations/20270102120000_launch_copy_noul_frizeo.sql"),
+  "utf8",
+);
 
 test("launch drafts cover subscribers, Free users and inactive salons", () => {
   const drafts = launchDrafts();
   assert.equal(drafts.length, 3);
+  assert.match(drafts[0].subject, /Noul Frizeo/);
+  assert.match(drafts[0].body_text, /Noul Frizeo/);
+  assert.doesNotMatch(drafts.map(d => `${d.subject}\n${d.preview_text}\n${d.body_text}`).join("\n"), /Frizeo 3\.0/);
   assert.match(drafts[0].body_text, /beneficiile contractate/);
   assert.match(drafts[1].body_text, /programări gratuite și nelimitate/);
   assert.match(drafts[1].body_text, /marketplace/);
@@ -54,4 +61,11 @@ test("email launch migration updates system copy without sending campaigns", () 
   assert.doesNotMatch(migration, /Pro\+/);
   assert.match(migration, /v_completed >= 10 THEN 'request_review'/);
   assert.doesNotMatch(migration, /v_monthly >= 64/);
+});
+
+test("launch segment commercial name uses Noul Frizeo", () => {
+  assert.match(commercialRename, /Lansare Noul Frizeo · Free activi/);
+  assert.doesNotMatch(commercialRename, /INSERT INTO public\.marketing_campaigns/);
+  assert.doesNotMatch(commercialRename, /UPDATE public\.subscriptions/);
+  assert.doesNotMatch(commercialRename, /INSERT INTO public\.marketing_campaigns/);
 });

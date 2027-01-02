@@ -36,7 +36,7 @@ export default async function SalonEmailPage({ searchParams }: { searchParams: P
       <AdminPageHeader title="Frizeo Email" subtitle="Contacte cu consimțământ, campanii și automatizări ale salonului." />
       {params.message && <p role="status">{params.message}</p>}
       <p className="text-sm text-frz-muted">{process.env.FRIZEO_3_PREMIUM_EMAIL_SANDBOX === "resend"
-        ? "Testarea folosește adresa sandbox a furnizorului." : "Trimiterile sunt simulate pe staging."}</p>
+        ? "Testarea folosește adresa sandbox a furnizorului." : "Trimiterile sunt simulate. Nu pleacă emailuri reale către clienți."}</p>
       <div className="grid gap-4 lg:grid-cols-2">
         <form action={registerContact} className={card}>
           <h2 className="text-lg font-semibold">Adaugă contact</h2>
@@ -75,7 +75,7 @@ export default async function SalonEmailPage({ searchParams }: { searchParams: P
             </form>}
           </article>
         ))}
-        <form action={runEmailQueue}><button className={button}>Procesează coada de test</button></form>
+        <form action={runEmailQueue}><button className={button}>Procesează coada</button></form>
       </section>
       <section className={card}>
         <h2 className="text-lg font-semibold">Contacte recente</h2>

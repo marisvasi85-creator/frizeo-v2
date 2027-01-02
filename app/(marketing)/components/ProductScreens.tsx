@@ -1,5 +1,5 @@
 /** Product surface previews for the marketing page — dashboard, calendar, booking. */
-export default function ProductScreens() {
+export default function ProductScreens({ preview = false }: { preview?: boolean }) {
   return (
     <div className="mt-14 space-y-14">
       {/* Dashboard */}
@@ -49,9 +49,9 @@ export default function ProductScreens() {
         <figcaption>
           <p className="mkt-display text-xl">Tot programul, într-un singur loc</p>
           <p className="mt-2 text-sm leading-relaxed text-[var(--mkt-muted)]">
-            Clienții se programează singuri, iar SMS Reminder este trimis
-            automat. Calendarul îți arată clar cine vine, la ce oră și pentru ce
-            serviciu.
+            {preview
+              ? "Clienții se programează singuri, iar reminder-ul pleacă pe email. Calendarul îți arată clar cine vine, la ce oră și pentru ce serviciu."
+              : "Clienții se programează singuri, iar SMS Reminder este trimis automat. Calendarul îți arată clar cine vine, la ce oră și pentru ce serviciu."}
           </p>
         </figcaption>
       </figure>

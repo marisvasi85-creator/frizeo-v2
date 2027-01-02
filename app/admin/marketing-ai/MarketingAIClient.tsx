@@ -552,7 +552,7 @@ export default function MarketingAIClient({
         )}
         {usage.walletAvailable != null && (
           <p className="mt-2 text-sm text-frz-muted">Credite Marketing AI disponibile: {usage.walletAvailable}{" "}
-            <a className="underline" href="/admin/billing/consumables">Vezi soldul</a></p>
+            <a className="underline" href="/admin/billing">Vezi abonamentul</a></p>
         )}
       </AdminCard>
 

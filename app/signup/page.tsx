@@ -240,7 +240,7 @@ export default function SignupPage() {
           </div>
         </div>
 
-        <form ref={formRef} onSubmit={handleSignup} className="space-y-3">
+        <form ref={formRef} method="post" onSubmit={handleSignup} className="space-y-3">
           <div className={step === 1 ? "space-y-3" : "hidden"}>
             <input
               name="fullName"

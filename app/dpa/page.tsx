@@ -29,7 +29,19 @@ export default function DpaPage() {
       <p>
         Textul acestei versiuni rămâne disponibil la{" "}
         <Link href={`/dpa/v/${DPA_VERSION}`}>/dpa/v/{DPA_VERSION}</Link>.
-        {DPA_VERSION === "dpa-2027-01-03" ? (
+        {DPA_VERSION === "dpa-2027-01-04" ? (
+          <>
+            {" "}
+            Versiunile anterioare rămân la{" "}
+            <Link href="/dpa/v/dpa-2027-01-03">/dpa/v/dpa-2027-01-03</Link>
+            {", "}
+            <Link href="/dpa/v/dpa-2027-01-02">/dpa/v/dpa-2027-01-02</Link>
+            {", "}
+            <Link href="/dpa/v/dpa-2027-01-01">/dpa/v/dpa-2027-01-01</Link>
+            {" "}și{" "}
+            <Link href="/dpa/v/dpa-2026-11-15">/dpa/v/dpa-2026-11-15</Link>.
+          </>
+        ) : DPA_VERSION === "dpa-2027-01-03" ? (
           <>
             {" "}
             Versiunile anterioare rămân la{" "}

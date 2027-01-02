@@ -14,7 +14,7 @@ import { getPremiumAccess, premiumDenialResponse } from "@/lib/billing/premium";
 export async function POST(req: Request) {
   if (!isFrizeoAssistantEnabled()) {
     return NextResponse.json(
-      { error: "Frizeo Assistant este disponibil doar pe staging." },
+      { error: "Frizeo Assistant nu este disponibil." },
       { status: 404 },
     );
   }
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          "Assistant-ul nu e configurat. Setează OPENAI_API_KEY sau GEMINI_API_KEY pe staging.",
+          "Assistant-ul nu e configurat. Încearcă din nou mai târziu.",
       },
       { status: 503 },
     );
